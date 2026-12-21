@@ -1,0 +1,67 @@
+import {randomBytes} from 'node:crypto'
+import {beginRun,gradeStage,questionFor,prepareStage,stageBreak,regularStages,validInput} from './public/game.mjs'
+
+const makeId=()=>randomBytes(6).toString('hex')
+export function startRound(players,mode,now=Date.now()){
+  for(const p of players){
+    p.run=beginRun()
+    p.entry=null
+  }
+  return {...questionFor(mode,0,now),id:makeId(),competitive:players.length>1}
+}
+
+export function answerStage(p,q,msg,now=Date.now()){
+  if(q.closedAt!=null||msg.id!==q.id||!p.run.lives||p.entry)return 'stale'
+  if(now<q.answer||now>=q.end||!validInput(q,msg.value))return 'invalid'
+  p.entry={time:now,value:msg.value}
+  return 'accepted'
+}
+
+// The host and phones only see who locked in until this single settlement.
+// An eliminated seat stays in the room as a spectator.
+function settle(players,q,now){
+  for(const p of players)p.run=gradeStage(p.run,q,p.entry)
+  q.closedAt=now
+  q.last=players.filter(p=>p.run.lives).length<=(q.competitive?1:0)
+  q.until=now+stageBreak(q,q.last)
+}
+
+// Return the next wake-up time. The room owns a single question and deadline.
+export function tickRound(room,now=Date.now()){
+  const {q,players}=room
+  const active=players.filter(p=>p.run.lives)
+  const over=active.length<=(q.competitive?1:0)
+  if(q.closedAt!=null){
+    if(now<q.until)return q.until
+    if(q.last||over)return null
+    const next=questionFor(q.mode,q.turn+1,now,q)
+    room.q={...next,id:makeId(),competitive:q.competitive}
+    for(const p of players){
+      p.run=prepareStage(p.run,next)
+      p.entry=null
+    }
+    return next.end
+  }
+  if(over)return null
+  if(now>=q.end||active.every(p=>p.entry)){
+    settle(players,q,now)
+    return q.until
+  }
+  return now<q.watch-200?q.watch-200:q.end
+}
+
+export function publicQuestion(q,now){
+  const visible=q.closedAt!=null||(now>=q.watch-200&&now<q.answer)
+  return {...q,data:visible?q.data:{size:q.data.size}}
+}
+
+export function roundResult(p,players,q){
+  const {lives,survived,cleared,outAt,verdict}=p.run
+  // The order is defined by survival alone. Simultaneous exits share a place.
+  const ahead=players.filter(other=>other.run.survived>survived||
+    (other.run.survived===survived&&other.run.lives&&!lives)).length
+  const place=ahead+1
+  const winner=q.competitive&&place===1
+  const points=!players.some(p=>p.run.cleared)?0:q.competitive?Math.max(0,1000-250*ahead):Math.round(Math.min(1,survived/regularStages(q.mode))*1000)
+  return {lives,survived,cleared,outAt,verdict,place,winner,correct:winner||!q.competitive&&cleared>0,points}
+}

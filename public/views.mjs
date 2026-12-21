@@ -1,0 +1,244 @@
+import { icon } from './icons.mjs'
+import { games,modes,avatarNames,solution,lowLayouts,lowSizes,stagesPerLevel,lowMemoryMs } from './game.mjs'
+import { art,avatar,logo,grid,street,colors } from './art.mjs'
+import qrcode from './qrcode.mjs'
+
+export const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+export const points=n=>n.toLocaleString('en-US')
+export const codeText=code=>code.slice(0,3)+' '+code.slice(3)
+export const small=(act,label,img)=>`<button class="round-btn" data-do="${act}" aria-label="${label}" title="${label}">${icon(img)}</button>`
+export const action=(act,text,img='',cls='primary',disabled=false)=>`<button data-do="${act}" class="btn ${cls}" ${disabled?'disabled':''}>${img?icon(img,26):''}${text}</button>`
+export const label=(text,img)=>`<div class="eyebrow">${img?icon(img,18):''}${text}</div>`
+
+export function decoration(){
+  const doodles=[
+    '<path d="M31 3L8 36H26L19 62L52 24H32L44 3Z" fill="#ffda35"/>',
+    '<path d="M7 48L16 18L32 43L44 15L59 38" stroke="#201d37" stroke-width="11"/><path d="M7 48L16 18L32 43L44 15L59 38" stroke="#ad95ff" stroke-width="5"/>',
+    '<path d="M32 4Q35 28 56 32Q35 35 32 60Q29 35 8 32Q29 28 32 4Z" fill="#ffde47"/>',
+    '<circle cx="32" cy="32" r="23" fill="#ff93b8"/><circle cx="32" cy="32" r="11" fill="#fff9e9"/>',
+    '<path d="M14 7L56 30L12 55Z" fill="#66e4c3"/>',
+    '<path d="M8 30H56M32 6V54" stroke-width="16"/><path d="M8 30H56M32 6V54" stroke-width="10" stroke="#ff91b9"/>'
+  ]
+  return [0,3,1,4,2,5,2,1,4,0].map(i=>`<svg viewBox="0 0 64 66" fill="none" stroke="#201d37" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${doodles[i]}</svg>`).join('')
+}
+
+export function home() {
+  return `<section class="home">
+    <h1 aria-label="Brain Rush">${logo()}</h1>
+    <p class="tagline">A brain training party for <strong>1–4 players</strong></p>
+    <div class="actions home-actions">
+      ${action('create','Host a game','monitor-play')}
+      ${action('join','Join a game','smartphone','white')}
+    </div>
+    <div class="shelf">
+      <h2>Mini-games</h2>
+      <div class="cards">${modes.map(m=>`<button class="card ${m}" data-do="about:${m}">
+        ${art(m)}<span>${games[m].name}</span><i>${icon('arrow-up-right',18)}</i>
+      </button>`).join('')}</div>
+    </div>
+  </section>`
+}
+export function help(){
+  return `<h2 id="dialogTitle">How to play</h2>
+  <div class="steps">
+    <div>${icon('monitor-play',28)}<p><b>Host a game</b>Open a room on the big screen. Pick the games and number of rounds.</p></div>
+    <div>${icon('smartphone',28)}<p><b>Join on your phones</b>Connect to the same Wi-Fi. Scan the QR code or use the address and game code in the lobby. Up to four people can play.</p></div>
+    <div>${icon('trophy',28)}<p><b>Play to win</b>Each round is worth up to 1,000 points. In every game you get two lives. A miss or timeout costs one. Survive three stages to refill your lives at the next level. Last player standing wins.</p></div>
+  </div>
+  <p class="muted">Tap any mini-game on the home screen to practice.</p>${action('close','Got it')}`
+}
+export function about(m){
+  return `<div class="swatch ${m}">${art(m)}</div><h2 id="dialogTitle">${games[m].name}</h2>
+   <p>${games[m].rules}</p>
+   ${m==='low'?lowTrack(0):''}
+   <p class="muted">${m==='low'?'You start with 2 lives. Everyone gets the same grid for '+lowMemoryMs/1000+' seconds, then up to 10 seconds to tap. A miss or timeout costs a life. After three stages with 12 numbers, sudden death gives you one life and less time to answer.':'Tap Lock in within 10 seconds. A miss or timeout costs one of two lives. Survive three stages to refill both lives. After five levels, sudden death starts with one life and a shorter timer.'}</p>
+   ${m==='head'?'<p class="muted">From level 3, watch both sides. People arrive and leave at the same time.</p>':''}
+   ${action('practice:'+m,'Practice solo','play')}`
+}
+export function join(code,name,choice){
+  return `<form id="join" class="panel">
+    <h1>Join a game</h1>
+    <label>Game code<input name="code" inputmode="numeric" pattern="[0-9]{6}" required placeholder="6-digit code" value="${esc(code)}" autocomplete="off" maxlength="6"></label>
+    <label>Nickname<input name="nickname" placeholder="Your name" maxlength="14" required autocomplete="off" value="${esc(name)}"></label>
+    <fieldset><legend>Pick an avatar</legend><div class="avatars">${avatarNames.map((n,i)=>`<label class="choice">
+      <input type="radio" name="avatar" value="${i}" ${i==choice?'checked':''} aria-label="${n}"><span>${avatar(i)}</span>
+    </label>`).join('')}</div></fieldset>
+    <div id="joinError" role="alert"></div>
+    <button type="submit" class="btn primary">Join game ${icon('arrow-right',25)}</button>
+  </form>`
+}
+export function baseURL(r,n=0){
+  if(['localhost','127.0.0.1','[::1]','0.0.0.0'].includes(location.hostname)&&r.ips?.length) {
+    return location.protocol+'//'+r.ips[n%r.ips.length]+(location.port?':'+location.port:'')
+  }
+  return location.origin
+}
+export const link=(r,n=0)=>baseURL(r,n)+'/?join='+r.code
+export function hostLobby(r,n) {
+  const {repeat,modes}=r.settings
+  const code=qrcode(0,'M')
+  code.addData(link(r,n))
+  code.make()
+  const addr=baseURL(r,n).split('//')[1]
+  const online=r.players.filter(p=>p.online).length
+  return `<section class="lobby">
+    <h1>Game lobby</h1>
+    <div class="lobby-grid">
+      <section class="panel invite">
+        <h2>Scan to join</h2>
+        <div class="qr">${code.createSvgTag({cellSize:6,margin:24,scalable:true})}</div>
+        <div class="muted net">${icon('wifi',17)} Join the same Wi-Fi</div>
+        <p class="address">${esc(addr)}${r.ips.length>1 && baseURL(r,n)!==location.origin?small('switchIP','Switch network address','rotate-ccw'):''}</p>
+        <div class="rule"></div>
+        ${label('Game code')}<div class="pin">${codeText(r.code)}</div>
+        <button data-do="copy" class="plain">${icon('copy',18)} Copy invite link</button>
+      </section>
+      <div class="host-panel">
+        <section class="panel">
+          <div class="row"><h2>Players</h2><span class="pill">${online} / 4</span></div>
+          <div class="slots">${slots(r,true)}</div>
+          <button class="settings" data-do="settings">
+            <span>${modes.length} ${modes.length===1?'game':'games'} · ${repeat*modes.length} round${repeat*modes.length===1?'':'s'}</span>
+            <span>${icon('settings-2',19)} Settings</span>
+          </button>
+        </section>
+        ${action('start',online?'Start game':'Waiting for players…',online?'play':'users-round','primary',!online)}
+      </div>
+    </div>
+  </section>`
+}
+export function settings(r) {
+  const {modes:selected,repeat}=r.settings
+  return `<h2 id="dialogTitle">Game settings</h2><form id="settings">
+    <fieldset><legend>Choose mini-games</legend>${modes.map(m=>`
+    <label class="mode-check"><input type="checkbox" name="modes" value="${m}" ${selected.includes(m)?'checked':''}><i class="${m}">${art(m)}</i>${games[m].name}<span>${icon('check',19)}</span></label>`).join('')}</fieldset>
+    <fieldset><legend>Rounds per game</legend><div class="choices">${[1,3,5].map(n=>`<label class="choice"><input type="radio" name="repeat" value="${n}" ${n===repeat?'checked':''}><span>${n}</span></label>`).join('')}</div></fieldset>
+    <p class="muted">Each round lasts until one player remains. Every three stages, survivors refill both lives and move up a level.</p>
+    <button class="btn primary">Save settings</button>
+  </form>`
+}
+function slots(r,host){
+  return Array.from({length:4},(_,i)=>{
+    const p=r.players[i]
+    if(!p) return `<div class="slot vacant">${icon('user-round',23)}Waiting…</div>`
+    return `<div class="slot">${avatar(p.avatar)}<b>${esc(p.name)}</b>
+      ${p.id===r.me?'<small>You</small>':''}
+      ${p.online?'':'<small>Offline</small>'}
+      ${host?`<button data-do="kick:${p.id}" aria-label="Remove ${esc(p.name)}">${icon('x',18)}</button>`:''}
+    </div>`
+  }).join('')
+}
+export function waiting(r){
+  const me=r.players.find(p=>p.id===r.me)
+  return `<section class="panel waiting">
+    ${label('Game '+codeText(r.code))}${avatar(me.avatar)}
+    <h1>You’re in!</h1><p>Waiting for the host to start…</p>
+    <div class="slots">${slots(r,false)}</div>
+    <div class="lineup">${r.settings.modes.map(m=>`<span class="${m}">${games[m].name}</span>`).join('')}</div>
+  </section>`
+}
+
+export function board(tiles,picks=[],show=false,order=false){
+  const rows=lowLayouts[tiles.length]
+  const columns=rows[0].length
+  let i=0
+  const squares=[]
+  for(const [row,mask] of rows.entries()){
+    for(let col=0; col<columns; col++){
+      if(mask[col]==='.')continue
+      const nth=picks.indexOf(i)
+      const value=show?tiles[i]:nth>=0?nth+1:'?'
+      squares.push(`<button class="tile ${nth>=0?'picked':''}" data-do="tile:${i}" style="grid-row:${row+1};grid-column:${col+1}" aria-label="Row ${row+1}, column ${col+1}, ${value}" ${show||nth>=0?'disabled':''}>
+        ${value}${order?`<small>${nth+1}</small>`:''}
+      </button>`)
+      i++
+    }
+  }
+  return `<div class="tiles" data-size="${tiles.length}" style="--cols:${columns};--rows:${rows.length}">${squares.join('')}</div>`
+}
+export function lowTrack(cleared,ended=false){
+  return `<div class="low-track" aria-label="${cleared} of ${lowSizes.length} sizes cleared">
+    ${lowSizes.map((size,i)=>`<span class="${i<cleared?'passed':i===cleared&&!ended?'current':''}">${i<cleared?icon('check',16):size}</span>`).join('')}
+  </div>`
+}
+export function hearts(lives,sudden=false){
+  const max=sudden?1:2
+  return `<span class="hearts" aria-label="${lives} ${lives===1?'life':'lives'} left">${Array.from({length:max},(_,i)=>`<svg viewBox="0 0 28 26" aria-hidden="true" class="${i<lives?'full':'empty'}"><path d="M14 23.5 4 14C-4 6.4 6-3.7 14 4.8 22-3.7 32 6.4 24 14Z" stroke-width="2.2" stroke-linejoin="round"/><path d="M6 8.5Q6.5 6 9.4 6" stroke="white" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg>`).join('')}</span>`
+}
+export function stageLabel(q){
+  return q.sudden?'Sudden death · '+q.sudden:'Stage '+q.stage+' of '+stagesPerLevel
+}
+export function keypad(){
+  return `<div class="pad">
+    ${[1,2,3,4,5,6,7,8,9,'erase',0,'submit'].map(k=>`<button data-do="${Number.isInteger(k)?'key:'+k:k}" class="key ${k}" ${k==='erase'?'aria-label="Backspace"':''} ${k==='submit'?'disabled':''}>${k==='erase'?icon('delete',25):k==='submit'?'Lock in':k}</button>`).join('')}
+  </div>`
+}
+
+function scoreboard(r,final=false) {
+  const sorted=[...r.players].sort((a,b)=>b.score-a.score)
+  return `<div class="scores">${sorted.map(p=>{
+    const place=sorted.findIndex(s=>s.score===p.score)+1
+    const info=p.result
+    const detail=info.survived!==undefined
+      ? (info.winner?'1st · ':'')+info.survived+' '+(info.survived===1?'stage':'stages')+' survived'
+      : info.ms===null?'No answer':`Answered ${info.value} · ${(info.ms/1000).toFixed(2)}s`
+    return `<div class="score-row ${p.id===r.me?'my-score':''}">
+      <span class="place">${place}</span>${avatar(p.avatar)}
+      <div class="who"><b>${esc(p.name)}${p.id===r.me?' (you)':''}</b>
+      <small>${final?`Scored in ${p.wins} / ${r.total} ${r.total===1?'round':'rounds'}`:detail}</small></div>
+      ${final?'':`<span class="gain ${info.points>0?'won':''}">+${info.points}</span>`}
+      <b>${points(p.score)}</b>
+    </div>`
+  }).join('')}</div>`
+}
+function reveal(q) {
+  const answer=solution(q)
+  if(q.mode==='low') return `<h2>Correct order</h2>${board(q.data.tiles,answer,true,true)}
+    <b>${answer.map(i=>q.data.tiles[i]).join(' → ')}</b>`
+  if(q.mode==='box') return `<h2>${answer} boxes</h2>${grid(q.data.boxes,true)}`
+  const entered=q.data.waves.reduce((n,w)=>n+w.enter,0)
+  const left=q.data.waves.reduce((n,w)=>n+w.leave,0)
+  return `<h2>${answer} inside</h2><div class="head-reveal">${street({initial:answer},0)}</div><p class="equation">${q.data.initial} + ${entered} in − ${left} out = ${answer}</p>`
+}
+function survivalSummary(r,me) {
+  const winners=r.players.filter(p=>p.result.place===1)
+  const survived=(me||winners[0]).result.survived
+  const title=!r.question.competitive?'Survival run':winners.length>1?'Shared first place':winners[0].result.lives?'Last player standing':'Most stages survived'
+  return `<h2>${title}</h2>
+    <div class="low-leaders">${winners.map(p=>avatar(p.avatar)).join('')}</div>
+    <strong>${winners.map(p=>esc(p.name)).join(' · ')}</strong>
+    <p>${me?'You survived ': 'Survived '}${survived} ${survived===1?'stage':'stages'}</p>
+    ${me?`<b>+${me.result.points} points</b>`:''}`
+}
+export function result(r,solo=false) {
+  const q=r.question, host=r.me==='host',me=r.players.find(p=>p.id===r.me)
+  const last=r.index===r.total-1
+  const low=q.mode==='low'
+  const headline=solo?`You survived ${me.result.survived} ${me.result.survived===1?'stage':'stages'}!`:
+    q.sudden?'Sudden death results':'Survival results'
+  return `<section class="results">
+    ${label((solo?'Practice':'Round '+(r.index+1)+' / '+r.total)+' · '+games[q.mode].name)}
+    <h1>${headline}</h1>
+    <div class="results-grid ${solo?'solo':''}">
+      <div class="panel reveal ${solo?q.mode:'low'}">${!solo?survivalSummary(r,me):reveal(q)}</div>
+      ${solo?`<div class="solo-actions">
+      <b>${low?q.data.size+' numbers':'Level '+(q.level+1)} · ${stageLabel(q)}</b>
+      <p>${me.result.ms===null?'No answer locked in':`${Array.isArray(me.result.value)?'Your taps · '+me.result.value.map(i=>q.data.tiles[i]).join(' → '):'Your answer · '+me.result.value} (${(me.result.ms/1000).toFixed(2)}s)`}</p>
+      ${action('practice:'+q.mode,'Play again','rotate-ccw')}${action('home','Back home','house','white')}</div>`:`
+      <div class="ranking"><div class="panel"><h2>Leaderboard</h2>${scoreboard(r)}</div>
+        ${host?action('next',last?'Final scores':'Next round',last?'trophy':'arrow-right'):'<p class="muted">Waiting for the host…</p>'}
+      </div>`}
+    </div>
+  </section>`
+}
+export function final(r){
+  const top=Math.max(...r.players.map(p=>p.score))
+  const winners=r.players.filter(p=>p.score===top)
+  const title=top===0?'Game over!':winners.length>1?'It’s a tie!':esc(winners[0].name)+' wins!'
+  return `<section class="final">
+    ${top?`<div class="confetti" aria-hidden="true">${Array.from({length:58},(_,i)=>`<i style="left:${(i*43)%100}%;background:${colors[i%6]};animation-delay:${(i%17)*.09}s;animation-duration:${2+(i%7)*.24}s"></i>`).join('')}</div>`:''}
+    <div class="champions">${winners.map(p=>`<div>${icon('crown',40)}${avatar(p.avatar)}</div>`).join('')}</div>
+    <h1>${title}</h1><div class="panel"><h2>Final scores</h2>${scoreboard(r,true)}</div>
+    ${r.me==='host'?action('lobby','Play again','rotate-ccw'):'<p>Waiting for the host…</p>'}
+  </section>`
+}

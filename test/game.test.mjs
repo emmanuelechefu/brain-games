@@ -1,0 +1,197 @@
+import test from 'node:test'
+import {grid,headWalkers} from '../public/art.mjs'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import WebSocket from '../vendor/ws/wrapper.mjs'
+import { makeServer } from '../server.mjs'
+import { modes,puzzle,solution,judge,validInput,lowSizes } from '../public/game.mjs'
+
+test('puzzles at every difficulty have a usable, consistent solution',()=>{
+  for(const mode of modes) for(let level=0;level<(mode==='low'?lowSizes.length:5);level++) for(let n=0;n<150;n++){
+    const q=puzzle(mode,level,1000),v=solution(q)
+    assert.ok(q.watch>1000 && q.answer>q.watch)
+    assert.equal(q.end-q.answer,10000)
+    assert.ok(validInput(q,v))
+    assert.equal(judge(q,{time:q.answer,value:v}).points,1000)
+    assert.equal(judge(q,{time:q.answer+5000,value:v}).points,850)
+    assert.equal(judge(q,{time:q.end,value:v}).points,700)
+    assert.equal(judge(q,null).points,0)
+    if(mode==='low'){
+      const sorted=v.map(i=>q.data.tiles[i])
+      assert.ok(sorted.every((x,i)=>i===0||x>sorted[i-1]))
+      assert.equal(judge(q,{time:q.answer,value:v.reverse()}).points,0)
+      assert.ok(!validInput(q,v.fill(0)))
+    } else if(mode==='head'){
+      let inside=q.data.initial
+      const waves=q.data.waves
+      assert.ok(waves.some(w=>w.enter)&&waves.some(w=>w.leave))
+      for(const wave of waves) {
+        assert.equal(!!(wave.enter&&wave.leave),level>=2)
+        assert.ok(wave.leave<=inside)
+        assert.ok(wave.enter+wave.leave>0)
+        inside+=wave.enter-wave.leave
+        assert.ok(inside>=0)
+      }
+      assert.equal(v,inside)
+    } else {
+      assert.equal(new Set(q.data.boxes).size,v)
+      assert.ok(q.data.boxes.every(i=>i>=0&&i<25))
+      assert.ok(!validInput(q,-1)&&!validInput(q,1.1)&&!validInput(q,'4'))
+    }
+  }
+})
+
+test('four seats, independent host, private entries, resumption and replay',{timeout:22000},async t=>{
+  const server=makeServer(),clients=[]
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  t.after(()=>{
+    for(const client of clients) client.terminate()
+    server.close()
+  })
+  const host='127.0.0.1:'+server.address().port
+  async function peer(){
+    const socket=new WebSocket('ws://'+host+'/play',{origin:'http://'+host})
+    clients.push(socket)
+    await once(socket,'open')
+    const queue=[]
+    socket.on('message',raw=>queue.push(JSON.parse(raw)))
+    return {
+      send(type,params={}){socket.send(JSON.stringify({type,...params}))},
+      async get(filter){
+        for(;;){
+          const i=queue.findIndex(typeof filter==='string'?m=>m.type===filter:filter)
+          if(i>=0)return queue.splice(i,1)[0]
+          await once(socket,'message')
+        }
+      }
+    }
+  }
+  const hostTab=await peer()
+  hostTab.send('create')
+  const {code}=await hostTab.get('seat')
+  assert.match(code,/^\d{6}$/)
+  const players=[],tokens=[]
+  for(let i=0;i<4;i++){
+    const p=await peer()
+    p.send('join',{code,name:'Player '+i,avatar:i})
+    players.push(p)
+    tokens.push((await p.get('seat')).token)
+  }
+  const fifth=await peer()
+  fifth.send('join',{code,name:'Extra'})
+  assert.match((await fifth.get('error')).message,/full/)
+  fifth.send('resume',{code,token:tokens[0]})
+  assert.equal((await fifth.get('seat')).token,tokens[0])
+  assert.ok(await players[0].get('left'))
+  players[0]=fifth
+  const state=await fifth.get('state')
+  assert.equal(state.players.length,4)
+  assert.ok(!JSON.stringify(state).includes(tokens[1]))
+  players[1].send('start')
+  players[1].send('settings',{modes:['head'],repeat:5})
+  players[1].send('ping')
+  await players[1].get('pong')
+  hostTab.send('settings',{modes:['box'],repeat:1})
+  hostTab.send('start')
+  const round=await hostTab.get(m=>m.phase==='round')
+  assert.equal(round.total,1)
+  assert.equal(round.question.mode,'box')
+  assert.equal(round.question.data.boxes,undefined)
+  const {id}=round.question
+  players[2].send('answer',{id,value:4})
+  assert.ok(await players[2].get('error'))
+  const preview=await hostTab.get(m=>!!m.question?.data?.boxes)
+  const q=preview.question
+  await new Promise(done=>setTimeout(done,q.answer-Date.now()+70))
+  const correct=solution(q)
+  players[0].send('answer',{id,value:correct})
+  players[0].send('answer',{id,value:correct+1})
+  const hidden=await players[2].get(m=>m.players?.[0].locked)
+  assert.equal(hidden.players[0].result,undefined)
+  assert.equal(hidden.players[0].score,0)
+  assert.equal(hidden.question.data.boxes,undefined)
+  players[1].send('answer',{id,value:correct+1})
+  await hostTab.get(m=>m.players?.[1]?.locked)
+  assert.equal(hidden.players[0].answer,undefined)
+  assert.equal(hidden.players[0].lives,2)
+  players[2].send('answer',{id,value:correct})
+  players[3].send('answer',{id,value:correct})
+  const reveal=await hostTab.get(m=>m.question?.closedAt!=null)
+  assert.deepEqual(reveal.players.map(p=>p.lives),[2,1,2,2])
+  assert.equal(reveal.players[1].answer,correct+1)
+  const second=await hostTab.get(m=>m.question?.turn===1)
+  assert.equal(second.question.stage,2)
+  hostTab.send('stop',{id:second.question.id})
+  const result=await hostTab.get(m=>m.phase==='result')
+  assert.equal(result.players[0].score,1000)
+  assert.equal(result.players[1].lives,1)
+  assert.equal(result.players[2].result.survived,1)
+  hostTab.send('next',{id:second.question.id})
+  const final=await hostTab.get(m=>m.phase==='final')
+  assert.equal(final.players[0].wins,1)
+  hostTab.send('lobby')
+  const reset=await players[1].get(m=>m.phase==='lobby'&&m.players.length===4&&m.index===-1&&m.settings.repeat===1&&m.now>=final.now)
+  assert.equal(reset.players[0].score,0)
+})
+
+test('Box Count draws shared edges only once and leaves every lid unobstructed',()=>{
+  const all=Array.from({length:25},(_,i)=>i)
+  // Both reported layouts, the limiting cases, and every pair of cells.
+  const layouts=[[],all,[0,1,12,8,14,23,24],[6,10,7,4,8,12,18,23,24]]
+  for(const i of all)for(const j of all)if(i<j)layouts.push([i,j])
+  for(const cells of layouts){
+    const svg=grid(cells,true)
+    assert.equal((svg.match(/<text /g)||[]).length,cells.length)
+    const lines=new Set()
+    for(const [,line] of svg.matchAll(/<path stroke[^>]* d="([^"]*)"/g)){
+      for(const [key,...coords] of line.matchAll(/M(\d+),(\d+)L(\d+),(\d+)/g)){
+        const [x,y,u,v]=coords.map(Number)
+        assert.equal(lines.has(key),false)
+        lines.add(key)
+        assert.ok((u-x===27&&Math.abs(v-y)===14)||(x===u&&v-y===28))
+        assert.equal((y-40)%14===0,true)
+      }
+    }
+    if(!cells.length)assert.equal(lines.size,60)
+    if(cells.length===25)assert.equal(lines.size,81)
+    for(const cell of cells){
+      const col=cell%5,row=Math.floor(cell/5)
+      const x=150+27*(col-row),y=12+14*(col+row)
+      assert.ok(!lines.has(`M${x},${y}L${x},${y+28}`))
+      for(const dx of [-27,27]){
+        const left=Math.min(x,x+dx),right=left+27
+        for(const dy of [0,28]){
+          assert.ok(lines.has(dx<0?`M${left},${y+14}L${right},${y+dy}`:`M${left},${y+dy}L${right},${y+14}`))
+        }
+      }
+    }
+  }
+})
+
+test('Head Count traffic crosses both sides continuously and disappears beyond the frame',()=>{
+  for(const right of [true,false])for(let enter=0;enter<=3;enter++)for(let leave=0;leave<=3;leave++){
+    const wave={enter,leave,right}
+    const middle=headWalkers(wave,.5)
+    assert.equal(middle.filter(p=>p.entering).length,enter)
+    assert.equal(middle.filter(p=>!p.entering).length,leave)
+    assert.ok(middle.every(p=>p.x>18&&p.x<402&&Math.abs(p.x-210)>87))
+    const paths=new Map()
+    for(let frame=0;frame<=1000;frame++){
+      for(const p of headWalkers(wave,frame/1000)){
+        const key=String(p.entering)+p.i
+        assert.equal(p.x>210,p.entering===right)
+        const last=paths.get(key)
+        if(last)assert.ok((p.x-last.x)*p.direction>0)
+        else assert.ok(Math.abs(p.x-210)>(p.entering?240:34))
+        paths.set(key,p)
+      }
+    }
+    assert.equal(paths.size,enter+leave)
+    for(const p of paths.values()){
+      const d=Math.abs(p.x-210)
+      assert.ok(p.entering?d<36:d>240)
+    }
+    assert.equal(headWalkers(wave,1).length,0)
+  }
+})

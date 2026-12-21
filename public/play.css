@@ -1,0 +1,248 @@
+body[data-phase=round] main{padding-top:78px;padding-bottom:28px}
+.arena{width:min(820px,100%);align-self:center}
+.timer{width:min(100%,460px);height:16px;margin:14px auto 0;box-shadow:none;overflow:hidden}
+.timer div{height:100%;transform-origin:left;background:#8662ff}
+#stage{display:flex;flex-direction:column;align-items:center;height:clamp(430px,64svh,640px);justify-content:flex-start}
+#stage h1{font-size:clamp(28px,4.8vh,48px);margin:clamp(20px,4svh,42px) 0 20px;display:flex;align-items:center;justify-content:center}
+.intro,.locked{margin:auto;max-width:480px;display:flex;align-items:center;flex-direction:column}
+.intro .swatch{width:min(34svh,280px);padding:min(2svh,20px);border-radius:25px;box-shadow:var(--shade);transform:rotate(-3deg)}
+.intro .game-art{width:80%}
+.intro p,.locked p,.host-prompt+p{font-size:clamp(18px,2.6vh,23px);letter-spacing:-.02em}
+.countdown{margin:22px auto 0;font-size:clamp(26px,4svh,44px);background:var(--yellow);border:var(--line);border-radius:50px;padding:10px 26px;box-shadow:var(--shade)}
+.scene,.host-prompt.head{width:min(100%,76svh,720px);border-radius:22px;border:var(--line);overflow:hidden;box-shadow:var(--shade);margin-top:16px}
+.street,.grid-art{display:block;width:100%}
+.stage-grid,.host-prompt.box{width:min(100%,72svh,680px)}
+.host-prompt{margin-bottom:20px}
+.host-prompt.box{background:none}
+#seconds{font-size:14px;line-height:1.35;height:1.35em;width:3.2em;letter-spacing:0;text-transform:none;border-radius:13px;background:var(--ink);color:white}
+.tile:disabled{background:white}
+.tile small{position:absolute;right:-7px;top:-6px;background:var(--yellow);border:2px solid var(--ink);color:var(--ink);border-radius:50%;width:22px;height:22px;font-size:13px;line-height:18px}
+.sub{gap:18px;margin-top:22px}
+.sub .btn{font-size:18px;padding:6px 15px;min-height:42px;width:auto;border-radius:14px;border-width:2px;gap:6px;box-shadow:0 3px var(--ink)}
+.sub .btn svg{width:19px}
+.roster{gap:12px;flex-wrap:wrap;margin:8px 0 14px}
+.live{border-radius:28px;min-height:46px;box-shadow:none;border-width:2px;padding:4px 13px 4px 7px;gap:7px;font-size:15px;max-width:185px}
+.live .avatar{width:32px}
+.ready{background:var(--mint)}
+.arena>.plain{margin:auto;color:var(--muted)}
+.pad{width:min(100%,370px);display:grid;grid-template-columns:repeat(3,1fr);gap:14px 12px}
+.key{font-size:30px;border-radius:16px;height:clamp(52px,8svh,80px);box-shadow:0 4px 0 var(--ink)}
+.number{display:flex;align-items:center;justify-content:center;width:min(100%,370px);font-size:clamp(38px,6svh,58px);height:clamp(62px,10svh,94px);border-radius:18px;border:var(--line);background:#fff4ae;margin:0 auto 22px}
+.key.submit{background:var(--mint);font-size:22px}
+.key.submit:disabled{background:#e9e3f6;color:#766c88}
+.erase{background:#ffb3c9}
+.locked>svg{color:#09835c}
+.results{width:min(890px,100%)}
+.results h1{margin-top:10px}
+.results-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.21fr);gap:24px}
+.reveal,.solo-actions{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px}
+.reveal{background:var(--tint);min-height:260px}
+.reveal .tiles{--height:255px;--gap:13px;max-width:230px}
+.reveal .tiles[data-size="4"]{max-width:204px}
+.reveal .tile{background:white;font-size:30px;border-radius:13px;box-shadow:0 3px var(--ink);border-width:2px}
+.reveal .game-art{width:70%}
+.head-reveal{width:100%;overflow:hidden;border:2px solid var(--ink);border-radius:14px}
+@keyframes lift{from{transform:translateY(210px)}to{transform:translateY(0)}}
+@keyframes number-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+  .head-reveal .cottage{animation:lift .7s .35s cubic-bezier(.6,0,.35,1) both}
+  .reveal .grid-art text{animation:number-in .15s both}
+}
+.equation{font-size:18px;font-weight:800}
+.ranking .panel,.final .panel{padding:24px;justify-content:center}
+.scores{margin-top:18px}
+.score-row{justify-content:start;gap:10px;text-align:left;padding:11px 4px;font-size:17px}
+.score-row+.score-row{border-top:1.5px solid #eeeaf2}
+.score-row .place{font-weight:900;color:var(--muted);font-size:15px;width:14px}
+.score-row .who{flex:1;min-width:0}
+.who b,.who small{display:block}
+.who small{font-size:13px}
+.gain{font-weight:900;color:#ac3e55;font-size:15px}
+.won{color:#00885c}
+.my-score .who b{color:#6741da}
+.champions>div{position:relative;width:min(30%,130px);margin:28px auto 8px}
+.champions svg:first-child{fill:var(--yellow);transform:rotate(-15deg);position:absolute;top:-21px;left:24%;width:40%}
+.champions .avatar{width:100%}
+.final h1{overflow-wrap:anywhere}
+.final>.btn,.final>p{margin-top:24px}
+.confetti{position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+.confetti i{position:absolute;top:-22px;width:11px;height:17px;border:1.8px solid var(--ink);border-radius:2px;animation:fall 3s linear both}
+@keyframes fall{to{transform:translate(45px,110vh) rotateX(460deg) rotate(580deg)}}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+  .intro,.locked,.champions,.reveal,.waiting>.avatar{animation:pop .3s cubic-bezier(.25,1.4,.6,1)}
+}
+@media(prefers-reduced-motion:reduce){.confetti{display:none}}
+
+@media(max-height:780px) and (min-width:761px){
+  body[data-phase=lobby] main,body[data-phase=result] main,body[data-phase=final] main{padding-top:52px;padding-bottom:32px}
+  .lobby h1,.results h1,.final h1{font-size:46px;margin-bottom:22px}
+  .champions>div{width:100px;margin-top:16px}
+  .final .panel{padding:16px 22px}
+  .final .score-row{padding:8px 2px}
+  .final>.btn{margin-top:18px}
+  .qr{width:25vh;min-width:170px}
+  .invite{padding:18px}
+  body[data-phase=round] main{padding-top:38px;padding-bottom:14px}
+  .host-prompt.head{width:min(100%,64vh,650px)}
+  .host-prompt.box{max-width:59vh}
+  #stage{height:max(460px,66svh)}
+}
+@media(min-width:761px){
+  .score-row>b:last-child{min-width:60px;text-align:right}
+  .gain{background:#fff1f4;border-radius:9px;padding:3px 7px}
+  .won{background:#dbfff1}
+}
+@media(max-width:1000px){
+  #decoration svg:nth-child(5),#decoration svg:nth-child(8),#decoration svg:nth-child(9){display:none}
+  #decoration svg:nth-child(1){left:3%;top:16%}
+  #decoration svg:nth-child(2){right:4%;top:18%}
+  #decoration svg:nth-child(3){right:6%;top:44%}
+  .card{min-height:160px;border-radius:20px}
+  .card .game-art{width:87%}
+  .card i{width:24px;height:24px;right:7px;top:7px}
+  .home-actions{width:min(100%,560px)}
+  .home-actions .btn{padding:10px;font-size:24px}
+  .panel{padding:21px}
+  .lobby-grid{gap:20px}
+  .lobby-grid>*{min-width:0}
+  .settings{font-size:15px}
+}
+@media(max-width:760px){
+  header{padding:17px 18px}
+  .nav-btn,.round-btn{height:41px;font-size:14px;border-width:2px;box-shadow:0 2.5px 0 var(--ink)}
+  .nav-btn{padding:0 13px;gap:7px}
+  .round-btn{width:41px}
+  .tools{gap:9px}
+  header svg{width:19px}
+  main,body[data-page=home] main,body[data-phase=round] main{padding:86px 18px 36px}
+  .home{width:100%;max-width:560px}
+  .home h1{width:100%}
+  .tagline{font-size:clamp(14px,4.3vw,20px);margin-top:14px}
+  .home-actions{gap:14px;margin-top:24px}
+  .home-actions .btn{min-height:55px;border-radius:15px;font-size:21px;gap:9px;border-width:2.5px;box-shadow:0 4px 0 var(--ink)}
+  .shelf{margin-top:45px}
+  .shelf h2{font-size:24px}
+  .cards{gap:12px}
+  .card{font-size:20px;min-height:136px;padding:18px 7px 12px;border-width:2.5px;box-shadow:0 4px 0 var(--ink),inset 0 3px 0 #fff6}
+  .card .game-art{width:92%}
+  .card i{width:18px;height:18px;right:5px;top:5px;border-width:1.7px}
+  .card i svg{width:14px}
+  #decoration{display:none}
+  .btn{font-size:22px;min-height:56px}
+  .panel,dialog{border-radius:21px;padding:22px 19px}
+  h2{font-size:26px}
+  dialog h2{font-size:28px;margin-top:14px}
+  .avatars{gap:5px}
+  .choice span{border-radius:10px}
+  .lobby,.results{max-width:450px}
+  .lobby-grid,.results-grid{grid-template-columns:100%}
+  .lobby h1,.results h1,.final h1{margin-bottom:19px}
+  .invite{display:grid;grid-template-columns:auto 1fr;align-items:center;justify-items:center;padding:16px 10px;gap:0 4px}
+  .invite h2{font-size:19px;grid-column:1;grid-row:1}
+  .invite .qr{grid-row:2/6;grid-column:1;width:clamp(112px,36vw,155px);min-width:0;margin:0}
+  .invite .rule{display:none}
+  .invite .net{font-size:12px;grid-row:1;grid-column:2}
+  .invite .address{font-size:14px;grid-row:2;grid-column:2;line-height:1.2;gap:2px}
+  .address button{width:22px;height:22px}
+  .invite .eyebrow{font-size:11px;margin-top:9px}
+  .invite .pin{font-size:clamp(24px,7vw,32px)}
+  .invite .plain{font-size:13px}
+  .slots{gap:7px;margin:14px 0;min-width:0;grid-template-columns:100%}
+  .slot{min-height:48px;font-size:16px;padding:4px 8px;gap:8px}
+  .slot .avatar{width:34px}
+  .vacant{padding-left:13px;gap:15px}
+  .settings{font-size:14px;padding-top:12px;flex-wrap:wrap;gap:10px}
+  .settings span:last-child{font-size:14px}
+  .host-panel .panel{padding:16px}
+  .eyebrow{font-size:13px}
+  .arena{align-self:flex-start;width:100%}
+  .timer{height:13px;border-width:2px}
+  #stage{height:auto;min-height:clamp(340px,68svh,600px)}
+  #stage h1{font-size:clamp(24px,6.8vw,34px);min-height:2.17em;margin:16px 0 20px}
+  .intro p,.locked p,.host-prompt+p{font-size:18px}
+  .intro .swatch{margin-top:14px}
+  .intro h1{margin-bottom:5px!important}
+  .scene,.stage-grid,.host-prompt{margin-top:5svh}
+  .key{height:clamp(51px,8.5svh,74px)}
+  .key.submit{font-size:20px}
+  .live{font-size:13px;max-width:42vw;min-height:36px;gap:5px}
+  .live .avatar{width:26px}
+  .roster{gap:6px}
+  .ranking{gap:16px}
+  .ranking .panel,.final .panel{padding:16px 13px}
+  .reveal{min-height:auto;gap:13px;padding:14px 12px}
+  .reveal .game-art{width:130px}
+  .head-reveal{max-width:230px}
+  .reveal .grid-art{max-width:220px}
+  .reveal .tiles{--height:195px;--gap:10px;max-width:178px}
+  .reveal .tiles[data-size="4"]{max-width:134px}
+  .reveal .tile{font-size:23px}
+  .tile small{width:18px;height:18px;font-size:11px;line-height:14px}
+  .score-row{gap:6px;font-size:15px;padding:8px 0}
+  .score-row .avatar{width:33px}
+  .who small{font-size:11px}
+  .gain{font-size:14px}
+  .scores{margin-top:9px}
+  .solo-actions p{font-size:15px}
+  .solo-actions{gap:16px}
+}
+@media(max-width:540px){
+  .home{max-width:398px}
+  .home-actions{flex-direction:column;gap:15px;width:93%;margin-top:clamp(20px,3.3svh,32px)}
+  .home-actions .btn{min-height:clamp(50px,7svh,65px);font-size:23px}
+  .shelf{margin-top:clamp(32px,5svh,48px)}
+  .shelf h2{font-size:22px}
+  .shelf h2:before,.shelf h2:after{width:30px;height:2px}
+  .cards{grid-template-columns:1fr;gap:13px;margin-top:17px}
+  .card{flex-direction:row;min-height:clamp(65px,9.8svh,90px);padding:5px 15px;justify-content:start;gap:clamp(12px,4vw,24px);font-size:clamp(20px,5.7vw,24px);border-radius:16px}
+  .card .game-art{width:30%;max-width:104px}
+  .card i{position:static;margin-left:auto;width:25px;height:25px;border-width:2px}
+  .card i svg{width:16px}
+  .card:before{display:none}
+  .tagline{font-size:clamp(14px,4.1vw,18px)}
+}
+@media(max-height:699px) and (max-width:760px){
+  main,body[data-page=home] main,body[data-phase=round] main{padding:74px 14px 20px}
+  body[data-phase=round] .timer{margin-top:6px}
+  #stage h1{min-height:1.8em;margin:12px 0 14px}
+  .number{height:56px;margin-bottom:14px}
+  .pad{gap:10px}
+  .key{height:clamp(42px,8.3svh,59px)}
+  .sub{margin-top:12px}
+  .tagline{margin-top:8px}
+  .shelf{margin-top:25px}
+  .cards{gap:10px;margin-top:12px}
+  .card{min-height:58px}
+  .card .game-art{max-width:82px}
+  .home-actions{margin-top:14px;gap:11px}
+  .home-actions .btn{min-height:44px;font-size:20px}
+  .panel{padding:15px}
+  .invite{padding:10px}
+  .slot{min-height:43px}
+  .slots{margin:10px 0}
+}
+@media(max-width:360px){
+  .key.submit{font-size:17px}
+  .settings{font-size:12px}
+  .slot{gap:5px}
+  .score-row{gap:4px}
+  .who small{font-size:10px}
+  .avatars{gap:3px}
+  .invite .address{font-size:12px}
+}
+@media(max-height:740px) and (max-width:540px){
+  body[data-phase=result] main{padding-top:74px;padding-bottom:18px}
+  .results h1{font-size:29px;margin:5px 0 13px}
+  .results-grid{gap:14px}
+  .ranking .panel{padding:11px 12px}
+  .ranking{gap:11px}
+  .ranking h2,.reveal h2{font-size:21px}
+  .ranking .score-row{padding:5px 0}
+  .ranking .muted{font-size:13px}
+  .reveal{gap:9px;padding:11px 8px}
+  .reveal .grid-art{max-width:180px}
+  .head-reveal{max-width:190px}
+  .equation,.reveal b{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

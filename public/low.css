@@ -1,0 +1,305 @@
+/* Fit the entire mask in the available height and center it. The empty
+   cells have no DOM nodes, so they never become focus or touch targets. */
+.tiles {
+  display:grid;
+  grid-template-columns:repeat(var(--cols),minmax(0,1fr));
+  gap:var(--gap);
+  width:min(100%,calc((var(--height) + var(--gap)) * var(--cols) / var(--rows) - var(--gap)));
+  margin:0 auto;
+}
+.tile {
+  display:grid;
+  place-items:center;
+  position:relative;
+  width:100%;
+  min-width:0;
+  aspect-ratio:1;
+  border-radius:clamp(11px,2svh,20px);
+  font-size:clamp(28px,min(11vw,5.7svh),53px);
+  line-height:1;
+  font-weight:700;
+  background:#bba6ff;
+  box-shadow:0 4px 0 var(--ink);
+  font-variant-numeric:tabular-nums;
+  -webkit-text-fill-color:currentColor;
+  opacity:1;
+}
+.tile.picked {background:var(--mint)}
+.low-play,.low-host {margin:auto;width:min(460px,100%)}
+.low-heading,.low-track,.low-track span,.low-leaders,.hearts,.stage-strip,.survivor {
+  display:flex;align-items:center;justify-content:center
+}
+.low-heading {gap:12px;min-height:28px}
+.hearts {gap:4px;white-space:nowrap}
+.hearts svg {width:26px;fill:#ff657c;stroke:var(--ink)}
+.hearts .empty {fill:#e9e4ef;stroke:#968ca5}
+.stage-strip {gap:9px;margin:14px auto 0;font-size:16px;font-weight:850}
+.stage-strip strong,.still-in {display:inline-block;background:#ffed94;border:2px solid var(--ink);border-radius:24px;padding:3px 13px;font-weight:900}
+.still-in {font-size:14px;background:var(--mint);white-space:nowrap}
+.sudden .stage-strip strong {background:#ff8a9d;box-shadow:0 2px var(--ink)}
+.sudden .low-track .current {background:#c62b53}
+.low-grid.review .timer div {background:var(--mint)}
+.low-grid.lost .timer div {background:#ff7184}
+.low-grid.lost h1 {color:#ad2545}
+.low-grid.review .tile {background:white}
+.low-grid.review .sub {font-weight:900;color:var(--ink)}
+.low-grid.review .tile small {width:24px;height:24px;font-size:13px;line-height:20px}
+.low-grid .low-track {margin-top:13px}
+.low-track {gap:clamp(4px,1.6vw,9px);margin:18px auto 0}
+.low-track span {
+  position:relative;border-radius:50%;background:#f1ebfb;color:var(--muted);
+  border:1.5px solid #d9d1e9;width:clamp(25px,8vw,34px);aspect-ratio:1;
+  font:600 clamp(14px,4vw,17px)/1 var(--title);
+}
+.low-track .passed {background:var(--mint);color:var(--ink);border:2px solid}
+.low-track .current {
+  background:var(--purple);color:white;border:2px solid var(--ink);
+  box-shadow:0 2px 0 var(--ink);transform:scale(1.14)
+}
+.low-stage {display:flex;flex-direction:column;justify-content:center}
+.low-stage {min-height:min(70svh,670px)}
+.low-stage .intro {padding:16px 0}
+.low-stage .intro h1 {
+  margin:24px 0 12px;font-size:clamp(32px,5svh,46px)
+}
+.intro .low-tip {margin-top:12px;font-size:16px;color:var(--muted)}
+.low-grid h1 {
+  font-size:clamp(23px,min(6.65vw,4.2svh),38px);margin:clamp(16px,2.9svh,30px) 0 0;
+  line-height:1.15;white-space:nowrap;
+}
+.low-grid .timer {width:92%;max-width:380px;height:14px}
+.low-grid .timer div {background:var(--purple)}
+.low-grid.watch .timer div {background:var(--yellow)}
+.low-grid .board {
+  --gap:clamp(9px,min(3.6vw,1.9svh),18px);
+  --height:min(48svh,456px);
+  display:flex;align-items:center;justify-content:center;
+  height:var(--height);margin:clamp(16px,3svh,32px) auto 0;
+}
+.board .tiles[data-size="4"] {max-width:min(95%,405px)}
+.board .tiles[data-size="4"] .tile {font-size:clamp(42px,8svh,72px)}
+.board .tiles[data-size="5"] {--gap:clamp(12px,3svh,28px)}
+.low-grid.loading .tile {
+  background:#f1ebff;border-style:dashed;color:#9e8fcb;border-color:#9789bd;box-shadow:none
+}
+.low-grid .sub {min-height:42px;font-size:17px;color:var(--muted);margin-top:clamp(18px,3.5svh,32px)}
+.low-grid .sub b {min-width:64px;font-variant-numeric:tabular-nums}
+.low-grid .sub .answer-seconds {color:var(--ink)}
+.low-grid .sub button {color:var(--ink)}
+.low-grid .sub button:disabled {color:var(--muted)}
+.low-leaders .avatar {width:clamp(52px,6.7vw,85px)}
+.reveal.low strong {font:600 clamp(32px,4.3vw,48px)/1 var(--title)}
+.reveal.low p {overflow-wrap:anywhere;max-width:100%;font-weight:800}
+.reveal.low .low-track,.solo-actions .low-track {margin:0;gap:5px}
+.reveal.low .low-track span {width:clamp(22px,2.5vw,29px);font-size:14px}
+.reveal.low>b {font-size:15px;line-height:1.5}
+.low-host {width:min(100%,940px)}
+.low-host .low-stage:has(.survivors) {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(255px,1fr);gap:clamp(20px,5vw,70px);align-items:center}
+.low-host .plain {margin:10px auto 0;color:var(--muted)}
+.low-host .low-grid .board {--height:min(41svh,422px);margin-top:18px}
+.low-host .low-grid h1 {font-size:clamp(24px,3.8svh,34px);margin-top:16px}
+.low-host .low-grid .sub {margin-top:12px}
+.low-host .low-grid .tile:disabled:not(.picked) {background:#d7ccff}
+.low-host .low-grid.watch .tile:disabled {background:white}
+.low-host .low-track {gap:4px}
+.low-host .low-track span {width:min(9%,33px)}
+.survivors {display:grid;gap:clamp(12px,2svh,24px)}
+.survivor {justify-content:flex-start;border:var(--line);border-radius:19px;box-shadow:var(--shade);padding:clamp(10px,2svh,22px) 4%;gap:12px;background:#fff;min-width:0}
+.survivor .avatar {width:clamp(38px,6.6svh,63px)}
+.survivor>div {flex:1;text-align:left;min-width:0}
+.survivor b,.survivor>div span {display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.survivor b {font:600 clamp(18px,2vw,25px)/1.25 var(--title)}
+.survivor>div span {font-size:clamp(13px,1.3vw,17px);font-weight:800;color:var(--muted)}
+.survivor.ready {background:#e4dbff}
+.survivor.clear {background:#ceffec}
+.survivor.miss,.survivor.timeout {background:#ffdee6}
+.survivor.out {background:#eeebf4;box-shadow:0 2px var(--ink)}
+.survivor.out>div,.survivor.out .avatar {opacity:.72}
+.reveal.low strong {overflow-wrap:anywhere;max-width:100%}
+@media(max-width:760px){
+  .low-heading .eyebrow {font-size:12px;letter-spacing:.05em}
+  .low-stage .intro {margin:auto}
+  .low-grid .sub {font-size:15px;gap:12px}
+  .stage-strip {font-size:14px}
+  .low-leaders .avatar {width:41px}
+  .reveal.low strong {font-size:clamp(22px,6.7vw,30px)}
+  .reveal.low>b {font-size:13px}
+  .low-host {max-width:460px}
+  .low-host .low-stage:has(.survivors) {display:flex;gap:10px;min-height:0}
+  .low-host .low-grid {width:100%}
+  .low-host .low-track {display:none}
+  .low-host .low-grid .board {--height:min(37svh,335px);margin-top:14px}
+  .low-host .low-grid h1 {font-size:23px;margin-top:10px}
+  .low-host .low-grid .sub {margin-top:8px;min-height:26px;font-size:14px}
+  .survivors {width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .survivor {padding:8px;border-radius:13px;gap:6px;border-width:2px;box-shadow:0 3px var(--ink)}
+  .survivor .avatar {width:28px}
+  .survivor b {font-size:16px}
+  .survivor .hearts {gap:1px}
+  .survivor .hearts svg {width:16px}
+  .survivor>div span {font-size:11px}
+}
+@media(max-width:390px){.survivor .avatar{display:none}}
+@media(max-height:780px){
+  .low-stage {min-height:0}
+  .low-grid .low-track {margin-top:10px}
+  .stage-strip {margin-top:10px}
+  .low-grid h1 {margin-top:13px}
+  .low-grid .timer {margin-top:9px}
+  .low-grid .board {margin-top:17px;--height:min(45svh,375px)}
+  .low-grid .sub {margin-top:17px}
+}
+@media(max-height:699px){
+  .low-track {margin-top:10px}
+  .low-grid h1 {margin-top:14px}
+  .low-grid .timer {margin-top:9px}
+  .low-grid .board {--height:min(44svh,calc(100svh - 350px));margin-top:15px}
+  .low-host .low-grid .board {--height:min(35svh,calc(100svh - 360px))}
+  .stage-strip {font-size:13px;margin-top:5px}
+  .stage-strip strong {padding:2px 9px}
+  .survivor {padding-block:5px}
+  .low-grid.review .tile small {width:18px;height:18px;line-height:14px;font-size:11px}
+  .low-grid .sub {margin-top:15px}
+  .low-stage .intro {padding:8px 0}
+  .low-stage .intro h1 h1 {margin-top:15px}
+}
+@media(max-width:355px){
+  .low-heading {gap:5px}
+  .low-heading .eyebrow {font-size:11px}
+  .low-grid .sub {gap:10px}
+  .low-grid .sub b {min-width:50px}
+  .low-grid .timer {margin-top:9px}
+  .low-grid .tile {border-width:2.5px}
+}
+/* Keep four rows tappable on short landscape phones. */
+@media(orientation:landscape) and (max-height:520px) and (min-width:540px){
+  body:has(.low-play) header {padding:10px 14px}
+  body[data-phase=round] main:has(.low-play) {padding:17px 20px 12px}
+  .low-play {width:min(100%,900px)}
+  .low-heading {height:28px;gap:8px}
+  .low-heading .eyebrow {font-size:12px}
+  .low-stage {min-height:calc(100svh - 58px)}
+  .low-grid {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    align-items:center;column-gap:18px
+  }
+  .low-grid .board {
+    grid-row:1/6;grid-column:2;width:100%;margin:0;
+    --height:min(calc(100svh - 84px),390px);--gap:10px
+  }
+  .low-grid .low-track {gap:3px;max-width:100%}
+  .stage-strip {margin-bottom:6px}
+  .low-host {max-width:870px}
+  .low-host .low-stage:has(.survivors) {display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,.85fr);min-height:0;gap:15px}
+  .low-host .survivors {grid-template-columns:1fr;gap:7px}
+  .low-host .low-grid {display:block}
+  .low-host .low-grid h1 {font-size:18px;margin:4px 0 0}
+  .low-host .low-grid .board {--height:max(116px,calc(100svh - 265px));--gap:6px;margin-top:8px}
+  .low-host .low-grid .tile {font-size:16px}
+  .low-host .low-grid .sub {margin-top:6px;min-height:22px}
+  .low-host .plain {margin-top:2px}
+  .low-host .low-track {display:none}
+  .low-host .survivor {padding-block:4px}
+  .low-host .survivor .avatar {width:24px}
+  .low-host .survivor b {font-size:15px}
+  .low-host .survivor>div span {font-size:12px}
+  .low-host .survivor .hearts svg {width:18px}
+  .low-play .low-grid .board {--height:min(calc(100svh - 100px),385px)}
+  .low-stage {padding-top:12px}
+  .low-grid .sub {margin-top:6px}
+  .low-grid .low-track span {width:min(4.15vw,30px);font-size:14px}
+  .low-grid h1 {white-space:normal;font-size:clamp(20px,3.45vw,32px)}
+  .low-grid .sub {gap:9px;font-size:15px}
+  .low-grid .sub b {min-width:48px}
+  .low-grid .tile {font-size:clamp(23px,7.5svh,36px)}
+  .low-stage .intro {max-width:95%;padding:0}
+  .low-stage .swatch {display:none}
+  .low-stage .intro h1 {font-size:27px;margin:0 0 8px}
+  .low-stage .intro p {font-size:16px}
+  .low-stage .countdown {margin-top:12px;font-size:22px;padding:8px 20px}
+
+}
+@media(max-width:760px) and (max-height:805px){
+  .results-grid:has(.reveal.low) {gap:15px}
+  .results-grid .reveal.low {gap:8px;padding-block:12px}
+  .results-grid .reveal.low strong {font-size:22px}
+  .results-grid .reveal.low h2 {font-size:21px}
+  .results:has(.reveal) h1 {font-size:clamp(23px,6.8vw,30px);margin:6px auto 14px}
+}
+@media(max-width:760px) and (max-height:675px){
+  .results-grid .reveal.low {gap:6px}
+  .results-grid.solo .reveal.low .tiles {--height:min(29svh,175px)}
+  .results-grid.solo .reveal.low>b {display:none}
+  .results-grid .solo-actions {gap:9px;font-size:14px}
+  .results-grid .solo-actions .btn {min-height:42px;padding:6px 9px;font-size:18px}
+  .results-grid .solo-actions p {font-size:13px}
+  .results-grid:not(.solo) .reveal.low .low-leaders {display:none}
+  .results-grid:not(.solo) .reveal.low p {font-size:14px}
+  .results-grid:not(.solo) .reveal.low b {display:none}
+}
+/* Shared count stages use the same life and player panels as Low to High. */
+.count-run .count-play {width:100%;min-width:0}
+.count-run.low-host {width:min(100%,1080px)}
+.count-run.low-host .low-stage:has(.survivors) {grid-template-columns:minmax(0,1.55fr) minmax(246px,1fr);gap:clamp(20px,3.5vw,50px)}
+.count-run .stage-strip {margin-top:12px}
+.count-run #seconds {display:grid;place-items:center;line-height:1;height:26px}
+.count-run #stage {min-height:0;height:clamp(380px,60svh,610px);justify-content:center}
+.count-run #stage h1 {min-height:0;font-size:clamp(24px,3.9svh,37px);margin:16px 0}
+.count-run .timer {width:min(100%,440px);margin-top:14px}
+.count-run .low-stage {min-height:0}
+.count-run .scene,.count-run .stage-grid {width:min(100%,63svh);margin:0;flex:none}
+.count-run .scene {width:min(100%,76svh)}
+.count-run #stage[data-step=reveal] .stage-grid {width:min(100%,52svh)}
+.count-run .intro .swatch {width:min(24svh,230px);max-width:68%;margin:0}
+.count-run .intro .countdown {margin-top:16px}
+.count-run .lock-count,.count-run .verdict {margin-top:15px;font-weight:900}
+.count-run .verdict {color:#b62440;font-size:clamp(16px,2.6svh,23px)}
+.count-run .verdict.clear {color:#047358}
+.count-run .next-hint {margin:12px 0 0;font-weight:800}
+.count-run .low-tip {font-weight:800}
+@media(max-width:760px){
+  .count-run.low-host {max-width:470px}
+  .count-run .stage-strip {font-size:14px;gap:6px}
+  .count-run .low-heading .eyebrow {font-size:12px}
+  .count-run #stage {height:clamp(348px,62svh,565px)}
+  .count-run #stage h1 {font-size:clamp(21px,5.8vw,29px);line-height:1.12}
+  .count-run.low-host #stage {height:clamp(252px,41svh,390px)}
+  .count-run.low-host .intro .swatch {display:none}
+  .count-run.low-host .scene,.count-run.low-host .stage-grid,.count-run.low-host #stage[data-step=reveal] .stage-grid {width:min(100%,39svh)}
+  .count-run .next-hint,.count-run .low-tip {font-size:14px}
+  .count-run .intro .swatch {width:min(46vw,23svh)}
+  .count-run .intro p {font-size:16px}
+  .count-run .key {height:clamp(40px,7.6svh,68px)}
+  .count-run .number {height:clamp(42px,7.8svh,70px);font-size:36px;margin-bottom:15px}
+  .count-run .pad {gap:10px}
+}
+@media(max-height:680px){
+  .count-run .stage-strip {margin-top:5px;font-size:13px}
+  .count-run .timer {margin-top:9px}
+  .count-run #stage h1 {margin:10px 0}
+  .count-run .intro .swatch {width:19svh}
+  .count-run .countdown {font-size:20px;padding:6px 20px}
+  .count-run.low-host #stage {height:clamp(206px,38svh,300px)}
+  .count-run.low-host .intro p {font-size:14px}
+  .count-run.low-host .intro .swatch {display:none}
+  .count-run.low-host .scene {width:min(100%,37svh)}
+  .count-run.low-host .stage-grid,.count-run.low-host #stage[data-step=reveal] .stage-grid {width:min(100%,31svh)}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:540px){
+  body[data-phase=round] main:has(.count-run){padding:16px 16px 8px}
+  .count-run .low-stage {padding-top:10px}
+  .count-run #stage,.count-run.low-host #stage {height:auto;min-height:0}
+  .count-run #stage h1 {font-size:18px;margin-block:6px}
+  .count-run .intro .swatch {display:none}
+  .count-run .intro .countdown {margin-top:6px}
+  .count-run .scene,.count-run .stage-grid,.count-run #stage[data-step=reveal] .stage-grid {width:min(100%,66svh)}
+  .count-run .count-play:has(.pad) {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px 20px}
+  .count-run #stage:has(.pad) {display:contents}
+  .count-run .pad {grid-column:2;grid-row:1/5;gap:8px}
+  .count-run .key {height:clamp(40px,15svh,65px)}
+  .count-run .number {height:48px;margin-bottom:0}
+  .count-run.low-host .low-stage:has(.survivors) {gap:12px;grid-template-columns:1.35fr 1fr}
+  .count-run.low-host {max-width:900px}
+  .count-run.low-host .scene,.count-run.low-host .stage-grid,.count-run.low-host #stage[data-step=reveal] .stage-grid {width:min(100%,36svh)}
+  .count-run .next-hint,.count-run .lock-count,.count-run .verdict {margin-top:4px;font-size:13px}
+}

@@ -1,0 +1,8 @@
+{
+  "name": "brain-rush",
+  "version": "1.0.0",
+  "description": "A local multiplayer memory game for a host and up to four phones",
+  "private": true,
+  "scripts": { "start": "node server.mjs", "test": "node --test test/*.test.mjs" },
+  "engines": { "node": ">=20" }
+}

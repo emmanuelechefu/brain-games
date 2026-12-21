@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#fff9e9">
+  <title>Brain Rush — Four-player simulation</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/low.css">
+  <link rel="stylesheet" href="/demo.css">
+  <script type="module" src="/demo.mjs"></script>
+</head>
+<body>
+  <div class="cinema">
+    <div class="mast">
+      <a href="/" aria-label="Brain Rush home" id="brand"></a>
+      <div class="badge"><span></span>4-player simulation</div>
+      <div id="tools"></div>
+    </div>
+    <section class="theater">
+      <div class="title-row"><h1></h1><strong id="remaining"></strong></div>
+      <p id="prompt"></p>
+      <section id="screen"></section>
+    </section>
+    <section class="console" aria-label="Replay controls">
+      <div id="chapters"></div>
+      <div class="playback">
+        <button id="play" aria-label="Pause"></button>
+        <button id="restart" aria-label="Restart simulation"></button>
+        <span id="elapsed"></span>
+        <input type="range" min="0" step="10" id="seek" aria-label="Seek in simulation">
+        <span id="duration"></span>
+        <button id="rate" aria-label="Playback speed">1×</button>
+      </div>
+    </section>
+    <div id="film-footer"></div>
+  </div>
+</body>
+</html>
