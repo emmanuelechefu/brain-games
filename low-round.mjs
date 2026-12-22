@@ -1,23 +1,41 @@
 import {randomBytes} from 'node:crypto'
-import {beginRun,gradeStage,questionFor,prepareStage,stageBreak,regularStages,validInput} from './public/game.mjs'
+import {beginRun,gradeStage,questionFor,prepareStage,stageBreak,regularStages,validInput,tapTile,tapNumbers} from './public/game.mjs'
 
 const makeId=()=>randomBytes(6).toString('hex')
-export function startRound(players,mode,now=Date.now()){
+export function startRound(players,mode,now=Date.now(),rules){
   for(const p of players){
-    p.run=beginRun()
+    p.run=beginRun(rules)
     p.entry=null
+    p.taps=[]
   }
-  return {...questionFor(mode,0,now),id:makeId(),competitive:players.length>1}
+  return {...questionFor(mode,0,now,null,rules),id:makeId(),competitive:players.length>1}
 }
 
 export function answerStage(p,q,msg,now=Date.now()){
   if(q.closedAt!=null||msg.id!==q.id||!p.run.lives||p.entry)return 'stale'
   if(now<q.answer||now>=q.end||!validInput(q,msg.value))return 'invalid'
-  p.entry={time:now,value:msg.value}
+  if(q.mode!=='low'){
+    p.entry={time:now,value:msg.value}
+    return 'accepted'
+  }
+  if(p.taps.includes(msg.value))return 'stale'
+  const {taps,right,done}=tapTile(q,p.taps,msg.value)
+  p.taps=taps
+  if(!done)return 'tapped'
+  p.entry={time:now,value:taps,missed:!right}
   return 'accepted'
 }
 
-// The host and phones only see who locked in until this single settlement.
+// A wrong tap shows its lost life at once. The run itself changes in settle(),
+// so an early miss can't end the stage for players who are still tapping.
+export function publicRun(p,q){
+  if(q.closedAt!=null||!p.entry?.missed)return p.run
+  return {...p.run,lives:p.run.lives-1,verdict:'miss'}
+}
+// Only the player who tapped receives these numbers.
+export const publicTaps=(p,q)=>q.mode==='low'?tapNumbers(q,p.taps):[]
+
+// Apart from a wrong tap, the host and phones only see who locked in until this settlement.
 // An eliminated seat stays in the room as a spectator.
 function settle(players,q,now){
   for(const p of players)p.run=gradeStage(p.run,q,p.entry)
@@ -39,6 +57,7 @@ export function tickRound(room,now=Date.now()){
     for(const p of players){
       p.run=prepareStage(p.run,next)
       p.entry=null
+      p.taps=[]
     }
     return next.end
   }

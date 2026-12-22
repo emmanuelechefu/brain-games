@@ -1,7 +1,7 @@
 export const games = {
   low: {
     name: "Low to High",
-    rules: "Memorize the numbers, then tap their hidden spots from lowest to highest. Survive three stages at each size to earn your lives back.",
+    rules: "Memorize the numbers, then tap their hidden spots from lowest to highest. Each tap shows its number, and one wrong tap costs a life. Survive three stages at each size to earn your lives back.",
     prompt: "Tap from lowest to highest",
   },
   head: {
@@ -31,11 +31,24 @@ export const lowLayouts = {
   12: ['XXX', 'XXX', 'XXX', 'XXX']
 }
 export const lowSizes=Object.keys(lowLayouts).map(Number)
-export const lowMemoryMs=3000
+// The host picks from these in the lobby. Times are in seconds.
+// Practice always uses the defaults.
+export const ruleOptions={reveal:[1,2,3,4,5],answer:[5,10,15,20],lives:[1,2,3]}
+export const defaultRules={reveal:2,answer:10,lives:2}
+// Return a complete set of rules, or null if a change isn't on the list.
+export function changeRules(current,changes){
+  const rules={}
+  for(const [key,options] of Object.entries(ruleOptions)){
+    rules[key]=changes?.[key]??current[key]
+    if(!options.includes(rules[key]))return null
+  }
+  return rules
+}
+export const livesText=n=>n+(n===1?' life':' lives')
 export const stagesPerLevel=3
 export const levelCount=mode=>mode==='low'?lowSizes.length:5
 export const regularStages=mode=>levelCount(mode)*stagesPerLevel
-export const answerLimit=sudden=>Math.max(2000,10000-sudden*1000)
+export const answerLimit=(sudden,rules=defaultRules)=>Math.max(2000,(rules.answer-sudden)*1000)
 const rand = (a,b) => a + Math.floor(Math.random()*(b-a+1))
 const sample = (n,m) => {
   const pool = Array.from({length:n},(_,i)=>i)
@@ -78,7 +91,7 @@ function traffic(initial,level){
 }
 
 // Each client animates from the same timestamps. Only the server judges entries.
-export function puzzle(mode,level=0,now=Date.now()) {
+export function puzzle(mode,level=0,now=Date.now(),rules=defaultRules) {
   const intro = level===0?5000:3300
   const watch = now + intro
   let duration, data
@@ -89,7 +102,7 @@ export function puzzle(mode,level=0,now=Date.now()) {
     do tiles = sample(Math.max(9,size),size).map(i=>i+1)
     while(tiles.every((n,i)=>!i||n>tiles[i-1]))
     data = {tiles,size}
-    duration = lowMemoryMs
+    duration = rules.reveal*1000
   } else if (mode==='head') {
     const initial = rand(3,6)
     const waves=traffic(initial,level)
@@ -103,7 +116,7 @@ export function puzzle(mode,level=0,now=Date.now()) {
     duration = [1500,1200,1000,850,700][level]
   }
   const answer = watch + duration
-  return {mode,level,intro,watch,answer,end:answer+10000,data}
+  return {mode,level,intro,watch,answer,end:answer+answerLimit(0,rules),data}
 }
 export function solution(q) {
   const {tiles,initial,waves,boxes} = q.data
@@ -111,11 +124,18 @@ export function solution(q) {
   if(q.mode==='box') return boxes.length
   return waves.reduce((total,w)=>total+w.enter-w.leave,initial)
 }
+// Low to High sends one tile index per tap. The other games send a total.
 export function validInput(q,v) {
-  if(q.mode!=='low') return Number.isInteger(v)&&v>=0&&v<=99
-  const n=q.data.size
-  return Array.isArray(v)&&v.length===n&&new Set(v).size===n&&v.every(i=>Number.isInteger(i)&&i>=0&&i<n)
+  return Number.isInteger(v)&&v>=0&&(q.mode==='low'?v<q.data.size:v<=99)
 }
+// The first wrong tile ends the attempt, as does the final correct one.
+export function tapTile(q,taps,tile){
+  const order=solution(q)
+  const right=order[taps.length]===tile
+  const next=[...taps,tile]
+  return {taps:next,right,done:!right||next.length===order.length}
+}
+export const tapNumbers=(q,taps)=>taps.map(i=>[i,q.data.tiles[i]])
 export function judge(q,entry) {
   const correct = !!entry && JSON.stringify(entry.value)===JSON.stringify(solution(q))
   const ms = entry ? Math.max(0,entry.time-q.answer) : null
@@ -124,20 +144,21 @@ export function judge(q,entry) {
 }
 
 // Every surviving seat moves together. Hosted and practice runs use the same stages.
-export function questionFor(mode,turn=0,now=Date.now(),previous=null) {
+// Later stages keep the rules of the stage before them.
+export function questionFor(mode,turn=0,now=Date.now(),previous=null,rules=previous?.rules||defaultRules) {
   const level=Math.min(levelCount(mode)-1,Math.floor(turn/stagesPerLevel))
   const sudden=Math.max(0,turn-regularStages(mode)+1)
   const stage=sudden?0:turn%stagesPerLevel+1
   let q
-  do q=puzzle(mode,level,now)
+  do q=puzzle(mode,level,now,rules)
   while(previous&&JSON.stringify(q.data)===JSON.stringify(previous.data))
   const intro=turn===0?5000:200
   const watch=now+intro,answer=watch+(q.answer-q.watch)
-  return {...q,turn,stage,sudden,intro,watch,answer,end:answer+answerLimit(sudden)}
+  return {...q,rules,turn,stage,sudden,intro,watch,answer,end:answer+answerLimit(sudden,rules)}
 }
 
-export function beginRun(){
-  return {lives:2,survived:0,cleared:0,outAt:null,verdict:null}
+export function beginRun(rules=defaultRules){
+  return {lives:rules.lives,survived:0,cleared:0,outAt:null,verdict:null}
 }
 
 export function gradeStage(progress,q,entry){
@@ -153,7 +174,7 @@ export function gradeStage(progress,q,entry){
 }
 export function prepareStage(run,q){
   if(!run.lives)return {...run,verdict:null}
-  const lives=q.sudden?1:q.stage===1?2:run.lives
+  const lives=q.sudden?1:q.stage===1?q.rules.lives:run.lives
   return {...run,lives,verdict:null}
 }
 
@@ -165,8 +186,9 @@ export function stageBreak(q,last){
 }
 export function nextStageText(q){
   if(q.last)return 'Round complete'
-  if(q.turn===regularStages(q.mode)-1)return 'Sudden death next · 1 life · 9s to answer'
-  if(q.sudden)return 'Next stage · '+answerLimit(q.sudden+1)/1000+'s to answer'
-  if(q.stage===stagesPerLevel)return (q.mode==='low'?(q.data.size+1)+' numbers':'Level '+(q.level+2))+' next · Back to 2 lives'
+  const rules=q.rules||defaultRules
+  if(q.turn===regularStages(q.mode)-1)return 'Sudden death next · 1 life · '+answerLimit(1,rules)/1000+'s to answer'
+  if(q.sudden)return 'Next stage · '+answerLimit(q.sudden+1,rules)/1000+'s to answer'
+  if(q.stage===stagesPerLevel)return (q.mode==='low'?(q.data.size+1)+' numbers':'Level '+(q.level+2))+' next'+(rules.lives>1?' · Back to '+livesText(rules.lives):'')
   return 'Next up · Stage '+(q.stage+1)+' of '+stagesPerLevel
 }

@@ -1,6 +1,6 @@
 import * as ui from './views.mjs'
 import { icon } from './icons.mjs'
-import { judge,beginRun,gradeStage,prepareStage,questionFor,stageBreak } from './game.mjs'
+import { judge,beginRun,gradeStage,prepareStage,questionFor,stageBreak,tapTile,tapNumbers,ruleOptions } from './game.mjs'
 import { createArena } from './arena.mjs'
 
 const $=s=>document.querySelector(s)
@@ -75,7 +75,7 @@ function screen(){
     if(room.phase==='round'){
       arena=createArena(root,room,{clock,sound,
         submit(value) {
-          if(solo) finishPractice({value,time:clock()})
+          if(solo) practiceAnswer(value)
           else send({type:'answer',id:room.question.id,value})
         },
         expired(){if(solo)finishPractice(null)}
@@ -96,8 +96,16 @@ function practice(mode){
   clearTimeout(practiceTimer)
   solo=true
   page='match'
-  room={me:'solo',phase:'round',players:[{id:'solo',...beginRun()}],question:questionFor(mode)}
+  room={me:'solo',phase:'round',taps:[],players:[{id:'solo',...beginRun()}],question:questionFor(mode)}
   screen()
+}
+function practiceAnswer(value){
+  const q=room.question,time=clock()
+  if(q.mode!=='low')return finishPractice({value,time})
+  const {taps,done}=tapTile(q,room.taps.map(([i])=>i),value)
+  room.taps=tapNumbers(q,taps)
+  if(done)finishPractice({value:taps,time})
+  else arena.update(room)
 }
 function finishPractice(entry){
   const q=room.question,player=room.players[0]
@@ -115,6 +123,7 @@ function finishPractice(entry){
     else{
       const next=questionFor(q.mode,q.turn+1,clock(),q)
       room.question=next
+      room.taps=[]
       Object.assign(player,prepareStage(progress,next),{answer:null})
     }
     screen()
@@ -295,7 +304,8 @@ document.addEventListener('submit',e=>{
   if(e.target.id==='settings'){
     const modes=data.getAll('modes')
     if(!modes.length)return
-    send({type:'settings',modes,repeat:+data.get('repeat')})
+    const rules=Object.fromEntries(Object.keys(ruleOptions).map(key=>[key,+data.get(key)]))
+    send({type:'settings',modes,repeat:+data.get('repeat'),rules})
     dialog.close()
   }
 })

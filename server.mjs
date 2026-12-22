@@ -6,8 +6,8 @@ import { extname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { execFile } from 'node:child_process'
 import { WebSocketServer } from './vendor/ws/wrapper.mjs'
-import { modes, avatarNames } from './public/game.mjs'
-import { startRound, answerStage, tickRound, publicQuestion, roundResult } from './low-round.mjs'
+import { modes, avatarNames, defaultRules, changeRules } from './public/game.mjs'
+import { startRound, answerStage, tickRound, publicQuestion, publicRun, publicTaps, roundResult } from './low-round.mjs'
 
 export function addresses(){
   const list = Object.entries(networkInterfaces()).flatMap(([name, entries])=>entries
@@ -39,7 +39,7 @@ export function makeServer(){
   const server=http.createServer(serve)
   const sockets=new WebSocketServer({server,maxPayload:2048,perMessageDeflate:false,
     verifyClient:({origin,req})=>origin==='http://'+req.headers.host || origin==='https://'+req.headers.host})
-  function broadcast(room) {
+  function broadcast(room,only) {
     const {code,players,host,phase,settings,index,rounds,q}=room
     const revealed=phase==='result'||phase==='final'
     const now=Date.now()
@@ -48,11 +48,12 @@ export function makeServer(){
       hostOnline:!!host.socket,
       players:players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,online:!!p.socket,
         score:p.score,wins:p.wins,locked:!!p.entry,
-        ...(q?p.run:{}),answer:q?.closedAt!=null?p.entry?.value:undefined,result:revealed?p.result:undefined}))}
+        ...(q?publicRun(p,q):{}),answer:q?.closedAt!=null?p.entry?.value:undefined,result:revealed?p.result:undefined}))}
     for(const member of [host,...players]) {
-      if(!member.socket) continue
+      if(!member.socket||only&&member!==only) continue
       const isHost=member===host
-      const state={...snapshot,question,me:member.id,ips:isHost?room.ips:undefined}
+      const state={...snapshot,question,me:member.id,ips:isHost?room.ips:undefined,
+        taps:q&&!isHost?publicTaps(member,q):undefined}
       send(member.socket,state)
     }
   }
@@ -117,7 +118,7 @@ export function makeServer(){
     room.phase='round'
     const mode=room.rounds[room.index]
     for(const p of room.players)p.result=null
-    room.q=startRound(room.players,mode)
+    room.q=startRound(room.players,mode,Date.now(),room.settings.rules)
     updateRound(room)
   }
   function finish(room) {
@@ -142,7 +143,7 @@ export function makeServer(){
         let code
         do code=String(randomInt(100000,1000000)); while(rooms.has(code))
         const host={id:'host',token:token()}
-        const room={code,host,players:[],phase:'lobby',index:-1,rounds:[],ips:addresses(),settings:{modes,repeat:3}}
+        const room={code,host,players:[],phase:'lobby',index:-1,rounds:[],ips:addresses(),settings:{modes,repeat:3,rules:defaultRules}}
         rooms.set(code,room)
         return bind(room,host,ws)
       }
@@ -171,6 +172,7 @@ export function makeServer(){
       const {q}=room
       const status=answerStage(member,q,msg,now)
       if(status==='invalid')return error(ws,'That answer could not be accepted.')
+      if(status==='tapped')broadcast(room,member)
       if(status==='accepted')updateRound(room)
       return
     }
@@ -184,7 +186,9 @@ export function makeServer(){
     } else if(type==='settings') {
       const selected=modes.filter(m=>Array.isArray(msg.modes)&&msg.modes.includes(m))
       if(!selected.length||![1,3,5].includes(msg.repeat)) return error(ws,'Select at least one game.')
-      room.settings={modes:selected,repeat:msg.repeat}
+      const rules=changeRules(room.settings.rules,msg.rules)
+      if(!rules) return error(ws,'Pick one of the listed settings.')
+      room.settings={modes:selected,repeat:msg.repeat,rules}
       broadcast(room)
     } else if(type==='start') {
       if(!room.players.some(p=>p.socket)) return error(ws,'Wait for a player to join.')

@@ -42,6 +42,16 @@ const sound=(pitch,volume=.045,delay=0,duration=.13)=>{
   osc.connect(gain).connect(ctx.destination)
   osc.start(at);osc.stop(at+duration+.015)
 }
+// The recorded taps run to the end of each grid. A wrong tap now ends the attempt.
+for(const g of rounds[0].grids){
+  const order=solution({mode:'low',data:g.data})
+  for(const a of g.actions){
+    const wrong=a?a.taps.findIndex(([,id],n)=>id!==order[n]):-1
+    if(wrong<0)continue
+    a.missedAt=a.taps[wrong][0]
+    a.taps=a.taps.slice(0,wrong+1)
+  }
+}
 const events=[]
 for(const g of rounds[0].grids){
   for(const [i,a] of g.actions.entries()){
@@ -93,8 +103,8 @@ function renderBoard(el,index,g,now) {
   const a=g.actions[index],{tiles,size}=g.data
   const taps=a?.taps.filter(([t])=>t<=now)||[]
   const ids=taps.map(([,id])=>id)
-  const show=now<g.answer,reveal=now>=g.closedAt,locked=ids.length===size
-  const step=!a?'out':reveal?a.verdict==='clear'?'right':'wrong':show?'memorize':locked?'locked':'tap'
+  const show=now<g.answer,missed=a?.missedAt<=now,reveal=now>=g.closedAt||missed,locked=ids.length===size
+  const step=!a?'out':missed?'wrong':reveal?a.verdict==='clear'?'right':'wrong':show?'memorize':locked?'locked':'tap'
   const key=[g.turn,step,ids.length].join('-')
   if(el.dataset.frame!==key){
     el.dataset.frame=key
@@ -111,11 +121,7 @@ function renderBoard(el,index,g,now) {
     }else{
       const message={memorize:'Memorizing '+size,tap:'Tapping '+ids.length+' / '+size,locked:'Locked in!',right:g.last?'Winner!':'Correct!',wrong:!a.after?'Eliminated':a.timeout?'Time’s up! −1 life':'Missed! −1 life'}
       action.textContent=message[step]
-      deck.innerHTML=board(show?tiles:Array(size).fill('?'),ids,show)
-      if(step==='wrong'){
-        const sorted=solution({mode:'low',data:g.data})
-        for(let j=0;j<ids.length;j++)if(ids[j]!==sorted[j])deck.querySelectorAll('.tile')[ids[j]].classList.add('miss')
-      }
+      deck.innerHTML=board(tiles.map((n,i)=>show||ids.includes(i)?n:'?'),ids,show,false,missed?ids.at(-1):-1)
       if(ids.length&&step==='tap')deck.querySelectorAll('.tile')[ids.at(-1)].classList.add('just-tapped')
     }
   }
@@ -216,7 +222,7 @@ function render(now) {
     const reveal=now>=g.closedAt,watch=now<g.answer
     const time=reveal?'Results':Math.ceil(((watch?g.answer:g.end)-now)/1000)+'s'
     const title=g.sudden?'Sudden death':'Low to High'
-    const locked=g.actions.filter(a=>a&&a.taps.length===g.data.size&&a.taps.at(-1)[0]<=now).length
+    const locked=g.actions.filter(a=>a&&(a.missedAt||a.taps.length===g.data.size)&&a.taps.at(-1)[0]<=now).length
     const phase=reveal?nextStageText(g):watch?g.sudden?'One miss and you’re out':'Memorize the grid':locked+' of '+g.actions.filter(Boolean).length+' locked in'
     const prompt=`${g.data.size} numbers · ${g.sudden?'Grid '+g.sudden:stageLabel(g)} · ${phase}`
     if($('#prompt').textContent!==prompt)$('#prompt').textContent=prompt

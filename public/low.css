@@ -25,6 +25,7 @@
   opacity:1;
 }
 .tile.picked {background:var(--mint)}
+.tile.miss,.low-grid.review .tile.miss {background:#ff8b92}
 .low-play,.low-host {margin:auto;width:min(460px,100%)}
 .low-heading,.low-track,.low-track span,.low-leaders,.hearts,.stage-strip,.survivor {
   display:flex;align-items:center;justify-content:center

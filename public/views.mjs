@@ -1,5 +1,5 @@
 import { icon } from './icons.mjs'
-import { games,modes,avatarNames,solution,lowLayouts,lowSizes,stagesPerLevel,lowMemoryMs } from './game.mjs'
+import { games,modes,avatarNames,solution,lowLayouts,lowSizes,stagesPerLevel,ruleOptions,defaultRules } from './game.mjs'
 import { art,avatar,logo,grid,street,colors } from './art.mjs'
 import qrcode from './qrcode.mjs'
 
@@ -43,7 +43,7 @@ export function help(){
   <div class="steps">
     <div>${icon('monitor-play',28)}<p><b>Host a game</b>Open a room on the big screen. Pick the games and number of rounds.</p></div>
     <div>${icon('smartphone',28)}<p><b>Join on your phones</b>Connect to the same Wi-Fi. Scan the QR code or use the address and game code in the lobby. Up to four people can play.</p></div>
-    <div>${icon('trophy',28)}<p><b>Play to win</b>Each round is worth up to 1,000 points. In every game you get two lives. A miss or timeout costs one. Survive three stages to refill your lives at the next level. Last player standing wins.</p></div>
+    <div>${icon('trophy',28)}<p><b>Play to win</b>Each round is worth up to 1,000 points. You start with two lives unless the host changes that. A miss or timeout costs one. Survive three stages to refill your lives at the next level. Last player standing wins.</p></div>
   </div>
   <p class="muted">Tap any mini-game on the home screen to practice.</p>${action('close','Got it')}`
 }
@@ -51,7 +51,7 @@ export function about(m){
   return `<div class="swatch ${m}">${art(m)}</div><h2 id="dialogTitle">${games[m].name}</h2>
    <p>${games[m].rules}</p>
    ${m==='low'?lowTrack(0):''}
-   <p class="muted">${m==='low'?'You start with 2 lives. Everyone gets the same grid for '+lowMemoryMs/1000+' seconds, then up to 10 seconds to tap. A miss or timeout costs a life. After three stages with 12 numbers, sudden death gives you one life and less time to answer.':'Tap Lock in within 10 seconds. A miss or timeout costs one of two lives. Survive three stages to refill both lives. After five levels, sudden death starts with one life and a shorter timer.'}</p>
+   <p class="muted">${m==='low'?'You start with 2 lives. Everyone gets the same grid for '+defaultRules.reveal+' seconds, then up to 10 seconds to tap. A wrong tap costs a life right away and ends that grid. Running out of time costs a life too. After three stages with 12 numbers, sudden death gives you one life and less time to answer.':'Tap Lock in within 10 seconds. A miss or timeout costs one of two lives. Survive three stages to refill both lives. After five levels, sudden death starts with one life and a shorter timer.'}</p>
    ${m==='head'?'<p class="muted">From level 3, watch both sides. People arrive and leave at the same time.</p>':''}
    ${action('practice:'+m,'Practice solo','play')}`
 }
@@ -107,13 +107,17 @@ export function hostLobby(r,n) {
     </div>
   </section>`
 }
+const choices=(title,name,options,current,unit='')=>`<fieldset><legend>${title}</legend><div class="choices" style="grid-template-columns:repeat(${options.length},1fr)">${options.map(n=>`<label class="choice"><input type="radio" name="${name}" value="${n}" ${n===current?'checked':''}><span>${n}${unit}</span></label>`).join('')}</div></fieldset>`
 export function settings(r) {
-  const {modes:selected,repeat}=r.settings
+  const {modes:selected,repeat,rules}=r.settings
   return `<h2 id="dialogTitle">Game settings</h2><form id="settings">
     <fieldset><legend>Choose mini-games</legend>${modes.map(m=>`
     <label class="mode-check"><input type="checkbox" name="modes" value="${m}" ${selected.includes(m)?'checked':''}><i class="${m}">${art(m)}</i>${games[m].name}<span>${icon('check',19)}</span></label>`).join('')}</fieldset>
-    <fieldset><legend>Rounds per game</legend><div class="choices">${[1,3,5].map(n=>`<label class="choice"><input type="radio" name="repeat" value="${n}" ${n===repeat?'checked':''}><span>${n}</span></label>`).join('')}</div></fieldset>
-    <p class="muted">Each round lasts until one player remains. Every three stages, survivors refill both lives and move up a level.</p>
+    ${choices('Rounds per game','repeat',[1,3,5],repeat)}
+    ${choices('Card reveal time (Low to High)','reveal',ruleOptions.reveal,rules.reveal,'s')}
+    ${choices('Time to answer','answer',ruleOptions.answer,rules.answer,'s')}
+    ${choices('Lives per player','lives',ruleOptions.lives,rules.lives)}
+    <p class="muted">Each round lasts until one player remains. Every three stages, survivors refill their lives and move up a level. Sudden death always has one life and less time to answer.</p>
     <button class="btn primary">Save settings</button>
   </form>`
 }
@@ -138,7 +142,8 @@ export function waiting(r){
   </section>`
 }
 
-export function board(tiles,picks=[],show=false,order=false){
+// Pass '?' for any tile whose number should stay hidden.
+export function board(tiles,picks=[],show=false,order=false,wrong=-1){
   const rows=lowLayouts[tiles.length]
   const columns=rows[0].length
   let i=0
@@ -147,8 +152,8 @@ export function board(tiles,picks=[],show=false,order=false){
     for(let col=0; col<columns; col++){
       if(mask[col]==='.')continue
       const nth=picks.indexOf(i)
-      const value=show?tiles[i]:nth>=0?nth+1:'?'
-      squares.push(`<button class="tile ${nth>=0?'picked':''}" data-do="tile:${i}" style="grid-row:${row+1};grid-column:${col+1}" aria-label="Row ${row+1}, column ${col+1}, ${value}" ${show||nth>=0?'disabled':''}>
+      const value=tiles[i]
+      squares.push(`<button class="tile ${nth>=0?'picked':''} ${i===wrong?'miss':''}" data-do="tile:${i}" style="grid-row:${row+1};grid-column:${col+1}" aria-label="Row ${row+1}, column ${col+1}, ${value}" ${show||nth>=0?'disabled':''}>
         ${value}${order?`<small>${nth+1}</small>`:''}
       </button>`)
       i++
@@ -161,8 +166,8 @@ export function lowTrack(cleared,ended=false){
     ${lowSizes.map((size,i)=>`<span class="${i<cleared?'passed':i===cleared&&!ended?'current':''}">${i<cleared?icon('check',16):size}</span>`).join('')}
   </div>`
 }
-export function hearts(lives,sudden=false){
-  const max=sudden?1:2
+export function hearts(lives,sudden=false,full=defaultRules.lives){
+  const max=sudden?1:full
   return `<span class="hearts" aria-label="${lives} ${lives===1?'life':'lives'} left">${Array.from({length:max},(_,i)=>`<svg viewBox="0 0 28 26" aria-hidden="true" class="${i<lives?'full':'empty'}"><path d="M14 23.5 4 14C-4 6.4 6-3.7 14 4.8 22-3.7 32 6.4 24 14Z" stroke-width="2.2" stroke-linejoin="round"/><path d="M6 8.5Q6.5 6 9.4 6" stroke="white" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg>`).join('')}</span>`
 }
 export function stageLabel(q){

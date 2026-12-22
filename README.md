@@ -7,34 +7,34 @@ One computer hosts a live match for one to four players on phones. The host has 
 1. Double-click **Start Brain Rush.cmd**. Keep the console window open while you play. If the browser doesn't open, follow the local address in the console.
 2. Select **Host a game**. Put the computer and phones on the same trusted Wi-Fi network.
 3. Have everyone scan the lobby QR code, pick an avatar, enter a nickname and tap **Join game**. A player can also open the address shown below the QR code, choose **Join a game** and type the six-digit code.
-4. Use **Settings** to select the games and choose one, three or five rounds per game. The default match has nine rounds. Each round starts a new survival contest.
+4. Use **Settings** to select the games and choose one, three or five rounds per game. You can also change how long the Low to High cards are shown (1–5 seconds, 2 by default), the time to answer (5, 10, 15 or 20 seconds, 10 by default) and the lives per player (1–3, 2 by default). The default match has nine rounds. Each round starts a new survival contest.
 5. Choose **Start game**. After each reveal, use **Next round**. **Play again** returns the same group to the lobby with fresh scores.
 
 The computer needs Node.js 20 or later. All libraries, fonts and illustrations are included. No install step or online service is required if Node.js is already on the computer. You can also run `node server.mjs` in this directory and open [the local game](http://localhost:3210). If that port is in use the console shows the next available one.
 
 ## Watch four simulated players
 
-Start the server, then open the [four-player replay](http://localhost:3210/demo.html). If your game uses another address, add `/demo.html` to that address. The replay shows a recorded match between four automated players, with one round of each game. It runs independently of any live room.
+Start the server, then open the [four-player replay](http://localhost:3210/demo.html). If your game uses another address, add `/demo.html` to that address. The replay shows a recorded match between four automated players, with one round of each game. It was recorded with a three-second card reveal. It runs independently of any live room.
 
 Select a game to jump to its first stage. Choose **Sudden death** to skip to the end of that game. Drag the timeline to review a moment, or select **1×** to change the speed. The speaker button turns on sound.
 
 ## Play
 
-Every round starts with **two lives per player**. Everyone sees the same question. A stage ends when all remaining players lock in or the ten-second answer window expires. A wrong answer or timeout costs one life. Answers are revealed together. Players who run out of lives can watch until the next round.
+Every round starts with **two lives per player** unless the host changes it. Everyone sees the same question. A stage ends when all remaining players lock in or the answer window expires, after ten seconds by default. A wrong answer or timeout costs one life. In Head Count and Box Count, answers are revealed together. In Low to High, a wrong tap costs its life immediately. Players who run out of lives can watch until the next round.
 
-After three stages, survivors start the next level with both lives. Spending your last life on the third stage still eliminates you. The last survivor wins. Players eliminated together tie. In solo practice or a one-phone room, the run ends when you lose your last life.
+After three stages, survivors start the next level with all their lives back. Spending your last life on the third stage still eliminates you. The last survivor wins. Players eliminated together tie. In solo practice or a one-phone room, the run ends when you lose your last life.
 
-- **Low to High** starts at four numbers. Study the grid for three seconds, then tap the hidden numbers from lowest to highest. **Undo** works until the final tap locks in the sequence. Each level adds one number, up to 12.
+- **Low to High** starts at four numbers. Study the grid for two seconds, or the time the host chose, then tap the hidden numbers from lowest to highest. Each card you tap shows its number. The first wrong tap costs a life and ends your attempt at that grid. Each level adds one number, up to 12.
 - **Head Count** starts with people in a field. Count them before the house drops. Add everyone who walks in and subtract everyone who leaves. Enter the total and tap **Lock in**. Each level adds a wave of people and speeds up their movement. In levels 1 and 2, groups enter or leave one at a time. From level 3 onwards, one group enters as another leaves on the opposite side. Each group has one to three people.
 - **Box Count** flashes boxes on a five-by-five grid. Enter the total and tap **Lock in**. Each level increases the range by two boxes and shortens the flash, from 4–7 boxes in 1.5 seconds to 12–15 boxes in 0.7 seconds.
 
-**Sudden death** starts after 15 stages in Head Count and Box Count, or 27 in Low to High. The game stays at its hardest level. Each survivor has one life. The answer window starts at nine seconds and drops one second per stage to a two-second minimum.
+**Sudden death** starts after 15 stages in Head Count and Box Count, or 27 in Low to High. The game stays at its hardest level. Each survivor has one life. The answer window starts one second below the normal time and drops one second per stage to a two-second minimum.
 
 ## Scoring
 
 Each round awards 1,000, 750, 500 or 250 points for first through fourth. Tied players receive the same points. If nobody answered correctly, the round awards zero points. A one-phone room awards up to 1,000 points for surviving all regular stages. The highest combined score wins the match.
 
-To practice without a room, select a mini-game on the home screen and choose **Practice solo**.
+To practice without a room, select a mini-game on the home screen and choose **Practice solo**. Practice uses the default settings.
 
 ## Connections
 

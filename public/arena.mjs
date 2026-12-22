@@ -1,5 +1,5 @@
 import {art,grid,street,drawStreet} from './art.mjs'
-import {games,solution,nextStageText,levelCount,houseDrop} from './game.mjs'
+import {games,solution,nextStageText,levelCount,houseDrop,livesText} from './game.mjs'
 import {keypad,label,hearts,stageLabel} from './views.mjs'
 import {icon} from './icons.mjs'
 import {createLowArena,roster} from './low-arena.mjs'
@@ -37,7 +37,7 @@ export function createArena(root,r,controls) {
   function refresh(){
     dirty=false
     const active=players.filter(p=>p.lives)
-    root.querySelector('.life-slot').innerHTML=observer?`<span class="still-in">${active.length} / ${players.length} left</span>`:hearts(me.lives,q.sudden)
+    root.querySelector('.life-slot').innerHTML=observer?`<span class="still-in">${active.length} / ${players.length} left</span>`:hearts(me.lives,q.sudden,q.rules.lives)
     if(observer)root.querySelector('.survivors').innerHTML=roster(players,stage,q)
     const waiting=area.querySelector('.lock-count')
     if(waiting)waiting.textContent=active.filter(p=>p.locked).length+' of '+active.length+' locked in'
@@ -60,7 +60,7 @@ export function createArena(root,r,controls) {
     area.dataset.step=stage
     counter.hidden=!['answer','locked'].includes(stage)
     if(next==='intro'){
-      area.innerHTML=`<div class="intro"><div class="swatch ${q.mode}">${art(q.mode)}</div><h1>${game.name}</h1><p>${game.rules}</p><p class="low-tip">2 lives · 3 stages per level · 10s to answer</p><div class="countdown"></div></div>`
+      area.innerHTML=`<div class="intro"><div class="swatch ${q.mode}">${art(q.mode)}</div><h1>${game.name}</h1><p>${game.rules}</p><p class="low-tip">${livesText(q.rules.lives)} · 3 stages per level · ${q.rules.answer}s to answer</p><div class="countdown"></div></div>`
     }else if(next==='watch'){
       sound('go')
       area.innerHTML=head?'<h1>Count the people</h1><div class="scene"></div>':`<h1>Count the boxes</h1><div class="stage-grid">${grid(q.data.boxes)}</div>`

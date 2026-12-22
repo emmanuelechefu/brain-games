@@ -11,7 +11,7 @@ test('puzzles at every difficulty have a usable, consistent solution',()=>{
     const q=puzzle(mode,level,1000),v=solution(q)
     assert.ok(q.watch>1000 && q.answer>q.watch)
     assert.equal(q.end-q.answer,10000)
-    assert.ok(validInput(q,v))
+    assert.ok((mode==='low'?v:[v]).every(n=>validInput(q,n)))
     assert.equal(judge(q,{time:q.answer,value:v}).points,1000)
     assert.equal(judge(q,{time:q.answer+5000,value:v}).points,850)
     assert.equal(judge(q,{time:q.end,value:v}).points,700)
@@ -20,7 +20,7 @@ test('puzzles at every difficulty have a usable, consistent solution',()=>{
       const sorted=v.map(i=>q.data.tiles[i])
       assert.ok(sorted.every((x,i)=>i===0||x>sorted[i-1]))
       assert.equal(judge(q,{time:q.answer,value:v.reverse()}).points,0)
-      assert.ok(!validInput(q,v.fill(0)))
+      assert.ok(!validInput(q,v)&&!validInput(q,-1)&&!validInput(q,q.data.size))
     } else if(mode==='head'){
       let inside=q.data.initial
       const waves=q.data.waves
@@ -92,11 +92,15 @@ test('four seats, independent host, private entries, resumption and replay',{tim
   players[1].send('settings',{modes:['head'],repeat:5})
   players[1].send('ping')
   await players[1].get('pong')
-  hostTab.send('settings',{modes:['box'],repeat:1})
+  hostTab.send('settings',{modes:['box'],repeat:1,rules:{reveal:99}})
+  assert.match((await hostTab.get('error')).message,/listed/)
+  hostTab.send('settings',{modes:['box'],repeat:1,rules:{answer:15}})
   hostTab.send('start')
   const round=await hostTab.get(m=>m.phase==='round')
   assert.equal(round.total,1)
   assert.equal(round.question.mode,'box')
+  assert.deepEqual(round.settings.rules,{reveal:2,answer:15,lives:2})
+  assert.equal(round.question.end-round.question.answer,15000)
   assert.equal(round.question.data.boxes,undefined)
   const {id}=round.question
   players[2].send('answer',{id,value:4})

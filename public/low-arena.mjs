@@ -1,15 +1,15 @@
-import {games,solution,nextStageText} from './game.mjs'
+import {games,solution,nextStageText,livesText} from './game.mjs'
 import {avatar,art} from './art.mjs'
-import {board,label,lowTrack,action,esc,hearts,stageLabel} from './views.mjs'
+import {board,label,lowTrack,esc,hearts,stageLabel} from './views.mjs'
 import {icon} from './icons.mjs'
 
 const seconds=ms=>Math.max(0,Math.ceil(ms/1000))
-function intro(competitive){
+function intro({competitive,rules}){
   return `<div class="intro">
     <div class="swatch low">${art('low')}</div>
     <h1>Low to High</h1>
-    <p>Memorize the grid for 3 seconds. Tap the hidden numbers from lowest to highest.</p>
-    <p class="low-tip">2 lives · 3 stages per size · 10s to answer<br>${competitive?'Last player standing wins.':'How many stages can you survive?'}</p>
+    <p>Memorize the grid for ${rules.reveal} ${rules.reveal===1?'second':'seconds'}. Tap the hidden numbers from lowest to highest. One wrong tap costs a life.</p>
+    <p class="low-tip">${livesText(rules.lives)} · 3 stages per size · ${rules.answer}s to answer<br>${competitive?'Last player standing wins.':'How many stages can you survive?'}</p>
     <div class="countdown"></div>
   </div>`
 }
@@ -26,6 +26,7 @@ function status(p,state){
     if(p.verdict==='clear')return 'Correct!'
     return p.verdict==='miss'?'Missed · −1 life':'Time’s up · −1 life'
   }
+  if(p.verdict==='miss')return 'Missed · −1 life'
   if(!p.online)return 'Offline'
   if(p.locked)return 'Locked in'
   return state==='watch'?'Memorizing':state==='answer'?'Choosing…':'Get ready'
@@ -34,7 +35,7 @@ export function roster(players,state,q){
   return players.map(p=>`<article class="survivor ${!p.lives?'out':p.verdict|| (p.locked?'ready':'')}">
     ${avatar(p.avatar)}
     <div><b>${esc(p.name)}</b><span>${state==='reveal'&&q.mode!=='low'&&p.answer!=null?p.answer+' · ':''}${status(p,state)}</span></div>
-    ${hearts(p.lives,q.sudden)}
+    ${hearts(p.lives,q.sudden,q.rules.lives)}
   </article>`).join('')
 }
 
@@ -42,8 +43,8 @@ export function createLowArena(root,r,{clock,sound,submit,expired}){
   const host=r.me==='host',solo=r.me==='solo'
   let q=r.question,players=r.players,me=players.find(p=>p.id===r.me)
   const observer=host||!me.lives
-  const size=q.data.size,hidden=Array(size).fill('?'),picks=[]
-  let state='',frame,lastCount,locked=!!me?.locked,redraw=true,stopped=false
+  const size=q.data.size,missed=()=>!observer&&me.verdict==='miss'
+  let taps=r.taps||[],state='',frame,lastCount,redraw=true,stopped=false,missHeard=missed()
   const name=solo?'Practice':host?'Round '+(r.index+1)+' / '+r.total:observer?'You’re out · Spectating':'Low to High'
   root.innerHTML=`<section class="${observer?'low-host':'low-play'} ${q.sudden?'sudden':''}">
     <div class="low-heading">${label(name+(host||solo?' · Low to High':''))}
@@ -54,12 +55,15 @@ export function createLowArena(root,r,{clock,sound,submit,expired}){
   </section>`
   const area=root.querySelector('.low-stage')
   const lifeSlot=root.querySelector('.life-slot')
-  function update(room,reconnected=false){
+  function update(room){
     q=room.question
     players=room.players
     me=players.find(p=>p.id===room.me)
-    if(me?.locked)locked=true
-    else if(reconnected&&locked&&q.closedAt==null)unlock()
+    taps=room.taps||[]
+    if(missed()&&!missHeard){
+      missHeard=true
+      sound('wrong')
+    }
     redraw=true
   }
   function enter(next){
@@ -67,31 +71,34 @@ export function createLowArena(root,r,{clock,sound,submit,expired}){
     redraw=true
     lastCount=null
     if(state==='intro'){
-      area.innerHTML=intro(q.competitive)
+      area.innerHTML=intro(q)
       return
     }
     const watch=state==='watch',answer=state==='answer',reveal=state==='reveal'
     if(watch)sound('go')
     if(answer)sound('answer')
-    if(reveal&&(!observer||host))sound(host||me.verdict==='clear'?'right':'wrong')
+    if(reveal&&(!observer||host)&&!missHeard)sound(host||me.verdict==='clear'?'right':'wrong')
     let heading=watch?'Memorize '+size+' numbers':answer?observer?'Waiting for answers':games.low.prompt:state==='expired'?'Time’s up!':'Get ready'
     if(reveal){
       heading=observer?q.last?'Round complete':'Stage results':!me.lives?'Out of lives':me.verdict==='clear'?'Correct!':
         me.verdict==='timeout'?'Time’s up! −1 life':'Missed! −1 life'
     }
     const shown=watch||reveal
-    const active=answer&&!observer&&!locked
-    const tiles=shown?q.data.tiles:hidden
-    const order=reveal?solution(q):active?picks:[]
+    const active=answer&&!observer&&!me.locked
+    const picks=observer?[]:taps.map(([i])=>i)
+    const tiles=shown?q.data.tiles:Array(size).fill('?')
+    if(!shown&&!observer)for(const [i,number] of taps)tiles[i]=number
+    const order=reveal?solution(q):picks
+    const wrong=missed()?picks.at(-1):-1
     const footer=watch?(q.end-q.answer)/1000+' seconds to answer':
       reveal?!observer&&!me.lives?solo?'Practice over':'You’re out'+(q.last?'':' · Watch the survivors'):nextStageText(q):
-      active?`<b id="progress">${picks.length} / ${size}</b>${action('undo','Undo','undo-2','white',!picks.length)}<b class="answer-seconds"></b>`:''
+      active?`<b id="progress">${picks.length} / ${size}</b><b class="answer-seconds"></b>`:''
     area.innerHTML=`<div class="low-grid ${reveal?'review':state} ${reveal&&!observer&&me.verdict!=='clear'?'lost':''}">
       <div class="stage-strip"><b>${size} numbers</b><strong>${stageLabel(q)}</strong></div>
       ${lowTrack(q.level)}
       <h1>${heading}</h1>
       <div class="timer"><div></div></div>
-      <div class="board" ${active?'':'inert'}>${board(tiles,order,!active,reveal)}</div>
+      <div class="board" ${active?'':'inert'}>${board(tiles,order,!active,reveal,wrong)}</div>
       <div class="sub">${footer}</div>
     </div>${observer?'<div class="survivors"></div>':''}`
     if(state==='expired')expired()
@@ -100,17 +107,34 @@ export function createLowArena(root,r,{clock,sound,submit,expired}){
     redraw=false
     const alive=players.filter(p=>p.lives)
     const count=alive.filter(p=>p.locked).length
-    lifeSlot.innerHTML=observer?`<span class="still-in">${alive.length} / ${players.length} left</span>`:hearts(me.lives,q.sudden)
+    lifeSlot.innerHTML=observer?`<span class="still-in">${alive.length} / ${players.length} left</span>`:hearts(me.lives,q.sudden,q.rules.lives)
     if(state==='intro')return
     if(observer)area.querySelector('.survivors').innerHTML=roster(players,state,q)
-    if(state!=='answer'||(!locked&&!observer))return
+    if(state!=='answer')return
     if(!observer){
-      area.querySelector('h1').textContent='Locked in!'
-      const deck=area.querySelector('.board')
-      deck.inert=true
-      deck.innerHTML=board(hidden,picks)
+      showTaps()
+      if(!me.locked){
+        area.querySelector('#progress').textContent=`${taps.length} / ${size}`
+        return
+      }
+      area.querySelector('h1').textContent=!missed()?'Locked in!':me.lives?'Wrong number! −1 life':'Out of lives'
+      area.querySelector('.low-grid').classList.toggle('lost',missed())
+      area.querySelector('.board').inert=true
     }
     area.querySelector('.sub').innerHTML=`<b>${count} of ${alive.length} locked in</b><b class="answer-seconds"></b>`
+  }
+  // Change tiles in place. Replacing a button mid-press would drop that tap.
+  function showTaps(){
+    const tiles=area.querySelectorAll('.tile')
+    for(const [n,[i,number]] of taps.entries()){
+      const tile=tiles[i]
+      if(tile.classList.contains('picked'))continue
+      tile.textContent=number
+      tile.setAttribute('aria-label',tile.getAttribute('aria-label').replace('?',number))
+      tile.classList.add('picked')
+      if(missed()&&n===taps.length-1)tile.classList.add('miss')
+      tile.disabled=true
+    }
   }
   function tick(){
     if(stopped)return
@@ -137,33 +161,18 @@ export function createLowArena(root,r,{clock,sound,submit,expired}){
         if(counter&&counter.textContent!==num+'s')counter.textContent=num+'s'
         if(num<=3){
           meter.style.background='#ff7258'
-          if(lastCount!==num&&!locked)sound('tick')
+          if(lastCount!==num&&!me?.locked)sound('tick')
         }
         lastCount=num
       }
     }
     frame=requestAnimationFrame(tick)
   }
-  function unlock(){
-    if(me?.locked)return
-    locked=false
-    picks.length=0
-    state=''
-  }
   function input(act,arg){
-    if(observer||locked||state!=='answer'||q.closedAt!=null||clock()>=q.end)return
-    if(act==='undo')picks.pop()
-    else if(act==='tile'&&!picks.includes(+arg))picks.push(+arg)
-    else return
-    area.querySelector('.board').innerHTML=board(hidden,picks)
-    area.querySelector('#progress').textContent=`${picks.length} / ${size}`
-    area.querySelector('[data-do=undo]').disabled=!picks.length
-    if(picks.length===size){
-      locked=true
-      redraw=true
-      submit([...picks])
-    }
+    if(act!=='tile'||observer||me.locked||state!=='answer'||q.closedAt!=null||clock()>=q.end)return
+    submit(+arg)
   }
   tick()
-  return {update,input,unlock,destroy(){stopped=true;cancelAnimationFrame(frame)}}
+  // Taps live on the server, so a rejected one leaves nothing to undo here.
+  return {update,input,unlock(){},destroy(){stopped=true;cancelAnimationFrame(frame)}}
 }
