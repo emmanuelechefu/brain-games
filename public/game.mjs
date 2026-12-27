@@ -2,14 +2,23 @@ import {shuffle} from './shuffle.mjs'
 import {drawWord} from './words.mjs'
 import {makeSums,sumAnswer,raceLimit} from './race.mjs'
 import {makePattern,patternSizes,patternTime,extraTime} from './pattern.mjs'
-import {verseLevels,verseTime,verseHints,verseQuestion,validPlace} from './bible.mjs'
+import {verseLevels,verseTime,verseHints,verseQuestion,validBook} from './bible.mjs'
 import {newStory,storyQuestion,readTime,readSpeeds} from './reading.mjs'
 
-export const stagesPerLevel=2
-// Lives come back each time this many levels are cleared. Games with
-// five levels reach sudden death first, so it only happens in the longer ones.
-export const refillLevels=5
-export const refillsAt=level=>level>0&&level%refillLevels===0
+// The stages in each level, and how many levels to clear before lives come back.
+const pacing={
+  low:{stages:3,refill:1},
+  head:{stages:3,refill:1},
+  box:{stages:3,refill:1},
+  word:{stages:3,refill:1},
+  read:{stages:2,refill:2},
+  pattern:{stages:2,refill:3},
+  verse:{stages:3,refill:1},
+  math:{stages:1,refill:1}
+}
+export const stagesPerLevel=mode=>pacing[mode].stages
+export const refillEvery=mode=>pacing[mode].refill
+export const refillsAt=(mode,level)=>level>0&&level%refillEvery(mode)===0
 export const numberWord=n=>['zero','one','two','three','four','five','six'][n]??String(n)
 
 export const games = {
@@ -40,7 +49,7 @@ export const games = {
   },
   read: {
     name: "Speed Read",
-    rules: `Read a short story as it flashes by one word at a time. Then answer ${numberWord(stagesPerLevel)} questions about it.`,
+    rules: `Read a short story as it flashes by one word at a time. Then answer ${numberWord(stagesPerLevel('read'))} questions about it.`,
     prompt: "Pick the right answer",
   },
   pattern: {
@@ -50,7 +59,7 @@ export const games = {
   },
   verse: {
     name: "Bible Verses",
-    rules: "Read the verse and type which book of the Bible it comes from. Later levels ask for the chapter and verse too.",
+    rules: "Read the verse and work out which book of the Bible it comes from. Pick from a few books at first, then type the name yourself.",
     prompt: "Which book is this from?",
   }
 }
@@ -76,7 +85,7 @@ export const lowSizes=Object.keys(lowLayouts).map(Number)
 export const ruleOptions={reveal:[1,2,3,4,5],answer:[5,10,15,20],lives:[1,2,3],stun:[.5,1,2,3]}
 export const defaultRules={reveal:2,answer:10,lives:2,stun:1}
 export const gameOrders=['fixed','random']
-export const defaultSettings={modes,repeat:3,order:'fixed',rules:defaultRules}
+export const defaultSettings={modes,repeat:1,order:'fixed',rules:defaultRules}
 // In a random match, each pass through the games is shuffled on its own. Every game still
 // gets the same number of rounds, and none comes up twice in a row unless it's the only one.
 export function matchRounds({modes,repeat,order}){
@@ -106,8 +115,8 @@ export const speedText=rules=>rules.lives>1?'fastest wins back a life, slowest l
 export const livesText=n=>n+(n===1?' life':' lives')
 export const levelCount=mode=>({low:lowSizes,read:readSpeeds,pattern:patternSizes,word:wordLevels,verse:verseLevels})[mode]?.length??(mode==='math'?1:5)
 export const levelName=(mode,level)=>mode==='low'?lowSizes[level]+' numbers':mode==='read'?readSpeeds[level]+' words a minute':mode==='pattern'?patternSizes[level]+' steps':'Level '+(level+1)
-export const refills=mode=>levelCount(mode)>refillLevels
-export const regularStages=mode=>levelCount(mode)*stagesPerLevel
+export const refills=mode=>levelCount(mode)>refillEvery(mode)
+export const regularStages=mode=>levelCount(mode)*stagesPerLevel(mode)
 export const answerLimit=(sudden,rules=defaultRules,mode,level)=>mode==='math'?raceLimit:mode==='verse'?verseTime(level,sudden):mode==='word'?wordLevels[level].seconds*1000:Math.max(2000,(rules.answer-sudden)*1000)+(mode==='pattern'?extraTime(patternSizes[level]):0)
 const rand = (a,b) => a + Math.floor(Math.random()*(b-a+1))
 const sample = (n,m) => {
@@ -151,7 +160,8 @@ function traffic(initial,level){
 }
 
 // Each client animates from the same timestamps. Only the server judges entries.
-// Pass a story and step to ask the next question about a story players have already read.
+// Pass a story and step to ask the next question about a story players have already read,
+// or sudden for the verses saved for sudden death.
 export function puzzle(mode,level=0,now=Date.now(),rules=defaultRules,follow=null) {
   const intro = level===0?5000:3300
   const watch = now + intro
@@ -183,14 +193,14 @@ export function puzzle(mode,level=0,now=Date.now(),rules=defaultRules,follow=nul
     data = {sums:makeSums()}
     duration = 0
   } else if (mode==='read') {
-    data = storyQuestion(follow||newStory(stagesPerLevel))
+    data = storyQuestion(follow||newStory(stagesPerLevel(mode)))
     duration = follow?0:readTime(data.text,level)
   } else if (mode==='pattern') {
     const size = patternSizes[level]
     data = {steps:makePattern(size),size}
     duration = patternTime(size)
   } else if (mode==='verse') {
-    data = verseQuestion(level)
+    data = verseQuestion(level,follow?.sudden)
     duration = 0
   } else {
     const size = rand(4+level*2,7+level*2)
@@ -209,16 +219,16 @@ export function solution(q) {
   if(q.mode==='math') return q.data.sums.map(sumAnswer)
   if(q.mode==='read') return q.data.right
   if(q.mode==='pattern') return q.data.steps
-  if(q.mode==='verse') return q.data.place.slice(0,q.data.parts)
+  if(q.mode==='verse') return q.data.place[0]
   return waves.reduce((total,w)=>total+w.enter-w.leave,initial)
 }
 const sorted=letters=>[...letters].sort().join('')
 // Low to High and Pattern Memory send one tile index per tap, and Word Scramble a
 // guess that uses every letter. Speed Read sends the option picked, and Bible Verses the
-// book, chapter and verse as numbers. The other games send a total.
+// number of the book. The other games send a total.
 export function validInput(q,v) {
   if(q.mode==='word')return typeof v==='string'&&v.length===q.data.size&&sorted(v)===sorted(q.data.letters)
-  if(q.mode==='verse')return validPlace(v,q.data.parts)
+  if(q.mode==='verse')return validBook(v,q.data.options)
   return Number.isInteger(v)&&v>=0&&(q.mode==='low'?v<q.data.size:q.mode==='read'?v<q.data.options.length:q.mode==='pattern'?v<4:v<=99)
 }
 // These games are answered one tap at a time.
@@ -244,9 +254,9 @@ export function judge(q,entry) {
 // Every surviving seat moves together. Hosted and practice runs use the same stages.
 // Later stages keep the rules of the stage before them.
 export function questionFor(mode,turn=0,now=Date.now(),previous=null,rules=previous?.rules||defaultRules) {
-  const level=Math.min(levelCount(mode)-1,Math.floor(turn/stagesPerLevel))
+  const level=Math.min(levelCount(mode)-1,Math.floor(turn/stagesPerLevel(mode)))
   const sudden=Math.max(0,turn-regularStages(mode)+1)
-  const stage=sudden?0:turn%stagesPerLevel+1
+  const stage=sudden?0:turn%stagesPerLevel(mode)+1
   return {...stageQuestion(mode,level,turn,sudden,now,previous,rules),stage}
 }
 // Endless practice repeats one level. It has no stages, lost lives or sudden death.
@@ -256,8 +266,8 @@ export function endlessQuestion(mode,level,now=Date.now(),previous=null,rules=pr
 }
 function stageQuestion(mode,level,turn,sudden,now,previous,rules){
   // A story lasts for every stage of its level.
-  const step=turn%stagesPerLevel
-  const follow=mode==='read'&&step&&previous?{...previous.data,step}:null
+  const step=turn%stagesPerLevel(mode)
+  const follow=mode==='read'&&step&&previous?{...previous.data,step}:mode==='verse'&&sudden?{sudden}:null
   let q
   do q=puzzle(mode,level,now,rules,follow)
   while(previous&&JSON.stringify(q.data)===JSON.stringify(previous.data))
@@ -284,33 +294,35 @@ export function gradeStage(progress,q,entry,speed=0){
     verdict:speed>0?'fast':speed<0?'slow':correct?'clear':entry?'miss':'timeout'
   }
 }
-// Lives carry over from level to level, apart from the occasional refill.
+// Lives carry over from level to level, until the game's next refill.
 export function prepareStage(run,q){
   if(!run.lives)return {...run,verdict:null}
-  const lives=q.sudden?1:q.stage===1&&refillsAt(q.level)?q.rules.lives:run.lives
+  const lives=q.sudden?1:q.stage===1&&refillsAt(q.mode,q.level)?q.rules.lives:run.lives
   return {...run,lives,verdict:null}
 }
 
 export function stageBreak(q,last){
-  if(q.mode!=='low')return last?3000:q.stage===stagesPerLevel?3500:2600
+  const levelDone=q.stage===stagesPerLevel(q.mode)
+  if(q.mode!=='low')return last?3000:levelDone?3500:2600
   if(last)return 2100
   if(!q.endless&&q.turn===regularStages(q.mode)-1)return 3200
-  return q.stage===stagesPerLevel?2500:1750
+  return levelDone?2500:1750
 }
 // Pass how many players are still in. A speed round needs at least two.
 export function nextStageText(q,active=2){
-  const step=q.turn%stagesPerLevel+1,story=q.mode==='read'&&step<stagesPerLevel
+  const stages=stagesPerLevel(q.mode),step=q.turn%stages+1,story=q.mode==='read'&&step<stages
   if(q.endless)return story?'Next question coming up':q.mode==='read'?'New story coming up':'Next puzzle coming up'
   if(q.last)return 'Round complete'
   const rules=q.rules||defaultRules
-  if(story)return 'Next up · Question '+(step+1)+' of '+stagesPerLevel
+  if(story)return 'Next up · Question '+(step+1)+' of '+stages
   if(q.turn===regularStages(q.mode)-1)return 'Sudden death next · 1 life · '+answerLimit(1,rules,q.mode,q.level)/1000+'s to answer'
   if(q.sudden)return 'Next stage · '+answerLimit(q.sudden+1,rules,q.mode,q.level)/1000+'s to answer'
-  if(q.mode==='word'&&q.stage===stagesPerLevel){
+  if(q.stage!==stages)return 'Next up · Stage '+(q.stage+1)+' of '+stages
+  const refill=rules.lives>1&&refillsAt(q.mode,q.level+1)?' · Back to '+livesText(rules.lives):''
+  if(q.mode==='word'){
     const level=q.level+1,{size,seconds}=wordLevels[level]
-    return `Level ${level+1} next · ${size} letters in ${seconds}s`+(active>1&&speedRound({...q,level})?' · Speed round: '+speedText(rules):'')
+    return `Level ${level+1} next · ${size} letters in ${seconds}s`+(active>1&&speedRound({...q,level})?' · Speed round: '+speedText(rules):refill)
   }
-  if(q.mode==='verse'&&q.stage===stagesPerLevel)return 'Level '+(q.level+2)+' next · '+verseHints[q.level+1]
-  if(q.stage===stagesPerLevel)return levelName(q.mode,q.level+1)+' next'+(rules.lives>1&&refillsAt(q.level+1)?' · Back to '+livesText(rules.lives):'')
-  return 'Next up · Stage '+(q.stage+1)+' of '+stagesPerLevel
+  if(q.mode==='verse')return 'Level '+(q.level+2)+' next · '+verseHints[q.level+1]+refill
+  return levelName(q.mode,q.level+1)+' next'+refill
 }

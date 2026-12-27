@@ -7,14 +7,14 @@ One computer hosts a live match for one to 12 players on phones. The host has a 
 1. Double-click **Start Brain Rush.cmd**. Keep the console window open while you play. If the browser doesn't open, follow the local address in the console.
 2. Select **Host a game**. Put the computer and phones on the same trusted Wi-Fi network.
 3. Have everyone scan the lobby QR code, pick an avatar, enter a nickname and tap **Join game**. A player can also open the address shown below the QR code, choose **Join a game** and type the six-digit code.
-4. Use **Settings** to select the games and choose one, three or five rounds per game. **Game order** plays them in the listed order, or in a random one. A random match still gives every game the same number of rounds and never plays one twice in a row. You can also change how long the Low to High cards are shown (1–5 seconds, 2 by default), the time to answer (5, 10, 15 or 20 seconds, 10 by default) and the lives per player (1–3, 2 by default). Word Scramble and Bible Verses set their own countdowns, so the time to answer doesn’t change them. Quick Math is a race, so none of these apply to it. Its own setting is how long a wrong answer stuns you (0.5, 1, 2 or 3 seconds, 1 by default). The default match has twenty-four rounds. **Reset to default** puts every option back, and takes effect when you save. Each round starts afresh.
-5. Choose **Start game**. After each reveal, use **Next round**. **Play again** returns the same group to the lobby with fresh scores.
+4. Use **Settings** to select the games and choose one, three or five rounds per game (one by default). **Game order** plays them in the listed order, or in a random one. A random match still gives every game the same number of rounds and never plays one twice in a row. You can also change how long the Low to High cards are shown (1–5 seconds, 2 by default), the time to answer (5, 10, 15 or 20 seconds, 10 by default) and the lives per player (1–3, 2 by default). Word Scramble and Bible Verses set their own countdowns, so the time to answer doesn’t change them. Quick Math is a race, so none of these apply to it. Its own setting is how long a wrong answer stuns you (0.5, 1, 2 or 3 seconds, 1 by default). The default match has eight rounds, one of each game. **Reset to default** puts every option back, and takes effect when you save. Each round starts afresh.
+5. Choose **Start game**. Every round opens with a page explaining the game, and waits there until you press **Start round**. All screens then count down from three together. After each round, use **Next round**. **Play again** returns the same group to the lobby with fresh scores.
 
 The computer needs Node.js 20 or later. All libraries, fonts and illustrations are included. No install step or online service is required if Node.js is already on the computer. You can also run `node server.mjs` in this directory and open [the local game](http://localhost:3210). If that port is in use the console shows the next available one.
 
 ## Watch four simulated players
 
-Start the server, then open the [four-player replay](http://localhost:3210/demo.html). If your game uses another address, add `/demo.html` to that address. The replay shows a recorded match between four automated players, with one round each of Low to High, Head Count and Box Count. It was recorded with a three-second card reveal and older rules: three stages per level, lives back at every level, and a round that ended when one player was left. It runs independently of any live room.
+Start the server, then open the [four-player replay](http://localhost:3210/demo.html). If your game uses another address, add `/demo.html` to that address. The replay shows a recorded match between four automated players, with one round each of Low to High, Head Count and Box Count. It was recorded with a three-second card reveal and an older rule that ended each round when one player was left. It runs independently of any live room.
 
 Select a game to jump to its first stage. Choose **Sudden death** to skip to the end of that game. Drag the timeline to review a moment, or select **1×** to change the speed. The speaker button turns on sound.
 
@@ -22,7 +22,19 @@ Select a game to jump to its first stage. Choose **Sudden death** to skip to the
 
 **Quick Math** is a race, described below. Every round of the other games starts with **two lives per player** unless the host changes it. Everyone sees the same question. A stage ends when all remaining players lock in or the answer window expires, after ten seconds by default. A wrong answer or timeout costs one life. In Head Count and Box Count, answers are revealed together. In Low to High and Pattern Memory, a wrong tap costs its life immediately. Players who run out of lives can watch until the next round.
 
-Each level has two stages. Lives carry over from level to level and only refill after every five levels. That happens in Low to High, Speed Read and Pattern Memory, which have 9, 10 and 20 levels. The other games have five, so they go to sudden death first. A round ends when every player is out. The last player standing keeps going until they lose their last life too, and wins the round. Players eliminated together tie. Solo practice and one-phone rooms end the same way. The host can end a round early.
+Clearing a level makes the game harder, and it often gives everyone still in their lives back. Losing your last life on a level's final stage still eliminates you.
+
+| Game | Levels | Stages per level | Lives refill |
+| --- | --- | --- | --- |
+| Low to High | 9 | 3 | Every level |
+| Head Count | 5 | 3 | Every level |
+| Box Count | 5 | 3 | Every level |
+| Word Scramble | 5 | 3 | Every level |
+| Speed Read | 10 | 2 | Every 2 levels |
+| Pattern Memory | 20 | 2 | Every 3 levels |
+| Bible Verses | 4 | 3 | Every level |
+
+These are set in the `pacing` table in `public/game.mjs`. A round ends when every player is out. The last player standing keeps going until they lose their last life too, and wins the round. Players eliminated together tie. Solo practice and one-phone rooms end the same way. The host can end a round early.
 
 - **Low to High** starts at four numbers. Study the grid for two seconds, or the time the host chose, then tap the hidden numbers from lowest to highest. Each card you tap shows its number. The first wrong tap costs a life and ends your attempt at that grid. Each level adds one number, up to 12.
 - **Head Count** starts with people in a field. Count them before the house drops. Add everyone who walks in and subtract everyone who leaves. Enter the total and tap **Lock in**. Each level adds a wave of people and speeds up their movement. In levels 1 and 2, groups enter or leave one at a time. From level 3 onwards, one group enters as another leaves on the opposite side. Each group has one to three people.
@@ -31,7 +43,7 @@ Each level has two stages. Lives carry over from level to level and only refill 
 - **Quick Math** is a race through 40 additions and subtractions. Everyone gets the same questions, using whole numbers from 1 to 20. Type each answer and it is checked for you. A wrong one stuns you for a second, or the time the host chose, and then you try again. The next two questions show below the current one so you can think ahead. Your place, such as 1st, 2nd or 3rd, updates as you go, and a track shows where everyone is. The first to finish wins. The race continues until everyone has finished, for up to five minutes. The host can end it sooner.
 - **Speed Read** plays a short story one word at a time, in the RSVP style: every word appears in the same spot with one red letter to look at. Then it asks two questions about the story, each with six options. Tap one to lock it in. Each level has a new story and plays faster: 300 words a minute at level 1 and 100 more at each level, up to 1,200 at level 10. The story is shown once, so remember it for both questions.
 - **Pattern Memory** lights four gray cubes one after another, each in its own color and with its own note. Tap them back in the same order. The first wrong tap costs a life and ends your attempt at that pattern. Level 1 has four steps and each of the 20 levels adds one, up to 23. Each step past eight also adds a second to the time to answer. The same cube can light twice in a row, but never three times.
-- **Bible Verses** shows a verse from the King James Version. Type which book it is from, then tap **Lock in** or press Enter. Capital letters, small spelling slips and short forms such as "1 cor" are all fine. If a name could be more than one book, the game asks again and no life is lost. Level 1 has famous verses and level 2 has lesser-known ones. Level 3 also asks for the chapter and level 4 for the verse. You have 25 seconds, or 15 at level 5.
+- **Bible Verses** shows a verse from the King James Version. Work out which book it is from. Level 1 gives three books to pick from and level 2 gives four. From level 3 you type the book, then tap **Lock in** or press Enter. You have 25 seconds, or 15 at level 4. Capital letters, small spelling slips and short forms such as "1 cor" are all fine. If a name could be more than one book, the game asks again and no life is lost. The levels use famous verses, and sudden death uses lesser-known ones.
 
 | Word Scramble level | Letters | Countdown |
 | --- | --- | --- |
@@ -43,7 +55,7 @@ Each level has two stages. Lives carry over from level to level and only refill 
 
 In a match, each stage of level 3 is a **speed round**. The fastest player wins back a lost life and the slowest loses one. Nobody can go above the number of lives they started with. With five or more players still in, the two slowest each lose one. Running out of time counts as slowest and costs one life in total. The rule stops once only one player is left.
 
-**Sudden death** starts after the last level: 18 stages in Low to High, 20 in Speed Read, 40 in Pattern Memory, and 10 in the other games with lives. The game stays at its hardest level. Each survivor has one life. The answer window starts one second below the normal time and drops one second per stage to a two-second minimum. In Word Scramble it stays at two seconds. In Bible Verses it drops from 14 seconds to an eight-second minimum.
+**Sudden death** starts after a game's last level. The game stays at its hardest level. Each survivor has one life. The answer window starts one second below the normal time and drops one second per stage to a two-second minimum. In Word Scramble it stays at two seconds. In Bible Verses it drops from 14 seconds to an eight-second minimum.
 
 ## Scoring
 
@@ -51,11 +63,13 @@ First place in a round is worth 1,000 points. With up to four players, the next 
 
 To practice without a room, select a mini-game on the home screen and choose **Practice solo**. Use **Settings** in the same window to change the time to answer, the lives and, for Low to High, how long the cards are shown. The options, defaults and **Reset to default** button match the host's. Your choices apply to every game with lives and are remembered in that browser. In Quick Math, the only setting is the stun after a wrong answer. Practice it to see how fast you can answer all 40 questions.
 
-To drill one level, choose **Endless practice** instead and pick 4 to 12 numbers in Low to High, or level 1 to 5 in Head Count, Box Count, Word Scramble and Bible Verses. In Speed Read, pick a speed, and in Pattern Memory, 4 to 23 steps. Quick Math has no levels, so its questions simply keep coming. You get a new puzzle at that level every time, with no lives and no stages to clear. The screen counts your correct answers. Choose **Exit practice** when you want to stop.
+To drill one level, choose **Endless practice** instead and pick 4 to 12 numbers in Low to High, level 1 to 5 in Head Count, Box Count and Word Scramble, or level 1 to 4 in Bible Verses. In Speed Read, pick a speed, and in Pattern Memory, 4 to 23 steps. Quick Math has no levels, so its questions simply keep coming. You get a new puzzle at that level every time, with no lives and no stages to clear. The screen counts your correct answers. Choose **Exit practice** when you want to stop.
 
 ## Connections
 
 - Use a trusted private network that lets devices communicate. Guest Wi-Fi or a VPN can block connections. If Windows prompts about Node.js, allow access on your trusted private network. When the host has several network addresses, use the arrow button next to the address to switch the QR code.
+- The version is at the bottom of the main menu. The number comes from `version` in `package.json`. The four-character code after it changes with every update, so two screens showing the same code are running the same game.
+- After updating the game, restart it. Pages that are still open refresh themselves when they next join or reconnect, or ask to be refreshed if they are too old to do that.
 - Keep the game in the foreground. Reload the same tab to reclaim a seat. Disconnected players have about a minute to return in the lobby. During a match their seat is kept. If the host loses connection, the room stays available for five minutes. The current round timer keeps running.
 - The host can remove a player in the lobby, end a round early, or end a match and reset the scores. Closing the room disconnects all players.
 - Press **Ctrl+C** in the console to stop serving. The server uses local HTTP and WebSockets and keeps rooms in memory. Restarting it clears all rooms. A game code is for joining a local room. Keep the server on your LAN and avoid exposing the port to the public internet.

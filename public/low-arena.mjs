@@ -3,6 +3,7 @@ import {avatar,art} from './art.mjs'
 import {placeText} from './bible.mjs'
 import {optionLetters,board,label,lowTrack,esc,many,hearts,stageLabel,tally,endlessTip} from './views.mjs'
 import {icon} from './icons.mjs'
+import {introFoot} from './intro.mjs'
 
 const seconds=ms=>Math.max(0,Math.ceil(ms/1000))
 function intro(q){
@@ -11,11 +12,12 @@ function intro(q){
     <div class="swatch low">${art('low')}</div>
     <h1>Low to High</h1>
     <p>Memorize the grid for ${rules.reveal} ${rules.reveal===1?'second':'seconds'}. Tap the hidden numbers from lowest to highest. One wrong tap ${endless?'ends that grid':'costs a life'}.</p>
-    <p class="low-tip">${endless?endlessTip(q):`${livesText(rules.lives)} · ${stagesPerLevel} stages per size · ${rules.answer}s to answer<br>${competitive?'Last player standing wins.':'How many stages can you survive?'}`}</p>
-    <div class="countdown"></div>
+    <p class="low-tip">${endless?endlessTip(q):`${livesText(rules.lives)} · ${stagesPerLevel('low')} stages per size · ${rules.answer}s to answer<br>${competitive?'Last player standing wins.':'How many stages can you survive?'}`}</p>
+    <div class="intro-foot"></div>
   </div>`
 }
 function phase(q,now){
+  if(q.held)return 'intro'
   if(q.closedAt!=null)return 'reveal'
   if(now<q.watch)return q.turn?'loading':'intro'
   if(now<q.answer)return q.data.tiles?'watch':'loading'
@@ -39,7 +41,7 @@ export const tookText=ms=>(ms/1000).toFixed(2)+'s'
 export function roster(players,state,q){
   return players.map(p=>`<article class="survivor ${!p.lives?'out':p.verdict|| (p.locked?'ready':'')}">
     ${avatar(p.avatar)}
-    <div><b>${esc(p.name)}</b><span>${state==='reveal'&&!['low','word','pattern'].includes(q.mode)&&p.answer!=null?(q.mode==='read'?optionLetters[p.answer]:q.mode==='verse'?placeText(p.answer):p.answer)+' · ':''}${status(p,state,q.mode)}${state==='reveal'&&q.mode==='word'&&p.took!=null?' · '+tookText(p.took):''}</span></div>
+    <div><b>${esc(p.name)}</b><span>${state==='reveal'&&!['low','word','pattern'].includes(q.mode)&&p.answer!=null?(q.mode==='read'?optionLetters[p.answer]:q.mode==='verse'?placeText([p.answer]):p.answer)+' · ':''}${status(p,state,q.mode)}${state==='reveal'&&q.mode==='word'&&p.took!=null?' · '+tookText(p.took):''}</span></div>
     ${hearts(p.lives,q.sudden,q.rules.lives)}
   </article>`).join('')
 }
@@ -147,14 +149,8 @@ export function createLowArena(root,r,{clock,sound,submit,expired}){
     const next=phase(q,now)
     if(next!==state)enter(next)
     if(redraw)refresh()
-    if(state==='intro'){
-      const num=seconds(q.watch-now)
-      if(lastCount!==num){
-        area.querySelector('.countdown').textContent=num>3?'Get ready':num
-        if(num<=3)sound('tick')
-        lastCount=num
-      }
-    }else{
+    if(state==='intro')introFoot(area.querySelector('.intro-foot'),q,host,now,sound)
+    else{
       const answer=state==='answer',reveal=state==='reveal'
       const end=answer?q.end:reveal?q.until:q.answer
       const start=answer?q.answer:reveal?q.closedAt:q.watch

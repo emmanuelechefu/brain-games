@@ -13,7 +13,18 @@ export function startRound(players,mode,now=Date.now(),rules){
   return {...questionFor(mode,0,now,null,rules),id:makeId(),competitive:players.length>1}
 }
 
+// A match round opens on its explanation page, held until the host starts it. The clock
+// set by startRound is ignored until then, and moved so everyone gets the same countdown.
+const startCount=3000
+export function beginRound(q,now=Date.now()){
+  const shift=now+startCount-q.watch
+  for(const time of ['watch','answer','end'])q[time]+=shift
+  q.intro=startCount
+  q.held=false
+}
+
 export function answerStage(p,q,msg,now=Date.now()){
+  if(q.held)return 'stale'
   if(q.mode==='math')return answerRace(p,q,msg,now)
   if(q.closedAt!=null||msg.id!==q.id||!p.run.lives||p.entry)return 'stale'
   if(now<q.answer||now>=q.end||!validInput(q,msg.value))return 'invalid'
@@ -71,6 +82,7 @@ function settle(players,q,now){
 // The last player standing keeps going, so a round only ends once everyone is out.
 export function tickRound(room,now=Date.now()){
   const {q,players}=room
+  if(q.held)return Infinity
   if(q.mode==='math')return tickRace(room,now)
   const active=players.filter(p=>p.run.lives)
   const over=!active.length
@@ -95,6 +107,12 @@ export function tickRound(room,now=Date.now()){
 }
 
 export function publicQuestion(q,now){
+  // Nothing about the first question goes out while the round is held. Its times are moved
+  // a day off as well, so a page that doesn't know about waiting can't start by itself.
+  if(q.held){
+    const shift=now+24*60*60*1000-q.watch
+    q={...q,watch:q.watch+shift,answer:q.answer+shift,end:q.end+shift}
+  }
   // The story goes out once, while it plays. The right answer waits for the reveal.
   if(q.mode==='read'){
     const {step,text,ask,options,right}=q.data
@@ -103,10 +121,10 @@ export function publicQuestion(q,now){
     return {...q,data:{step,ask,options,...(step===0&&now<q.answer?{text}:{})}}
   }
   if(q.mode==='math')return now>=q.watch-200?q:{...q,data:{}}
-  // The verse stays up while players type. Its reference waits for the reveal.
+  // The verse stays up while players answer. Its reference waits for the reveal.
   if(q.mode==='verse'&&q.closedAt==null){
-    const {parts,text}=q.data
-    return {...q,data:now>=q.watch-200?{parts,text}:{parts}}
+    const {text,options}=q.data
+    return {...q,data:now>=q.watch-200?{text,...(options&&{options})}:{}}
   }
   // The letters stay up while players answer. The words wait for the reveal.
   if(q.mode==='word'&&q.closedAt==null){

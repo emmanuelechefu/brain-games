@@ -13,6 +13,7 @@ let muted=localStorage.getItem('muted')==='yes', audio
 let page='home',room=null,arena=null,solo=false,netIndex=0
 let practiceTimer
 let ws,pending,connecting=false,offset=0,lag=Infinity,retry,toastTimer,timeout
+const version=$('meta[name=version]').content,release=$('meta[name=release]').content
 const query=new URLSearchParams(location.search).get('join')
 if(query&&seat?.code!==query) seat=null
 let practiceRules=defaultRules
@@ -70,7 +71,7 @@ function screen(){
   header()
   document.body.dataset.page=page
   document.body.dataset.phase=room?.phase||''
-  if(page==='home') root.innerHTML=ui.home()
+  if(page==='home') root.innerHTML=ui.home(release,version)
   else if(page==='join') {
     root.innerHTML=ui.join(query&&/^\d{6}$/.test(query)?query:'',localStorage.getItem('name')||'',localStorage.getItem('avatar')||0)
   } else if(page==='match') {
@@ -195,7 +196,7 @@ function connect(request){
     if(current!==ws)return current.close()
     lag=Infinity
     ping()
-    send(request)
+    send({...request,version})
     setTimeout(()=>{if(current===ws)ping()},300)
   }
   timeout=setTimeout(()=>{if(current===ws&&connecting)current.close()},6500)
@@ -224,6 +225,12 @@ function connect(request){
       }
       pending=null
       history.replaceState({},'','/')
+      // The game was updated after this page loaded. The seat is saved, so reloading comes
+      // straight back to it. Only try once per version, in case an old copy is served again.
+      if(msg.version!==version&&sessionStorage.getItem('updated')!==msg.version){
+        sessionStorage.setItem('updated',msg.version)
+        location.reload()
+      }
     } else if(msg.type==='state'){
       if(lag===Infinity)offset=msg.now-Date.now()
       const same=room?.phase===msg.phase&&room?.question?.id===msg.question?.id
@@ -308,6 +315,7 @@ async function handle(act,arg,level){
       return confirmAction('End the game?','Scores will reset and everyone will return to the lobby.','lobby','End game')
     case 'exit':send({type:'leave'});return home()
     case 'stop':return confirmAction('End this round?',room.question.mode==='math'?'Finish now with everyone in their current place.':'Finish now using the last completed stage. Players still in share first place.','finish','End round')
+    case 'begin':return send({type:'begin',id:room.question.id})
     case 'finish':return send({type:'stop',id:room.question.id})
     case 'next':return send({type:'next',id:room.question.id})
     case 'start':case 'lobby':return send({type:act})
@@ -325,13 +333,13 @@ document.addEventListener('click',e=>{
 })
 document.addEventListener('keydown',e=>{
   if(!arena||dialog.open||e.repeat||e.ctrlKey||e.altKey||e.metaKey||room.question.mode==='low')return
-  if(room.question.mode==='read'){
+  if(['read','verse'].includes(room.question.mode)){
     const option='abcdef'.indexOf(e.key.toLowerCase()),pick=option>=0?option:'123456'.indexOf(e.key)
     if(pick>=0){e.preventDefault();arena.input('option',pick)}
     return
   }
-  // Verses are typed into real text boxes.
-  if(room.question.mode==='verse')return
+  // A book is typed into a real text box, unless there are choices to pick from.
+  if(room.question.mode==='verse'&&!room.question.data.options)return
   if(room.question.mode==='pattern'){
     const pick='1234'.indexOf(e.key)
     if(pick>=0){e.preventDefault();arena.input('cube',pick)}

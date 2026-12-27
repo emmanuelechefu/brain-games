@@ -3,6 +3,7 @@ import {raceLength,sumAnswer,sumText,racePlace,ordinal,clockText,raceTime} from 
 import {art,avatar} from './art.mjs'
 import {label,esc,numberPad} from './views.mjs'
 import {icon} from './icons.mjs'
+import {introFoot} from './intro.mjs'
 
 const lastCall=30000
 
@@ -10,7 +11,7 @@ export function createRace(root,r,{clock,sound,submit}){
   const host=r.me==='host',solo=r.me==='solo'
   let q=r.question,players=r.players,me=players.find(p=>p.id===r.me)
   // This phone's own count runs ahead of the server's while answers are on their way.
-  let done=me?.done||0,typed='',missed=false,stage='',frame,missTimer,lastCount,dirty=true,stopped=false
+  let done=me?.done||0,typed='',missed=false,stage='',frame,missTimer,dirty=true,stopped=false
   const racing=players.length>1||!solo&&q.competitive
   const name=host?'Round '+(r.index+1)+' / '+r.total+' · ':solo?q.endless?'Endless · ':'Practice · ':''
   root.innerHTML=`<section class="race ${host?'race-host':''}">
@@ -96,11 +97,10 @@ export function createRace(root,r,{clock,sound,submit}){
   function enter(next){
     stage=next
     dirty=true
-    lastCount=null
     timer.hidden=['intro','loading'].includes(stage)||!!q.endless
     if(stage==='intro')area.innerHTML=`<div class="intro"><div class="swatch math">${art('math')}</div><h1>${games.math.name}</h1>
       <p>${q.endless?'Keep answering for as long as you like.':racing?games.math.rules:'Race through '+raceLength+' quick additions and subtractions.'}</p>
-      <p class="low-tip">Answers are checked as you type. A wrong one stuns you for ${q.rules.stun}s.</p><div class="countdown"></div></div>`
+      <p class="low-tip">Answers are checked as you type. A wrong one stuns you for ${q.rules.stun}s.</p><div class="intro-foot"></div></div>`
     else if(stage==='loading')area.innerHTML='<h1>Get ready</h1>'
     else if(stage==='race'){
       sound('go')
@@ -118,17 +118,11 @@ export function createRace(root,r,{clock,sound,submit}){
   function tick(){
     if(stopped)return
     const now=clock()
-    const next=q.closedAt!=null?'over':now<q.watch?'intro':!q.data.sums?'loading':host||finished()?'lanes':'race'
+    const next=q.held?'intro':q.closedAt!=null?'over':now<q.watch?'intro':!q.data.sums?'loading':host||finished()?'lanes':'race'
     if(next!==stage)enter(next)
     if(dirty)refresh()
-    if(stage==='intro'){
-      const n=Math.ceil((q.watch-now)/1000)
-      if(n!==lastCount){
-        lastCount=n
-        area.querySelector('.countdown').textContent=n>3?'Get ready':n
-        if(n<=3)sound('tick')
-      }
-    }else if(!timer.hidden){
+    if(stage==='intro')introFoot(area.querySelector('.intro-foot'),q,host,now,sound)
+    else if(!timer.hidden){
       // The clock stops on your own finish. It only counts down when the round is nearly over.
       const left=q.end-now,late=!solo&&q.closedAt==null&&left<lastCall
       const text=late?Math.max(0,Math.ceil(left/1000))+'s left':me?.time!=null?raceTime(me.time):clockText(Math.max(0,(q.closedAt??now)-q.answer))

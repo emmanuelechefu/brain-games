@@ -1,13 +1,14 @@
 import http from 'node:http'
 import { networkInterfaces } from 'node:os'
-import { randomBytes,randomInt } from 'node:crypto'
+import { createHash,randomBytes,randomInt } from 'node:crypto'
+import { readFileSync,readdirSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { execFile } from 'node:child_process'
 import { WebSocketServer } from './vendor/ws/wrapper.mjs'
 import { modes, avatarNames, maxPlayers, defaultSettings, gameOrders, matchRounds, changeRules } from './public/game.mjs'
-import { startRound, answerStage, tickRound, publicQuestion, publicRun, publicTaps, roundResult } from './low-round.mjs'
+import { startRound, beginRound, answerStage, tickRound, publicQuestion, publicRun, publicTaps, roundResult } from './low-round.mjs'
 
 export function addresses(){
   const list = Object.entries(networkInterfaces()).flatMap(([name, entries])=>entries
@@ -21,6 +22,15 @@ const send=(socket,obj)=>{if(socket?.readyState===1) socket.send(JSON.stringify(
 const error=(ws,message)=>send(ws,{type:'error',message})
 const id=()=>randomBytes(6).toString('hex')
 
+// Phones often keep a page open while the game is updated and restarted. This changes
+// whenever the page's files do, so an open page can tell that it is out of date.
+const folder=new URL('./public/',import.meta.url)
+// The number on the main menu. Changing it counts as an update too.
+export const release=JSON.parse(readFileSync(new URL('./package.json',import.meta.url))).version
+const hash=createHash('sha256').update(release)
+for(const file of readdirSync(folder).filter(name=>mime[extname(name)]).sort())hash.update(file).update(readFileSync(new URL(file,folder)))
+export const version=hash.digest('hex').slice(0,12)
+
 async function serve(req,res) {
   const path=req.url.split('?')[0]
   const file = path==='/' ? '/index.html' : path
@@ -29,8 +39,10 @@ async function serve(req,res) {
   res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'")
   try {
     if(!type || !/^\/(fonts\/)?[\w-]+\.\w+$/.test(file)) throw Error()
-    const data = await readFile(new URL('./public'+file,import.meta.url))
-    res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-cache'}).end(data)
+    let data = await readFile(new URL('./public'+file,import.meta.url))
+    if(file==='/index.html')data=String(data).replace('name="version" content=""',`name="version" content="${version}"`)
+      .replace('name="release" content=""',`name="release" content="${release}"`)
+    res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store'}).end(data)
   } catch {res.writeHead(404).end('Not found')}
 }
 
@@ -66,7 +78,7 @@ export function makeServer(){
     member.socket=ws
     ws.member=member
     ws.room=room
-    send(ws,{type:'seat',code:room.code,token:member.token})
+    send(ws,{type:'seat',code:room.code,token:member.token,version})
     broadcast(room)
   }
   function unbind(member,message) {
@@ -106,7 +118,7 @@ export function makeServer(){
     clear(room)
     const wake=tickRound(room)
     if(wake===null)return finish(room)
-    room.endTimer=setTimeout(()=>updateRound(room),Math.max(1,wake-Date.now()))
+    if(wake<Infinity)room.endTimer=setTimeout(()=>updateRound(room),Math.max(1,wake-Date.now()))
     broadcast(room)
   }
   function next(room) {
@@ -119,7 +131,7 @@ export function makeServer(){
     room.phase='round'
     const mode=room.rounds[room.index]
     for(const p of room.players)p.result=null
-    room.q=startRound(room.players,mode,Date.now(),room.settings.rules)
+    room.q={...startRound(room.players,mode,Date.now(),room.settings.rules),held:true}
     updateRound(room)
   }
   function finish(room) {
@@ -139,6 +151,13 @@ export function makeServer(){
     const {type}=msg
     if(type==='ping') return send(ws,{type:'pong',sent:msg.sent,now})
     if(!ws.member) {
+      // Pages from before versions were added can't refresh themselves.
+      if(typeof msg.version!=='string') {
+        const message='This page is out of date. Refresh it, then try again.'
+        if(type==='resume') return send(ws,{type:'left',message})
+        if(type==='create'||type==='join') return error(ws,message)
+        return
+      }
       if(type==='create') {
         if(rooms.size>=64) return error(ws,'Too many open rooms. Close an unused room first.')
         let code
@@ -180,6 +199,10 @@ export function makeServer(){
     }
     if(type==='lobby') return lobby(room)
     if(type==='next'&&room.phase==='result'&&room.q.id===msg.id) return next(room)
+    if(type==='begin'&&room.phase==='round'&&room.q.held&&room.q.id===msg.id) {
+      beginRound(room.q,now)
+      return updateRound(room)
+    }
     if(type==='stop'&&room.phase==='round'&&room.q.id===msg.id) return finish(room)
     if(room.phase!=='lobby') return
     if(type==='kick'){

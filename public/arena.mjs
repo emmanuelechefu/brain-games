@@ -1,10 +1,11 @@
 import {art,grid,street,drawStreet} from './art.mjs'
 import {games,stagesPerLevel,solution,nextStageText,levelCount,houseDrop,livesText,speedRound,speedText} from './game.mjs'
-import {keypad,label,hearts,many,stageLabel,tally,endlessTip,letterTiles,wordBar,wordSlots,optionList,cubes,dots,patternSteps,scripture,verseForm} from './views.mjs'
+import {keypad,label,hearts,many,stageLabel,tally,endlessTip,letterTiles,wordBar,wordSlots,optionList,cubes,dots,patternSteps,scripture,verseForm,verseOptions} from './views.mjs'
 import {icon} from './icons.mjs'
+import {introFoot} from './intro.mjs'
 import {readSpeeds,readLead,wordTime,storyWords,focusIndex} from './reading.mjs'
 import {litStep} from './pattern.mjs'
-import {verseAsks,findBook,splitPlace,placeText} from './bible.mjs'
+import {findBook,placeText} from './bible.mjs'
 import {createRace} from './race-arena.mjs'
 import {createLowArena,roster,tookText} from './low-arena.mjs'
 
@@ -18,7 +19,7 @@ export function createArena(root,r,controls) {
   // The rule needs someone to race, so it stops applying to the last player standing.
   const speedy=speedRound(q)&&players.filter(p=>p.lives).length>1
   // Word Scramble keeps the picked tiles in order, and counts the wrong guesses seen so far.
-  let chosen=null,story,shownWord,place=null
+  let chosen=null,story,shownWord,book=null
   let picks=[],misses=r.taps?.length||0,sent=false
   // Cubes light on the tap itself. The server then says whether it was right.
   let tapped=r.taps?.length||0,litNow=-1,cubeTimers=[]
@@ -115,30 +116,27 @@ export function createArena(root,r,controls) {
     const fit=Math.min(1,(el.parentElement.clientWidth/2-14)/Math.max(center,el.offsetWidth-center))
     el.style.transform=`translate(${-center*fit}px,-50%) scale(${fit})`
   }
-  // Anything unclear is asked again, so a spelling slip never costs a life.
-  function sendPlace(){
-    const form=area.querySelector('#verseAnswer'),fields=[...form.querySelectorAll('input')],note=form.querySelector('[role=alert]')
-    const ask=(field,text)=>{
-      note.textContent=text
-      field.focus()
-      field.select()
-    }
-    splitPlace(fields[0].value).forEach((part,i)=>{if(i&&part&&fields[i]&&!fields[i].value)fields[i].value=part})
-    const book=findBook(fields[0].value)
-    if(book<0){
-      if(!fields[0].value.trim())return ask(fields[0],'Type a book of the Bible.')
-      sound('wrong')
-      return ask(fields[0],'Which book is that? Check the name and try again.')
-    }
-    const numbers=fields.slice(1).map(field=>/^\s*\d+\s*$/.test(field.value)?+field.value:0),gap=numbers.findIndex(n=>n<1||n>176)
-    if(gap>=0)return ask(fields[gap+1],['Add the chapter number.','Add the verse number.'][gap])
-    place=[book,...numbers]
+  function sendBook(choice){
+    book=choice
     locked=true
     sound('lock')
-    submit(place)
+    submit(book)
+  }
+  // Anything unclear is asked again, so a spelling slip never costs a life.
+  function sendTyped(){
+    const form=area.querySelector('#verseAnswer'),field=form.querySelector('input'),typed=findBook(field.value)
+    if(typed>=0)return sendBook(typed)
+    const blank=!field.value.trim()
+    if(!blank)sound('wrong')
+    form.querySelector('[role=alert]').textContent=blank?'Type a book of the Bible.':'Which book is that? Check the name and try again.'
+    field.focus()
+    field.select()
   }
   function picture(reveal){
-    if(verse)return scripture(q.data.text)
+    if(verse){
+      const {text,options}=q.data
+      return scripture(text)+(options?reveal?verseOptions(options,false,options.indexOf(solution(q)),options.indexOf(me?.answer)):verseOptions(options):'')
+    }
     if(pattern)return reveal?patternSteps(solution(q),!observer&&me.verdict==='miss'?me.answer:null):cubes()
     if(read)return reveal?optionList(q.data.options,false,solution(q),me?.answer):optionList(q.data.options)
     if(word)return reveal?wordBar(solution(q),q.data.size,true):letterTiles(q.data.letters)
@@ -149,7 +147,7 @@ export function createArena(root,r,controls) {
     const answer=solution(q)
     const result=verse?placeText(q.data.place):pattern?'The pattern was':read?q.data.ask:word?'The word was':head?answer+' inside':answer+' boxes'
     const outcome=observer?'':!me.lives?(me.verdict==='slow'?'Slowest! ':'')+'Out of lives':me.verdict==='fast'?'Fastest! '+(me.gained?'+1 life':'Lives already full'):me.verdict==='slow'?'Slowest! −1 life':me.verdict==='clear'?'Correct!':(me.verdict==='timeout'?'Time’s up!':'Missed!')+(q.endless?'':' −1 life')
-    const detail=observer?'':`<p class="verdict ${me.verdict}">${outcome}${me.answer==null||read||pattern||verse&&me.verdict==='clear'?'':verse?' · You said '+placeText(me.answer):!word?' · You chose '+me.answer:(me.answer===answer?'':' · You found '+me.answer.toUpperCase())+' · '+tookText(me.took)}</p>`
+    const detail=observer?'':`<p class="verdict ${me.verdict}">${outcome}${me.answer==null||read||pattern||verse&&(q.data.options||me.verdict==='clear')?'':verse?' · You said '+placeText([me.answer]):!word?' · You chose '+me.answer:(me.answer===answer?'':' · You found '+me.answer.toUpperCase())+' · '+tookText(me.took)}</p>`
     return `<h1>${result}</h1>${picture(true)}${detail}<p class="next-hint">${!observer&&!me.lives?(solo?'Practice over':q.last?'Round complete':'You’re out · Watch who’s left'):nextStageText(q,players.filter(p=>p.lives).length)}</p>`
   }
   function enter(next){
@@ -159,7 +157,7 @@ export function createArena(root,r,controls) {
     area.dataset.step=stage
     counter.hidden=!['answer','locked'].includes(stage)
     if(next==='intro'){
-      area.innerHTML=`<div class="intro"><div class="swatch ${q.mode}">${art(q.mode)}</div><h1>${game.name}</h1><p>${game.rules}</p><p class="low-tip">${q.endless?endlessTip(q):`${livesText(q.rules.lives)} · ${stagesPerLevel} ${read?'questions per story':'stages per level'} · ${(q.end-q.answer)/1000}s to answer${word&&q.competitive?'<br>Level 3 is a speed round: '+speedText(q.rules):''}`}</p><div class="countdown"></div></div>`
+      area.innerHTML=`<div class="intro"><div class="swatch ${q.mode}">${art(q.mode)}</div><h1>${game.name}</h1><p>${game.rules}</p><p class="low-tip">${q.endless?endlessTip(q):`${livesText(q.rules.lives)} · ${stagesPerLevel(q.mode)} ${read?'questions per story':'stages per level'} · ${(q.end-q.answer)/1000}s to answer${word&&q.competitive?'<br>Level 3 is a speed round: '+speedText(q.rules):''}`}</p><div class="intro-foot"></div></div>`
     }else if(next==='watch'){
       sound('go')
       if(read){
@@ -172,14 +170,14 @@ export function createArena(root,r,controls) {
       }else area.innerHTML=head?'<h1>Count the people</h1><div class="scene"></div>':`<h1>Count the boxes</h1><div class="stage-grid">${grid(q.data.boxes)}</div>`
     }else if(next==='answer'){
       sound('answer')
-      area.innerHTML=`<h1>${speedy?'Be quick! The slowest loses a life':read?q.data.ask:verse?verseAsks[q.data.parts-1]:game.prompt}</h1>`+(observer?picture(false)+'<p class="lock-count"></p>':read?optionList(q.data.options,true):verse?scripture(q.data.text)+verseForm(q.data.parts):pattern?cubes(true)+dots(tapped,q.data.size):word?letterTiles(q.data.letters,true)+wordBar('',q.data.size):`<output class="number" aria-live="polite">${digits||'–'}</output>${keypad()}`)
+      area.innerHTML=`<h1>${speedy?'Be quick! The slowest loses a life':read?q.data.ask:game.prompt}</h1>`+(observer?picture(false)+'<p class="lock-count"></p>':read?optionList(q.data.options,true):verse?scripture(q.data.text)+(q.data.options?verseOptions(q.data.options,true):verseForm()):pattern?cubes(true)+dots(tapped,q.data.size):word?letterTiles(q.data.letters,true)+wordBar('',q.data.size):`<output class="number" aria-live="polite">${digits||'–'}</output>${keypad()}`)
       const button=area.querySelector('[data-do=submit]')
       if(button)button.disabled=!digits
       area.querySelector('#verseAnswer input')?.focus({preventScroll:true})
     }else if(next==='locked'&&wrongTap()){
       area.innerHTML=`<div class="locked wrong">${icon('circle-x',74)}<h1>${me.lives?'Wrong cube! −1 life':'Wrong cube! Out of lives'}</h1><p class="lock-count"></p></div>`
     }else if(next==='locked'){
-      area.innerHTML=`<div class="locked">${icon('circle-check',74)}<h1>${word?'Solved!':'Locked in!'}${digits?' · '+digits:word&&picks.length?' · '+spelled().toUpperCase():chosen!==null?' · '+q.data.options[chosen]:place?' · '+placeText(place):''}</h1><p class="lock-count"></p></div>`
+      area.innerHTML=`<div class="locked">${icon('circle-check',74)}<h1>${word?'Solved!':'Locked in!'}${digits?' · '+digits:word&&picks.length?' · '+spelled().toUpperCase():chosen!==null?' · '+q.data.options[chosen]:book!==null?' · '+placeText([book]):''}</h1><p class="lock-count"></p></div>`
     }else if(next==='reveal'){
       if((host||!observer)&&!missHeard)sound(host||['clear','fast'].includes(me.verdict)?'right':'wrong')
       area.innerHTML=review()
@@ -193,19 +191,19 @@ export function createArena(root,r,controls) {
   function tick(){
     if(done)return
     const now=clock(),ready=q.data.boxes||q.data.waves||q.data.letters||q.data.options||q.data.steps||q.data.text
-    const next=q.closedAt!=null?'reveal':now<q.watch?q.turn?'loading':'intro':now<q.answer?ready?'watch':'loading':now>=q.end?'end':locked?'locked':(word||read||verse)&&!ready?'loading':'answer'
+    const next=q.held?'intro':q.closedAt!=null?'reveal':now<q.watch?q.turn?'loading':'intro':now<q.answer?ready?'watch':'loading':now>=q.end?'end':locked?'locked':(word||read||verse)&&!ready?'loading':'answer'
     if(next!==stage)enter(next)
     if(dirty)refresh()
     const [end,total]=stage==='reveal'?[q.until,q.until-q.closedAt]:now<q.watch?[q.watch,q.intro]:now<q.answer?[q.answer,q.answer-q.watch]:[q.end,q.end-q.answer]
-    const left=Math.max(0,end-now)
+    const left=q.held?total:Math.max(0,end-now)
     meter.style.transform=`scaleX(${Math.min(1,left/total)})`
     meter.style.background=stage==='reveal'?'#49d6a7':stage==='answer'&&left<3000?'#ff7258':stage==='watch'?'#ffdb41':'#8662ff'
-    if(stage==='intro'||!counter.hidden){
+    if(stage==='intro')introFoot(area.querySelector('.intro-foot'),q,host,now,sound)
+    else if(!counter.hidden){
       const t=Math.ceil(left/1000)
       if(lastCount!==t){
         lastCount=t
-        if(stage==='intro')area.querySelector('.countdown').textContent=t>3?'Get ready':t
-        else counter.textContent=t+'s'
+        counter.textContent=t+'s'
         if(t<=3&&!locked)sound('tick')
       }
     }else if(stage==='watch'&&read)showStoryWord(now-q.watch)
@@ -220,7 +218,12 @@ export function createArena(root,r,controls) {
   }
   function input(act,arg){
     if(observer||stage!=='answer'||locked||q.closedAt!=null||clock()>=q.end)return
-    if(verse)return act==='submit'?sendPlace():undefined
+    if(verse){
+      const {options}=q.data
+      if(options&&act==='option'&&options[arg]!=null)sendBook(options[arg])
+      if(!options&&act==='submit')sendTyped()
+      return
+    }
     if(read){
       if(act!=='option')return
       chosen=+arg

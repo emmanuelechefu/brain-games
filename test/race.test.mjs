@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {once} from 'node:events'
 import WebSocket from '../vendor/ws/wrapper.mjs'
-import {makeServer} from '../server.mjs'
+import {makeServer,version} from '../server.mjs'
 import {startRound,answerStage,tickRound,publicQuestion,publicRun,publicTaps,roundResult} from '../low-round.mjs'
 import {solution,questionFor,endlessQuestion} from '../public/game.mjs'
 import {raceLength,raceLimit,makeSums,sumAnswer,beginRace,stepRace,racePlace,ordinal,raceTime} from '../public/race.mjs'
@@ -135,7 +135,7 @@ test('a live race shares progress and places, and lets a player rejoin where the
     clients.push(socket)
     socket.on('message',raw=>seen.push(JSON.parse(raw)))
     await once(socket,'open')
-    const send=(type,params={})=>socket.send(JSON.stringify({type,...params}))
+    const send=(type,params={})=>socket.send(JSON.stringify({type,version,...params}))
     send(first.type,first)
     return {send,async get(filter){for(;;){const found=seen.find(filter);if(found)return found;await once(socket,'message')}}}
   }
@@ -148,6 +148,7 @@ test('a live race shares progress and places, and lets a player rejoin where the
     players.push(p)
   }
   tab.send('start')
+  tab.send('begin',{id:(await tab.get(m=>m.question?.held)).question.id})
   const early=await players[0].get(m=>m.phase==='round')
   assert.deepEqual(early.question.data,{})
   assert.equal(early.question.rules.stun,2)

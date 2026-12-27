@@ -9,6 +9,9 @@ body[data-phase=round] main{padding-top:78px;padding-bottom:28px}
 .intro .game-art{width:80%}
 .intro p,.locked p,.host-prompt+p{font-size:clamp(18px,2.6vh,23px);letter-spacing:-.02em}
 .countdown{margin:22px auto 0;font-size:clamp(26px,4svh,44px);background:var(--yellow);border:var(--line);border-radius:50px;padding:10px 26px;box-shadow:var(--shade)}
+.intro-foot{display:flex;justify-content:center;width:100%}
+.intro-foot .btn{width:auto;min-width:min(270px,100%);margin-top:clamp(16px,3svh,26px);padding-inline:34px}
+.intro .intro-wait{margin-top:clamp(18px,3.2svh,28px);padding:11px 22px;font-size:18px;font-weight:800;color:var(--muted);border:2.5px dashed #c9bfdc;border-radius:40px}
 .scene,.host-prompt.head{width:min(100%,76svh,720px);border-radius:22px;border:var(--line);overflow:hidden;box-shadow:var(--shade);margin-top:16px}
 .street,.grid-art{display:block;width:100%}
 .stage-grid,.host-prompt.box{width:min(100%,72svh,680px)}
@@ -116,6 +119,7 @@ body[data-phase=round] main{padding-top:78px;padding-bottom:28px}
   .tools{gap:9px}
   header svg{width:19px}
   main,body[data-page=home] main,body[data-phase=round] main{padding:86px 18px 36px}
+  body[data-page=home] main{padding-bottom:48px}
   .home{width:100%;max-width:560px}
   .home h1{width:100%}
   .tagline{font-size:clamp(14px,4.3vw,20px);margin-top:14px}
@@ -223,6 +227,7 @@ body[data-phase=round] main{padding-top:78px;padding-bottom:28px}
   .card .game-art{max-width:82px}
   .home-actions{margin-top:14px;gap:11px}
   .home-actions .btn{min-height:44px;font-size:20px}
+  body[data-page=home] main{padding-bottom:44px}
   .panel{padding:15px}
   .invite{padding:10px}
   .slot{min-height:43px}

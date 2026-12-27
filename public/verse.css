@@ -6,16 +6,13 @@
 }
 .scripture.long {font-size:clamp(15.5px,2.15svh,20px)}
 #verseAnswer {width:min(100%,520px);margin:clamp(16px,2.6svh,26px) auto 0}
-.place-fields {display:grid;gap:10px;grid-template-columns:1fr}
-.place-fields.two {grid-template-columns:1fr 92px}
-.place-fields.three {grid-template-columns:1fr 78px 78px}
-.place-fields label {font-size:14px;min-width:0}
+#verseAnswer label {margin:0;font-size:14px}
 #verseAnswer input {margin-top:4px;height:52px;padding:0 12px;background:white;font-weight:700}
-.place-fields label+label input {padding:0 6px;text-align:center}
 #verseAnswer [role=alert] {min-height:1.5em;margin-top:7px;color:#b71e45;font-size:15px;font-weight:800;text-align:left}
 #verseAnswer .btn {margin-top:4px;min-height:52px;font-size:21px}
 /* Keep everything near the top, clear of a phone's keyboard. */
 .verse-run #stage {height:auto;min-height:clamp(380px,58svh,610px);justify-content:flex-start}
+.verse-run .scripture+.options {margin-top:clamp(18px,2.8svh,28px)}
 .verse-run #stage h1 {min-height:0;margin:clamp(12px,2svh,20px) 0;line-height:1.15}
 .verse-run #stage:is([data-step=intro],[data-step=locked],[data-step=loading]) {justify-content:center}
 .reveal.verse .scripture {font-size:16px;box-shadow:0 4px 0 var(--ink)}
@@ -26,6 +23,7 @@
   .verse-run .stage-strip,.verse-run .timer {margin-top:7px}
   .scripture {border-width:2.5px;border-left-width:9px;border-radius:15px;padding:11px 14px;box-shadow:0 4px 0 var(--ink)}
   .low-host.verse-run #stage {min-height:0}
+  .low-host.verse-run .scripture+.options {margin-top:12px}
 }
 @media(orientation:landscape) and (max-height:520px) and (min-width:540px){
   body[data-phase=round] main:has(.verse-run) {padding:14px 16px 8px}

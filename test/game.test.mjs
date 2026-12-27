@@ -1,9 +1,10 @@
 import test from 'node:test'
 import {grid,headWalkers,avatar} from '../public/art.mjs'
+import {home} from '../public/views.mjs'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import WebSocket from '../vendor/ws/wrapper.mjs'
-import { makeServer } from '../server.mjs'
+import { makeServer,version,release } from '../server.mjs'
 import { modes,maxPlayers,avatarNames,puzzle,solution,judge,validInput,lowSizes,wordLevels,defaultSettings,matchRounds } from '../public/game.mjs'
 
 // Quick Math, Speed Read, Pattern Memory and Bible Verses have their own test files.
@@ -67,7 +68,7 @@ test('four seats, independent host, private entries, resumption and replay',{tim
     const queue=[]
     socket.on('message',raw=>queue.push(JSON.parse(raw)))
     return {
-      send(type,params={}){socket.send(JSON.stringify({type,...params}))},
+      send(type,params={}){socket.send(JSON.stringify({type,version,...params}))},
       async get(filter){
         for(;;){
           const i=queue.findIndex(typeof filter==='string'?m=>m.type===filter:filter)
@@ -105,11 +106,22 @@ test('four seats, independent host, private entries, resumption and replay',{tim
   hostTab.send('settings',{modes:['box'],repeat:1,order:'backwards'})
   assert.match((await hostTab.get('error')).message,/listed/)
   hostTab.send('settings',{modes:['box'],repeat:1,order:'random'})
-  assert.equal((await hostTab.get(m=>m.settings?.repeat===1)).settings.order,'random')
+  assert.equal((await hostTab.get(m=>m.settings?.order==='random')).settings.repeat,1)
   // Leaving the order out keeps the one already picked.
   hostTab.send('settings',{modes:['box'],repeat:1,rules:{answer:15}})
   hostTab.send('start')
-  const round=await hostTab.get(m=>m.phase==='round')
+  // The explanation page waits for the host, not for a timer or a player.
+  const opening=await hostTab.get(m=>m.phase==='round')
+  assert.deepEqual([opening.question.held,opening.question.data.boxes],[true,undefined])
+  players[1].send('begin',{id:opening.question.id})
+  hostTab.send('begin',{id:'another round'})
+  players[1].send('answer',{id:opening.question.id,value:4})
+  await new Promise(done=>setTimeout(done,1200))
+  const asked=Date.now()
+  hostTab.send('begin',{id:opening.question.id})
+  const round=await hostTab.get(m=>m.question?.held===false)
+  assert.ok(round.now>=asked)
+  assert.ok(Math.abs(round.question.watch-round.now-3000)<50)
   assert.equal(round.total,1)
   assert.equal(round.question.mode,'box')
   assert.equal(round.settings.order,'random')
@@ -170,7 +182,7 @@ test('a room seats 12 players with their own avatars and turns away the next one
     const seen=[]
     socket.on('message',raw=>seen.push(JSON.parse(raw)))
     await once(socket,'open')
-    socket.send(JSON.stringify(first))
+    socket.send(JSON.stringify({version,...first}))
     return {socket,async get(filter){
       for(;;){
         const found=seen.find(filter)
@@ -190,14 +202,53 @@ test('a room seats 12 players with their own avatars and turns away the next one
   const lobby=await hostTab.get(m=>m.players?.length===12)
   assert.deepEqual(lobby.players.map(p=>p.avatar),Array.from({length:12},(_,i)=>i))
   assert.deepEqual(lobby.settings,defaultSettings)
-  assert.deepEqual(defaultSettings,{modes,repeat:3,order:'fixed',rules:{reveal:2,answer:10,lives:2,stun:1}})
+  assert.deepEqual(defaultSettings,{modes,repeat:1,order:'fixed',rules:{reveal:2,answer:10,lives:2,stun:1}})
   hostTab.socket.send(JSON.stringify({type:'start'}))
   const round=await hostTab.get(m=>m.phase==='round')
   assert.equal(round.players.filter(p=>p.lives===2).length,12)
 })
 
+test('open pages find out when the game has been updated',async t=>{
+  const server=makeServer(),clients=[]
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  t.after(()=>{for(const client of clients)client.terminate();server.close()})
+  const host='127.0.0.1:'+server.address().port
+  async function ask(message){
+    const socket=new WebSocket('ws://'+host+'/play',{origin:'http://'+host})
+    clients.push(socket)
+    await once(socket,'open')
+    const reply=once(socket,'message')
+    socket.send(JSON.stringify(message))
+    return JSON.parse((await reply)[0])
+  }
+  // The page carries the same version as the server, and isn't kept in a cache.
+  const page=await fetch('http://'+host+'/')
+  assert.equal(page.headers.get('cache-control'),'no-store')
+  assert.match(version,/^[0-9a-f]{12}$/)
+  const html=await page.text()
+  assert.ok(html.includes(`<meta name="version" content="${version}">`))
+  // The main menu shows the number from package.json, then the start of that version.
+  assert.match(release,/^\d+\.\d+\.\d+$/)
+  assert.ok(html.includes(`<meta name="release" content="${release}">`))
+  assert.ok(home(release,version).includes(`Version ${release} · ${version.slice(0,4)}<`))
+  const {code}=await ask({type:'create',version})
+  // An older page is given its seat along with the new version, and reloads into it.
+  const seat=await ask({type:'join',code,name:'Ana',avatar:0,version:'older'})
+  assert.deepEqual([seat.type,seat.version],['seat',version])
+  assert.equal((await ask({type:'resume',code,token:seat.token,version})).type,'seat')
+  // Pages from before there were versions are asked to refresh, and take no seat.
+  for(const message of [{type:'join',code,name:'Ben',avatar:0},{type:'create'}]){
+    const reply=await ask(message)
+    assert.deepEqual([reply.type,/Refresh/.test(reply.message)],['error',true])
+  }
+  assert.equal((await ask({type:'resume',code,token:seat.token})).type,'left')
+  assert.equal((await ask({type:'join',code,name:'Ben',avatar:0,version})).type,'seat')
+})
+
 test('a random match shuffles the games but plays each one equally, never twice in a row',()=>{
-  assert.deepEqual(matchRounds(defaultSettings),[...modes,...modes,...modes])
+  assert.deepEqual(matchRounds(defaultSettings),modes)
+  assert.deepEqual(matchRounds({...defaultSettings,repeat:3}),[...modes,...modes,...modes])
   assert.deepEqual(matchRounds({modes:['box'],repeat:3,order:'random'}),['box','box','box'])
   const openers=new Set(),orders=new Set()
   for(let i=0;i<600;i++){

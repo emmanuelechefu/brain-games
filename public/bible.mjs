@@ -1,37 +1,34 @@
-// Bible Verses shows a verse and asks where it is from.
+// Bible Verses shows a verse and asks which book it is from.
 import {verseLists} from './verses.mjs'
-import {dealer} from './shuffle.mjs'
+import {dealer,shuffle} from './shuffle.mjs'
 
 export const books=['Genesis','Exodus','Leviticus','Numbers','Deuteronomy','Joshua','Judges','Ruth','1 Samuel','2 Samuel','1 Kings','2 Kings','1 Chronicles','2 Chronicles','Ezra','Nehemiah','Esther','Job','Psalms','Proverbs','Ecclesiastes','Song of Solomon','Isaiah','Jeremiah','Lamentations','Ezekiel','Daniel','Hosea','Joel','Amos','Obadiah','Jonah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi',
   'Matthew','Mark','Luke','John','Acts','Romans','1 Corinthians','2 Corinthians','Galatians','Ephesians','Philippians','Colossians','1 Thessalonians','2 Thessalonians','1 Timothy','2 Timothy','Titus','Philemon','Hebrews','James','1 Peter','2 Peter','1 John','2 John','3 John','Jude','Revelation']
 
-// How much of the reference to give at each level: the book, then the chapter, then the
-// verse. The last level asks for all three in less time.
-export const verseLevels=[
-  {list:'famous',parts:1,seconds:25},
-  {list:'niche',parts:1,seconds:25},
-  {list:'niche',parts:2,seconds:25},
-  {list:'niche',parts:3,seconds:25},
-  {list:'niche',parts:3,seconds:15}
-]
+const newTestament=books.indexOf('Matthew')
+
+// Pick from three books, then four, then type the book, then type it in less time.
+export const verseLevels=[{options:3,seconds:25},{options:4,seconds:25},{seconds:25},{seconds:15}]
+export const verseHints=['3 choices','4 choices','Type the book yourself','Only 15 seconds']
 // Sudden death takes a second off each time. Typing needs longer than a tap, so it stops at eight.
 export const verseTime=(level,sudden)=>Math.max(8,verseLevels[level].seconds-sudden)*1000
-export const verseAsks=['Which book is this from?','Which book and chapter?','Which book, chapter and verse?']
-export const verseHints=['Famous verses','Lesser-known verses','Name the chapter too','Name the verse too','Only 15 seconds']
 
 const decks=Object.fromEntries(Object.entries(verseLists).map(([name,list])=>[name,dealer(list)]))
-export function verseQuestion(level){
-  const {list,parts}=verseLevels[level],{book,chapter,verse,text}=decks[list]()
-  return {parts,text,place:[books.indexOf(book),chapter,verse]}
+// Every level uses the famous verses. Sudden death brings out the lesser-known ones.
+export function verseQuestion(level,sudden=0){
+  const {book,chapter,verse,text}=decks[sudden?'niche':'famous'](),place=[books.indexOf(book),chapter,verse],count=verseLevels[level].options
+  if(!count)return {text,place}
+  // Wrong choices come from the same Testament, so the style of the verse doesn't give it away.
+  const others=[...books.keys()].filter(i=>i!==place[0]&&i>=newTestament===place[0]>=newTestament)
+  return {text,place,options:shuffle([place[0],...shuffle(others).slice(0,count-1)])}
 }
-// A reference as far as it goes: "Psalm 23:1", "Psalm 23" or "Psalms".
+// A whole reference such as "Psalm 23:1", or just the book.
 export function placeText([book,chapter,verse]){
   const name=books[book]
-  if(chapter==null)return name
-  return (name==='Psalms'?'Psalm':name)+' '+chapter+(verse==null?'':':'+verse)
+  return chapter==null?name:(name==='Psalms'?'Psalm':name)+' '+chapter+':'+verse
 }
-export const validPlace=(v,parts)=>Array.isArray(v)&&v.length===parts&&v.every(Number.isInteger)&&
-  v[0]>=0&&v[0]<books.length&&v.slice(1).every(n=>n>0&&n<=176)
+// Every answer is a book, whether it was picked or typed.
+export const validBook=(v,options)=>Number.isInteger(v)&&(options?options.includes(v):v>=0&&v<books.length)
 
 // Spoken or shortened forms that simple matching wouldn't reach.
 const nicknames={psalm:'Psalms',ps:'Psalms',songofsongs:'Song of Solomon',songs:'Song of Solomon',canticles:'Song of Solomon',
@@ -60,11 +57,6 @@ function slips(a,b){
     }
   }
   return rows[a.length][b.length]
-}
-// Someone may type the whole reference in one go, like "john 3:16".
-export function splitPlace(text){
-  const m=text.match(/^(.*?[a-z.])[\s,]*(\d+)(?:[\s:.,v]+(\d+))?\s*$/i)
-  return m?[m[1],m[2],m[3]||'']:[text,'','']
 }
 // Returns the index of the one book this could mean, or -1 when it's unknown or could be
 // several. Players are asked to try again, so spelling never costs a life.
