@@ -107,7 +107,8 @@ export function changeRules(current,changes){
   return rules
 }
 // Word Scramble sets its own countdown, so the time to answer doesn't change it.
-export const wordLevels=[{size:3,seconds:8},{size:4,seconds:6},{size:5,seconds:5},{size:6,seconds:3},{size:6,seconds:2}]
+export const wordLevels=[{size:3,seconds:8},{size:4,seconds:6},{size:5,seconds:5},{size:6,seconds:5},{size:6,seconds:4}]
+const wordSuddenSeconds=3
 // In a match, its third level also wins the fastest player back a life and costs the slowest one.
 const speedLevel=2
 export const speedRound=q=>q.mode==='word'&&!!q.competitive&&q.level===speedLevel
@@ -117,7 +118,7 @@ export const levelCount=mode=>({low:lowSizes,read:readSpeeds,pattern:patternSize
 export const levelName=(mode,level)=>mode==='low'?lowSizes[level]+' numbers':mode==='read'?readSpeeds[level]+' words a minute':mode==='pattern'?patternSizes[level]+' steps':'Level '+(level+1)
 export const refills=mode=>levelCount(mode)>refillEvery(mode)
 export const regularStages=mode=>levelCount(mode)*stagesPerLevel(mode)
-export const answerLimit=(sudden,rules=defaultRules,mode,level)=>mode==='math'?raceLimit:mode==='verse'?verseTime(level,sudden):mode==='word'?wordLevels[level].seconds*1000:Math.max(2000,(rules.answer-sudden)*1000)+(mode==='pattern'?extraTime(patternSizes[level]):0)
+export const answerLimit=(sudden,rules=defaultRules,mode,level)=>mode==='math'?raceLimit:mode==='verse'?verseTime(level,sudden):mode==='word'?(sudden?wordSuddenSeconds:wordLevels[level].seconds)*1000:Math.max(2000,(rules.answer-sudden)*1000)+(mode==='pattern'?extraTime(patternSizes[level]):0)
 const rand = (a,b) => a + Math.floor(Math.random()*(b-a+1))
 const sample = (n,m) => {
   const pool = Array.from({length:n},(_,i)=>i)

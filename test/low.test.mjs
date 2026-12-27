@@ -537,9 +537,13 @@ test('word scramble follows its own countdowns whatever the time to answer',()=>
       seen.push([q.data.size,(q.end-q.answer)/1000].join(' '))
       assert.equal(q.sudden,Math.max(0,turn-14))
     }
-    assert.deepEqual(seen.filter((s,i)=>i%3===0),['3 8','4 6','5 5','6 3','6 2','6 2'])
+    assert.deepEqual(seen.filter((s,i)=>i%3===0),['3 8','4 6','5 5','6 5','6 4','6 3'])
     assert.ok(seen.every((s,i)=>s===seen[i-i%3]))
   }
+  assert.equal(nextStageText(questionFor('word',8)),'Level 4 next · 6 letters in 5s · Back to 2 lives')
+  assert.equal(nextStageText(questionFor('word',11)),'Level 5 next · 6 letters in 4s · Back to 2 lives')
+  assert.equal(nextStageText(questionFor('word',14)),'Sudden death next · 1 life · 3s to answer')
+  assert.equal(nextStageText(questionFor('word',15)),'Next stage · 3s to answer')
   const level2=questionFor('word',5)
   assert.match(nextStageText({...level2,competitive:true}),/^Level 3 next · 5 letters in 5s · Speed round: fastest wins back a life, slowest loses one$/)
   assert.match(nextStageText({...level2,rules:{...defaultRules,lives:1},competitive:true}),/Speed round: slowest loses a life$/)

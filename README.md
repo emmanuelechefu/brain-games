@@ -50,12 +50,13 @@ These are set in the `pacing` table in `public/game.mjs`. A round ends when ever
 | 1 | 3 | 8 seconds |
 | 2 | 4 | 6 seconds |
 | 3 (speed round in matches) | 5 | 5 seconds |
-| 4 | 6 | 3 seconds |
-| 5 | 6 | 2 seconds |
+| 4 | 6 | 5 seconds |
+| 5 | 6 | 4 seconds |
+| Sudden death | 6 | 3 seconds |
 
 In a match, each stage of level 3 is a **speed round**. The fastest player wins back a lost life and the slowest loses one. Nobody can go above the number of lives they started with. With five or more players still in, the two slowest each lose one. Running out of time counts as slowest and costs one life in total. The rule stops once only one player is left.
 
-**Sudden death** starts after a game's last level. The game stays at its hardest level. Each survivor has one life. The answer window starts one second below the normal time and drops one second per stage to a two-second minimum. In Word Scramble it stays at two seconds. In Bible Verses it drops from 14 seconds to an eight-second minimum.
+**Sudden death** starts after a game's last level. The game stays at its hardest level. Each survivor has one life. The answer window starts one second below the normal time and drops one second per stage to a two-second minimum. In Word Scramble it stays at three seconds. In Bible Verses it drops from 14 seconds to an eight-second minimum.
 
 ## Scoring
 
