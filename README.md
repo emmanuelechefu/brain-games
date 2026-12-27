@@ -12,6 +12,16 @@ One computer hosts a live match for one to 12 players on phones. The host has a 
 
 The computer needs Node.js 20 or later. All libraries, fonts and illustrations are included. No install step or online service is required if Node.js is already on the computer. You can also run `node server.mjs` in this directory and open [the local game](http://localhost:3210). If that port is in use the console shows the next available one.
 
+## Put solo play on a website
+
+Solo play doesn't need the game server, so it can also run as a free website on GitHub Pages. The website is built from the same files. It leaves out hosting and joining, and everything else about solo play is the same. Matches still need this computer.
+
+1. On GitHub, open the repository's **Settings**, then **Pages**. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+2. Push to the `main` branch. GitHub runs the tests, builds the website and publishes it. The **Actions** tab shows progress.
+3. Open `https://<your GitHub name>.github.io/brain-games/`.
+
+Every later push to `main` updates the website, as long as the tests pass. Anyone with the address can play. To look at it on this computer first, run `npm run site`, which builds it in `site/`. That folder has to be served by a web server, because browsers won't run it from a double-clicked file.
+
 ## Watch four simulated players
 
 Start the server, then open the [four-player replay](http://localhost:3210/demo.html). If your game uses another address, add `/demo.html` to that address. The replay shows a recorded match between four automated players, with one round each of Low to High, Head Count and Box Count. It was recorded with a three-second card reveal and an older rule that ended each round when one player was left. It runs independently of any live room.
@@ -77,6 +87,6 @@ To drill one level, choose **Endless practice** instead and pick 4 to 12 numbers
 
 ## Project
 
-`server.mjs` manages rooms, connections, timers and scoring. `low-round.mjs` manages the shared survival timer, answers, eliminations and placements, and `race-round.mjs` does the same for the race. Shared puzzle logic and grid layouts are in `public/game.mjs`, the Word Scramble word list is in `public/words.mjs`, and the Quick Math questions and places are in `public/race.mjs`. The Speed Read stories are in `public/passages.mjs`, with the speeds and timing in `public/reading.mjs`. The Pattern Memory lengths and timing are in `public/pattern.mjs`. The Bible verses are in `public/verses.mjs`, with the levels and book names in `public/bible.mjs`. To add a story, give it three questions with six options each and put the right option first. Each play asks two of the three. The browser loads the views, animation, original SVG artwork, sound and styles directly from `public/`. Run `npm test` for the puzzle and multiplayer tests. Set the `PORT` environment variable to choose a fixed port.
+`server.mjs` manages rooms, connections, timers and scoring. `page.mjs` works out the version, and `build-site.mjs` builds the solo website that `.github/workflows/website.yml` publishes. `low-round.mjs` manages the shared survival timer, answers, eliminations and placements, and `race-round.mjs` does the same for the race. Shared puzzle logic and grid layouts are in `public/game.mjs`, the Word Scramble word list is in `public/words.mjs`, and the Quick Math questions and places are in `public/race.mjs`. The Speed Read stories are in `public/passages.mjs`, with the speeds and timing in `public/reading.mjs`. The Pattern Memory lengths and timing are in `public/pattern.mjs`. The Bible verses are in `public/verses.mjs`, with the levels and book names in `public/bible.mjs`. To add a story, give it three questions with six options each and put the right option first. Each play asks two of the three. The browser loads the views, animation, original SVG artwork, sound and styles directly from `public/`. Run `npm test` for the puzzle and multiplayer tests. Set the `PORT` environment variable to choose a fixed port.
 
 Third-party components are ws 8.23.4, qrcode-generator 2.0.4, Lucide icons, Fredoka and DM Sans. See `licenses/` and `vendor/ws/LICENSE`.

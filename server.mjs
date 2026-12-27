@@ -1,11 +1,11 @@
 import http from 'node:http'
 import { networkInterfaces } from 'node:os'
-import { createHash,randomBytes,randomInt } from 'node:crypto'
-import { readFileSync,readdirSync } from 'node:fs'
+import { randomBytes,randomInt } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { execFile } from 'node:child_process'
+import { fillPage,version } from './page.mjs'
 import { WebSocketServer } from './vendor/ws/wrapper.mjs'
 import { modes, avatarNames, maxPlayers, defaultSettings, gameOrders, matchRounds, changeRules } from './public/game.mjs'
 import { startRound, beginRound, answerStage, tickRound, publicQuestion, publicRun, publicTaps, roundResult } from './low-round.mjs'
@@ -22,15 +22,6 @@ const send=(socket,obj)=>{if(socket?.readyState===1) socket.send(JSON.stringify(
 const error=(ws,message)=>send(ws,{type:'error',message})
 const id=()=>randomBytes(6).toString('hex')
 
-// Phones often keep a page open while the game is updated and restarted. This changes
-// whenever the page's files do, so an open page can tell that it is out of date.
-const folder=new URL('./public/',import.meta.url)
-// The number on the main menu. Changing it counts as an update too.
-export const release=JSON.parse(readFileSync(new URL('./package.json',import.meta.url))).version
-const hash=createHash('sha256').update(release)
-for(const file of readdirSync(folder).filter(name=>mime[extname(name)]).sort())hash.update(file).update(readFileSync(new URL(file,folder)))
-export const version=hash.digest('hex').slice(0,12)
-
 async function serve(req,res) {
   const path=req.url.split('?')[0]
   const file = path==='/' ? '/index.html' : path
@@ -40,8 +31,7 @@ async function serve(req,res) {
   try {
     if(!type || !/^\/(fonts\/)?[\w-]+\.\w+$/.test(file)) throw Error()
     let data = await readFile(new URL('./public'+file,import.meta.url))
-    if(file==='/index.html')data=String(data).replace('name="version" content=""',`name="version" content="${version}"`)
-      .replace('name="release" content=""',`name="release" content="${release}"`)
+    if(file==='/index.html')data=fillPage(String(data),{matches:true})
     res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store'}).end(data)
   } catch {res.writeHead(404).end('Not found')}
 }

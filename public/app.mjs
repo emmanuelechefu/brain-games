@@ -14,7 +14,9 @@ let page='home',room=null,arena=null,solo=false,netIndex=0
 let practiceTimer
 let ws,pending,connecting=false,offset=0,lag=Infinity,retry,toastTimer,timeout
 const version=$('meta[name=version]').content,release=$('meta[name=release]').content
-const query=new URLSearchParams(location.search).get('join')
+// The solo website has no game server, so it leaves out everything about matches.
+const matches=$('meta[name=matches]').content==='on'
+const query=matches&&new URLSearchParams(location.search).get('join')
 if(query&&seat?.code!==query) seat=null
 let practiceRules=defaultRules
 try{practiceRules=changeRules(defaultRules,JSON.parse(localStorage.getItem('practiceRules')))||defaultRules}catch{}
@@ -71,7 +73,7 @@ function screen(){
   header()
   document.body.dataset.page=page
   document.body.dataset.phase=room?.phase||''
-  if(page==='home') root.innerHTML=ui.home(release,version)
+  if(page==='home') root.innerHTML=ui.home(release,version,matches)
   else if(page==='join') {
     root.innerHTML=ui.join(query&&/^\d{6}$/.test(query)?query:'',localStorage.getItem('name')||'',localStorage.getItem('avatar')||0)
   } else if(page==='match') {
@@ -167,7 +169,7 @@ function home(message){
   const old=ws
   ws=null
   old?.close()
-  history.replaceState({},'','/')
+  history.replaceState({},'',location.pathname)
   screen()
   if(message) toast(message)
 }
@@ -224,7 +226,7 @@ function connect(request){
         localStorage.setItem('avatar',pending.avatar)
       }
       pending=null
-      history.replaceState({},'','/')
+      history.replaceState({},'',location.pathname)
       // The game was updated after this page loaded. The seat is saved, so reloading comes
       // straight back to it. Only try once per version, in case an old copy is served again.
       if(msg.version!==version&&sessionStorage.getItem('updated')!==msg.version){
@@ -277,8 +279,8 @@ async function copy(){
 async function handle(act,arg,level){
   switch(act){
     case 'home':return home()
-    case 'help':return modal(ui.help())
-    case 'about':return modal(ui.about(arg,practiceRules))
+    case 'help':return modal(ui.help(matches))
+    case 'about':return modal(ui.about(arg,practiceRules,matches))
     case 'close':return dialog.close()
     case 'sound':
       muted=!muted;localStorage.setItem('muted',muted?'yes':'no')
@@ -369,7 +371,7 @@ document.addEventListener('submit',e=>{
   if(e.target.id==='practiceSettings'){
     practiceRules=changeRules(practiceRules,pickedRules(data))||practiceRules
     localStorage.setItem('practiceRules',JSON.stringify(practiceRules))
-    modal(ui.about(e.target.dataset.mode,practiceRules))
+    modal(ui.about(e.target.dataset.mode,practiceRules,matches))
   }
 })
 document.addEventListener('change',e=>{

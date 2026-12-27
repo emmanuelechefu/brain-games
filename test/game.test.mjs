@@ -4,7 +4,8 @@ import {home} from '../public/views.mjs'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import WebSocket from '../vendor/ws/wrapper.mjs'
-import { makeServer,version,release } from '../server.mjs'
+import { makeServer } from '../server.mjs'
+import { version,release } from '../page.mjs'
 import { modes,maxPlayers,avatarNames,puzzle,solution,judge,validInput,lowSizes,wordLevels,defaultSettings,matchRounds } from '../public/game.mjs'
 
 // Quick Math, Speed Read, Pattern Memory and Bible Verses have their own test files.
@@ -231,6 +232,7 @@ test('open pages find out when the game has been updated',async t=>{
   // The main menu shows the number from package.json, then the start of that version.
   assert.match(release,/^\d+\.\d+\.\d+$/)
   assert.ok(html.includes(`<meta name="release" content="${release}">`))
+  assert.ok(html.includes('<meta name="matches" content="on">'))
   assert.ok(home(release,version).includes(`Version ${release} · ${version.slice(0,4)}<`))
   const {code}=await ask({type:'create',version})
   // An older page is given its seat along with the new version, and reloads into it.
