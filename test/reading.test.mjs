@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {startRound,answerStage,tickRound,publicQuestion,roundResult} from '../low-round.mjs'
 import {questionFor,endlessQuestion,solution,judge,validInput,nextStageText,defaultRules} from '../public/game.mjs'
 import {passages} from '../public/passages.mjs'
-import {readSpeeds,readLead,readTime,storyWords,storyQuestion,drawStory,focusIndex} from '../public/reading.mjs'
+import {readSpeeds,readLead,readTime,storyWords,storyQuestion,newStory,drawStory,focusIndex} from '../public/reading.mjs'
 import {about,levels,stageLabel,result} from '../public/views.mjs'
 
 test('every story is short and has three questions with six different options',()=>{
@@ -25,31 +25,34 @@ test('every story is short and has three questions with six different options',(
 test('options are shuffled without losing track of the right one',()=>{
   const spots=new Set()
   for(let i=0;i<600;i++){
-    const story=i%passages.length,step=i%3,q=storyQuestion(story,step),[ask,right,...rest]=passages[story].questions[step]
+    const story=i%passages.length,n=i%3,q=storyQuestion({story,asks:[n],step:0}),[ask,right,...rest]=passages[story].questions[n]
     assert.equal(q.ask,ask)
     assert.equal(q.options[q.right],right)
     assert.deepEqual([...q.options].sort(),[right,...rest].sort())
     spots.add(q.right)
   }
   assert.equal(spots.size,6)
+  // A level asks two of a story's three questions, always in the order they were written.
+  const pairs=new Set(Array.from({length:300},()=>newStory(2).asks.join()))
+  assert.deepEqual([...pairs].sort(),['0,1','0,2','1,2'])
   const drawn=Array.from({length:passages.length*3},drawStory)
   assert.equal(new Set(drawn.slice(0,passages.length)).size,passages.length)
   assert.ok(drawn.every((s,i)=>s!==drawn[i+1]))
 })
 
 test('reading starts at 300 words a minute and speeds up at every level',()=>{
-  assert.equal(readSpeeds[0],300)
+  assert.deepEqual([readSpeeds.length,readSpeeds[0],readSpeeds.at(-1)],[10,300,1200])
   assert.ok(readSpeeds.every((s,i)=>!i||s>readSpeeds[i-1]))
   let q=null
   const stories=[]
-  for(let turn=0;turn<21;turn++){
+  for(let turn=0;turn<24;turn++){
     const previous=q
     q=questionFor('read',turn,turn*100000,previous)
-    const {story,step,text}=q.data,level=Math.min(4,Math.floor(turn/3))
-    assert.deepEqual([q.level,step,q.sudden],[level,turn%3,Math.max(0,turn-14)])
+    const {story,step,text}=q.data,level=Math.min(9,Math.floor(turn/2))
+    assert.deepEqual([q.level,step,q.sudden],[level,turn%2,Math.max(0,turn-19)])
     assert.equal(q.end-q.answer,Math.max(2000,10000-q.sudden*1000))
     if(step){
-      // The story isn't repeated for its second and third questions.
+      // The story isn't repeated for its second question.
       assert.equal(story,previous.data.story)
       assert.notEqual(q.data.ask,previous.data.ask)
       assert.equal(q.answer,q.watch)
@@ -59,12 +62,12 @@ test('reading starts at 300 words a minute and speeds up at every level',()=>{
       const words=q.answer-q.watch-readLead-300
       assert.ok(Math.abs(storyWords(text).length*60000/words-readSpeeds[level])<1)
     }
-    assert.equal(stageLabel(q),q.sudden?'Sudden death · '+q.sudden:'Question '+(turn%3+1)+' of 3')
+    assert.equal(stageLabel(q),q.sudden?'Sudden death · '+q.sudden:'Question '+(turn%2+1)+' of 2')
   }
-  assert.equal(new Set(stories).size,7)
-  assert.equal(nextStageText(questionFor('read',0)),'Next up · Question 2 of 3')
-  assert.equal(nextStageText(questionFor('read',2)),'400 words a minute next · Back to 2 lives')
-  assert.match(nextStageText(questionFor('read',14)),/^Sudden death next/)
+  assert.equal(new Set(stories).size,12)
+  assert.equal(nextStageText(questionFor('read',0)),'Next up · Question 2 of 2')
+  assert.equal(nextStageText(questionFor('read',1)),'400 words a minute next')
+  assert.match(nextStageText(questionFor('read',19)),/^Sudden death next/)
 })
 
 test('phones get the story once and never the right answer before the reveal',()=>{
@@ -94,14 +97,14 @@ test('phones get the story once and never the right answer before the reveal',()
   assert.deepEqual(players.map(p=>roundResult(p,players,room.q).place),[1,2])
 })
 
-test('endless practice keeps one speed and moves to a new story every three questions',()=>{
+test('endless practice keeps one speed and moves to a new story every two questions',()=>{
   let q=null
   for(let i=0;i<12;i++){
     const previous=q
     q=endlessQuestion('read',3,i*100000,previous)
-    assert.deepEqual([q.level,q.sudden,q.data.step],[3,0,i%3])
-    assert.equal(q.data.story===previous?.data.story,i%3>0)
-    assert.equal(nextStageText(q),i%3<2?'Next question coming up':'New story coming up')
+    assert.deepEqual([q.level,q.sudden,q.data.step],[3,0,i%2])
+    assert.equal(q.data.story===previous?.data.story,i%2>0)
+    assert.equal(nextStageText(q),i%2<1?'Next question coming up':'New story coming up')
   }
   const picks=[...levels('read').matchAll(/data-do="endless:read:(\d)"[^>]*>(\d+)</g)].map(m=>+m[2])
   assert.deepEqual(picks,readSpeeds)

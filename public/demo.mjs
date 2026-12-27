@@ -1,7 +1,7 @@
 import {match} from './demo-match.mjs'
 import {logo,avatar,grid,street,drawStreet,art} from './art.mjs'
-import {games,solution,nextStageText,houseDrop} from './game.mjs'
-import {board,lowTrack,points,hearts,stageLabel} from './views.mjs'
+import {games,solution,levelCount,levelName,houseDrop} from './game.mjs'
+import {board,lowTrack,points,hearts} from './views.mjs'
 import {icon} from './icons.mjs'
 
 // A recorded four-player simulation scored with the multiplayer rules.
@@ -17,6 +17,16 @@ const descriptions=[
   'Count the people, then watch who goes in and out.',
   'Count the boxes before they disappear.'
 ]
+// The recording has three stages per level, with lives back after each one.
+const recordedStages=3
+const stageLabel=g=>g.sudden?'Sudden death · '+g.sudden:'Stage '+g.stage+' of '+recordedStages
+function nextStageText(g,mode){
+  const time=sudden=>Math.max(2,10-sudden)+'s to answer'
+  if(g.last)return 'Round complete'
+  if(g.sudden)return 'Next stage · '+time(g.sudden+1)
+  if(g.turn===levelCount(mode)*recordedStages-1)return 'Sudden death next · 1 life · '+time(1)
+  return g.stage===recordedStages?levelName(mode,g.level+1)+' next · Back to 2 lives':'Next up · Stage '+(g.stage+1)+' of '+recordedStages
+}
 const fmtTime=t=>{
   const seconds=Math.floor(Math.max(t,0)/1000)
   return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
@@ -112,7 +122,7 @@ function renderBoard(el,index,g,now) {
     const lives=!a?0:reveal?a.after:a.lives
     el.querySelector('.person>span').innerHTML=hearts(lives,g.sudden)
     const result=rounds[0].scores[index]
-    el.querySelector('.steps-line').innerHTML=lowTrack(a?g.level:Math.floor(result.survived/3),!a)
+    el.querySelector('.steps-line').innerHTML=lowTrack(a?g.level:Math.floor(result.survived/recordedStages),!a)
     const action=el.querySelector('.action')
     const deck=el.querySelector('.show-grid')
     if(!a){
@@ -140,7 +150,7 @@ function renderCount(index,round,now){
   const elapsed=now-watch
   const ready=now<watch,hidden=now>=answer,reveal=now>=closedAt,head=mode==='head'
   const label=g.sudden?stageLabel(g):'Level '+(g.level+1)+' · '+stageLabel(g)
-  const prompt=reveal?correct+(head?' inside':' boxes')+' · '+nextStageText(g):
+  const prompt=reveal?correct+(head?' inside':' boxes')+' · '+nextStageText(g,mode):
     ready?descriptions[index]:label+' · '+(hidden?games[mode].prompt:head&&elapsed>=houseDrop?(g.level>=2?'Watch both sides':'Watch who enters and leaves'):head?'Count the people':'Count the boxes')
   if($('#prompt').textContent!==prompt)$('#prompt').textContent=prompt
   const time=ready?'Get ready':reveal?'Results':!hidden?'Watch':Math.ceil((g.end-now)/1000)+'s'
@@ -223,7 +233,7 @@ function render(now) {
     const time=reveal?'Results':Math.ceil(((watch?g.answer:g.end)-now)/1000)+'s'
     const title=g.sudden?'Sudden death':'Low to High'
     const locked=g.actions.filter(a=>a&&(a.missedAt||a.taps.length===g.data.size)&&a.taps.at(-1)[0]<=now).length
-    const phase=reveal?nextStageText(g):watch?g.sudden?'One miss and you’re out':'Memorize the grid':locked+' of '+g.actions.filter(Boolean).length+' locked in'
+    const phase=reveal?nextStageText(g,'low'):watch?g.sudden?'One miss and you’re out':'Memorize the grid':locked+' of '+g.actions.filter(Boolean).length+' locked in'
     const prompt=`${g.data.size} numbers · ${g.sudden?'Grid '+g.sudden:stageLabel(g)} · ${phase}`
     if($('#prompt').textContent!==prompt)$('#prompt').textContent=prompt
     if($('h1').textContent!==title)$('h1').textContent=title

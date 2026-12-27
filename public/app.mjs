@@ -1,6 +1,6 @@
 import * as ui from './views.mjs'
 import { icon } from './icons.mjs'
-import { judge,beginRun,gradeStage,prepareStage,questionFor,endlessQuestion,stageBreak,tapTile,tapNumbers,isWord,ruleOptions,defaultRules,defaultSettings,changeRules } from './game.mjs'
+import { judge,beginRun,gradeStage,prepareStage,questionFor,endlessQuestion,stageBreak,tapTile,shownTaps,byTap,isWord,ruleOptions,defaultRules,defaultSettings,changeRules } from './game.mjs'
 import { beginRace,stepRace,makeSums } from './race.mjs'
 import { createArena } from './arena.mjs'
 
@@ -19,7 +19,7 @@ let practiceRules=defaultRules
 try{practiceRules=changeRules(defaultRules,JSON.parse(localStorage.getItem('practiceRules')))||defaultRules}catch{}
 const clock=()=>Date.now()+(solo?0:offset)
 
-const tunes={tap:[520],tick:[400],go:[530,790],answer:[660,880],lock:[720,980],join:[554,740,831],right:[523,659,784,1046],wrong:[330,247],win:[523,659,784,1046,784,1046,1319]}
+const tunes={cube0:[330],cube1:[415],cube2:[523],cube3:[659],tap:[520],tick:[400],go:[530,790],answer:[660,880],lock:[720,980],join:[554,740,831],right:[523,659,784,1046],wrong:[330,247],win:[523,659,784,1046,784,1046,1319]}
 function sound(name){
   if(muted||!audio)return
   tunes[name].forEach((f,i)=>{
@@ -111,9 +111,9 @@ function practiceAnswer(value){
     room.taps=[...room.taps,value]
     return arena.update(room)
   }
-  if(q.mode!=='low')return finishPractice({value,time})
-  const {taps,done}=tapTile(q,room.taps.map(([i])=>i),value)
-  room.taps=tapNumbers(q,taps)
+  if(!byTap(q))return finishPractice({value,time})
+  const {taps,done}=tapTile(q,q.mode==='low'?room.taps.map(([i])=>i):room.taps,value)
+  room.taps=shownTaps(q,taps)
   if(done)finishPractice({value:taps,time})
   else arena.update(room)
 }
@@ -319,7 +319,8 @@ document.addEventListener('click',e=>{
   if(!button||button.disabled)return
   wakeAudio()
   const [act,arg,level]=button.dataset.do?.split(':')||[]
-  if(act!=='sound') sound('tap')
+  // Cubes play their own note.
+  if(act!=='sound'&&act!=='cube') sound('tap')
   if(act)handle(act,arg,level)
 })
 document.addEventListener('keydown',e=>{
@@ -327,6 +328,11 @@ document.addEventListener('keydown',e=>{
   if(room.question.mode==='read'){
     const option='abcdef'.indexOf(e.key.toLowerCase()),pick=option>=0?option:'123456'.indexOf(e.key)
     if(pick>=0){e.preventDefault();arena.input('option',pick)}
+    return
+  }
+  if(room.question.mode==='pattern'){
+    const pick='1234'.indexOf(e.key)
+    if(pick>=0){e.preventDefault();arena.input('cube',pick)}
     return
   }
   const word=room.question.mode==='word'

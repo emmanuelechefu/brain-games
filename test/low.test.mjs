@@ -1,12 +1,12 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {startRound,answerStage,tickRound,publicQuestion,publicRun,publicTaps,roundResult} from '../low-round.mjs'
-import {lowSizes,lowLayouts,solution,puzzle,beginRun,gradeStage,prepareStage,questionFor,endlessQuestion,stageBreak,nextStageText,levelCount,modes,wordLevels,isWord,speedRound,answerLimit,defaultRules,changeRules} from '../public/game.mjs'
+import {lowSizes,lowLayouts,solution,puzzle,beginRun,gradeStage,prepareStage,questionFor,endlessQuestion,stageBreak,nextStageText,levelCount,modes,wordLevels,isWord,speedRound,stagesPerLevel,refillLevels,refillsAt,refills,regularStages,answerLimit,defaultRules,changeRules} from '../public/game.mjs'
 import {wordLists,drawWord} from '../public/words.mjs'
 import {board,about,levels,practiceSettings,settings,stageLabel,tally} from '../public/views.mjs'
 
-// Quick Math and Speed Read have their own tests in race.test.mjs and reading.test.mjs.
-const levelled=modes.filter(m=>!['math','read'].includes(m))
+// Quick Math, Speed Read and Pattern Memory have their own test files.
+const levelled=modes.filter(m=>!['math','read','pattern'].includes(m))
 
 test('grid positions match the sketch during preview, input and review',()=>{
   const masks=[
@@ -97,14 +97,13 @@ test('host rules set the reveal, answer time and lives for the whole round',()=>
   const rules={reveal:4,answer:5,lives:3}
   const players=[{},{}]
   const room={players,q:startRound(players,'low',1000,rules)}
-  for(let i=0;i<30;i++){
+  // Misses on turns 0 and 3 leave one life, until the refill after five levels.
+  for(let i=0;i<22;i++){
     const {q}=room
     assert.equal(q.answer-q.watch,4000)
     assert.equal(q.end-q.answer,Math.max(2000,5000-q.sudden*1000))
-    if(i<27&&i%3===0)assert.equal(players[0].run.lives,3)
-    if(q.sudden)assert.equal(players[0].run.lives,1)
-    turn(room,[i%3===2||q.sudden>0,true])
-    if(i<27&&i%3===1)assert.equal(players[0].run.lives,1)
+    assert.equal(players[0].run.lives,q.sudden?1:i===0||i>=10?3:i<4?2:1)
+    turn(room,[i!==0&&i!==3,true])
   }
   const single=[{},{}]
   const short={players:single,q:startRound(single,'box',0,{...defaultRules,lives:1})}
@@ -157,11 +156,13 @@ test('the last player standing keeps going until they are out too',()=>{
   assert.ok(turn(room,[false,true]))
   const {players:[a,b]}=room
   assert.deepEqual([a,b].map(p=>p.run.lives),[0,2])
-  // Alone, they still move up a level, refill lives and lose one per miss.
-  assert.ok(turn(room,[true,false]))
+  // Alone, they still move up a level and lose a life per miss. New levels don't give any back.
   assert.equal(room.q.data.size,5)
-  assert.deepEqual([a,b].map(p=>p.run.lives),[0,2])
   assert.ok(turn(room,[true,false]))
+  assert.deepEqual([a,b].map(p=>p.run.lives),[0,1])
+  assert.ok(turn(room,[true,true]))
+  assert.equal(room.q.data.size,6)
+  assert.deepEqual([a,b].map(p=>p.run.lives),[0,1])
   assert.equal(room.q.last,undefined)
   assert.equal(turn(room,[true,'timeout']),null)
   assert.equal(room.q.last,true)
@@ -200,26 +201,26 @@ test('a shared question waits for every active phone and hides the grid until th
   assert.ok(players.every(p=>!p.entry&&!p.run.verdict))
 })
 
-test('timeout costs one life, spectators never block or revive, and a third-stage miss can still earn a refill',()=>{
+test('timeout costs one life, spectators never block or revive, and lives carry over to the next level',()=>{
   const room=game()
   const {players}=room
   const first=room.q
   turn(room,[false,'timeout',true,true])
   assert.equal(first.closedAt,first.end)
   assert.deepEqual(players.map(p=>p.run.lives),[1,1,2,2])
+  assert.equal(room.q.stage,2)
   assert.equal(answerStage(players[0],room.q,{id:room.q.id,value:solution(room.q)[0]},room.q.end),'invalid')
   turn(room,[false,true,true,true])
   assert.equal(players[0].run.outAt,2)
-  assert.equal(room.q.stage,3)
+  assert.deepEqual([room.q.data.size,room.q.stage],[5,1])
+  assert.deepEqual(players.map(p=>p.run.lives),[0,1,2,2])
   const q=room.q
   assert.equal(answerStage(players[0],q,{id:q.id,value:solution(q)[0]},q.answer+1),'stale')
   turn(room,[true,true,false,true])
   assert.ok(q.closedAt<q.end)
-  assert.equal(room.q.data.size,5)
-  assert.equal(room.q.stage,1)
-  assert.deepEqual(players.map(p=>p.run.lives),[0,2,2,2])
-  turn(room,[true,false,false,false])
-  assert.ok(turn(room,[true,false,false,true]))
+  assert.deepEqual(players.map(p=>p.run.lives),[0,1,1,2])
+  assert.ok(turn(room,[true,false,false,false]))
+  assert.deepEqual([room.q.data.size,room.q.stage],[6,1])
   assert.deepEqual(players.map(p=>p.run.lives),[0,0,0,1])
   assert.equal(turn(room,[true,true,true,false]),null)
   assert.deepEqual(players.map(p=>roundResult(p,players,room.q).place),[4,2,2,1])
@@ -227,18 +228,47 @@ test('timeout costs one life, spectators never block or revive, and a third-stag
   assert.equal(room.q.last,true)
 })
 
-test('27 regular stages, steady memorization and progressively shorter 12-tile sudden death',()=>{
+test('levels have two stages, and lives only come back after every five levels',()=>{
+  assert.deepEqual([stagesPerLevel,refillLevels],[2,5])
+  assert.deepEqual(Array.from({length:12},(_,level)=>level).filter(refillsAt),[5,10])
+  // Games with five levels reach sudden death before a refill.
+  const refillTurns={low:[10],read:[10],pattern:[10,20,30]}
+  assert.deepEqual(modes.filter(refills),Object.keys(refillTurns))
+  assert.deepEqual(modes.map(levelCount),[9,5,5,5,1,10,20])
+  for(const mode of modes.filter(m=>m!=='math')){
+    assert.equal(regularStages(mode),levelCount(mode)*2)
+    for(let turn=0;turn<regularStages(mode)+3;turn++){
+      const q=questionFor(mode,turn),level=Math.floor(turn/2)
+      assert.equal(q.level,Math.min(levelCount(mode)-1,level))
+      assert.equal(q.sudden,Math.max(0,turn-regularStages(mode)+1))
+      const kept=prepareStage({...beginRun(),lives:1},q).lives
+      const refill=!!refillTurns[mode]?.includes(turn)
+      assert.equal(kept,refill?2:1,mode+' turn '+turn)
+      assert.equal(prepareStage({...beginRun(),lives:0},q).lives,0)
+      if(turn)assert.equal(/Back to 2 lives/.test(nextStageText(questionFor(mode,turn-1))),refill)
+    }
+  }
+  assert.ok(about('low').includes('your lives refill after five sizes'))
+  assert.ok(about('read').includes('your lives refill after five levels'))
+  assert.ok(about('pattern').includes('your lives refill every five levels. After 20 levels, sudden death'))
+  assert.ok(settings({settings:{modes,repeat:3,rules:defaultRules}}).includes('every five levels in Low to High, Speed Read and Pattern Memory.'))
+  for(const mode of ['head','box','word'])assert.ok(about(mode).includes('lives don’t refill'),mode)
+  for(const mode of modes)assert.ok(!/three stages/.test(about(mode)))
+})
+
+test('18 regular stages, steady memorization and progressively shorter 12-tile sudden death',()=>{
   const room=game()
-  for(let i=0;i<27;i++){
+  // The first player misses at the start, and again right after the refill.
+  for(let i=0;i<18;i++){
     const {q}=room
     assert.equal(q.turn,i)
-    assert.equal(q.data.size,4+Math.floor(i/3))
-    assert.equal(q.stage,i%3+1)
+    assert.equal(q.data.size,4+Math.floor(i/2))
+    assert.equal(q.stage,i%2+1)
     assert.equal(q.sudden,0)
     assert.equal(q.answer-q.watch,2000)
     assert.equal(q.end-q.answer,10000)
-    assert.equal(room.players[0].run.lives,i%3===0?2:1)
-    assert.ok(turn(room,[i%3!==0,true,true,true]))
+    assert.deepEqual(room.players.map(p=>p.run.lives),[i===0||i===10?2:1,2,2,2])
+    assert.ok(turn(room,[i!==0&&i!==10,true,true,true]))
   }
   for(let i=1;i<=10;i++){
     const {q}=room
@@ -272,15 +302,16 @@ test('last players eliminated together tie, new games reset all progress',()=>{
 test('one phone or practice plays until eliminated under the same rules',()=>{
   const room=game(1)
   let practice=beginRun()
-  for(let i=0;i<28;i++){
-    const q=questionFor('low',i)
-    const entry=i%3===0?null:{value:solution(q),time:q.answer+500}
+  // One miss at the start, one after the refill, and one in sudden death.
+  for(let i=0;i<19;i++){
+    const q=questionFor('low',i),miss=[0,10,18].includes(i)
+    const entry=miss?null:{value:solution(q),time:q.answer+500}
     const next=gradeStage(practice,q,entry)
-    const wake=turn(room,[i%3===0?'timeout':true])
+    const wake=turn(room,[miss?'timeout':true])
     practice=prepareStage(next,room.q)
     assert.equal(room.players[0].run.lives,practice.lives)
-    assert.equal(practice.survived,Math.min(27,i+1))
-    assert.equal(wake===null,i===27)
+    assert.equal(practice.survived,Math.min(18,i+1))
+    assert.equal(wake===null,i===18)
   }
   assert.equal(practice.lives,0)
 })
@@ -325,7 +356,7 @@ test('solo practice settings offer the host options and apply to both kinds of p
   assert.deepEqual(options(practiceSettings('low',rules)),host.filter(s=>!s.startsWith('stun')))
   assert.deepEqual(options(practiceSettings('math',rules)),['stun 0.5 checked','stun 1 ','stun 2 ','stun 3 '])
   assert.ok(about('math',rules).includes('<span>0.5s stun</span>'))
-  for(const mode of ['head','box','read'])assert.deepEqual(options(practiceSettings(mode,rules)),host.filter(s=>/^(answer|lives)/.test(s)))
+  for(const mode of ['head','box','read','pattern'])assert.deepEqual(options(practiceSettings(mode,rules)),host.filter(s=>/^(answer|lives)/.test(s)))
   for(const form of [settings({settings:{modes,repeat:3,rules}}),...modes.map(m=>practiceSettings(m,rules))]){
     assert.match(form,/<button class="btn primary">Save settings<\/button>\s*<button type="button" class="plain" data-do="defaults">/)
   }
@@ -372,34 +403,34 @@ test('removing a player ends the round only when nobody left is still in',()=>{
 })
 
 for(const mode of ['head','box']){
-  test(mode+' increases every three stages, refills survivors and reaches sudden death',()=>{
+  test(mode+' increases every two stages, keeps lives between levels and reaches sudden death',()=>{
     const players=[{},{},{},{}]
     const room={players,q:startRound(players,mode,0)}
     let lastDuration
-    for(let i=0;i<19;i++){
-      const q=room.q,level=Math.min(4,Math.floor(i/3))
+    for(let i=0;i<14;i++){
+      const q=room.q,level=Math.min(4,Math.floor(i/2))
       assert.equal(q.level,level)
-      assert.equal(q.stage,i<15?i%3+1:0)
-      assert.equal(q.sudden,Math.max(0,i-14))
-      assert.equal(q.end-q.answer,10000-Math.max(0,i-14)*1000)
+      assert.equal(q.stage,i<10?i%2+1:0)
+      assert.equal(q.sudden,Math.max(0,i-9))
+      assert.equal(q.end-q.answer,10000-Math.max(0,i-9)*1000)
       assert.deepEqual(publicQuestion(q,q.watch).data,q.data)
       assert.equal(publicQuestion(q,q.answer).data.boxes,undefined)
       assert.equal(publicQuestion(q,q.answer).data.waves,undefined)
       if(mode==='head'){
         assert.equal(q.data.waves.length,3+level)
-        if(i&&i%3===0&&i<15)assert.ok(q.data.step<lastDuration)
+        if(i&&i%2===0&&i<10)assert.ok(q.data.step<lastDuration)
         lastDuration=q.data.step
       }else{
         assert.ok(q.data.boxes.length>=4+2*level&&q.data.boxes.length<=7+2*level)
-        if(i&&i%3===0&&i<15)assert.ok(q.answer-q.watch<lastDuration)
+        if(i&&i%2===0&&i<10)assert.ok(q.answer-q.watch<lastDuration)
         lastDuration=q.answer-q.watch
       }
       if(i>=2)assert.equal(players[3].run.lives,0)
-      if(i<15&&i%3===0)assert.equal(players[0].run.lives,2)
-      if(i>=15)assert.deepEqual(players.map(p=>p.run.lives),[i<18?1:0,1,0,0])
+      if(i<10)assert.equal(players[0].run.lives,i<2?2:1)
+      if(i>=10)assert.deepEqual(players.map(p=>p.run.lives),[i<13?1:0,1,0,0])
       for(const [idx,p] of players.entries()){
         if(i===0&&idx===3)continue
-        const miss=idx===3||idx===2&&(i===12||i===14)||idx===0&&(i<15&&i%3===1||i===17)||idx===1&&i===18
+        const miss=idx===3||idx===2&&(i===7||i===9)||idx===0&&(i===1||i===12)||idx===1&&i===13
         const value=solution(q)+Number(miss)
         assert.equal(answerStage(p,q,{id:q.id,value},q.answer+600),p.run.lives?'accepted':'stale')
       }
@@ -407,7 +438,7 @@ for(const mode of ['head','box']){
       if(!i)assert.equal(tickRound(room,q.end-1),q.end)
       assert.equal(tickRound(room,at),q.until)
       assert.equal(q.closedAt,at)
-      assert.equal(tickRound(room,q.until)===null,i===18)
+      assert.equal(tickRound(room,q.until)===null,i===13)
     }
     assert.deepEqual(players.map(p=>roundResult(p,players,room.q).place),[2,1,3,4])
   })
@@ -473,15 +504,15 @@ test('word scramble shows the letters but not the word, and wrong guesses only c
 test('word scramble follows its own countdowns whatever the time to answer',()=>{
   for(const answer of [5,20]){
     const seen=[]
-    for(let turn=0;turn<18;turn++){
+    for(let turn=0;turn<12;turn++){
       const q=questionFor('word',turn,0,null,{...defaultRules,answer})
       seen.push([q.data.size,(q.end-q.answer)/1000].join(' '))
-      assert.equal(q.sudden,Math.max(0,turn-14))
+      assert.equal(q.sudden,Math.max(0,turn-9))
     }
-    assert.deepEqual(seen.filter((s,i)=>i%3===0),['3 8','4 6','5 5','6 3','6 2','6 2'])
-    assert.ok(seen.every((s,i)=>s===seen[i-i%3]))
+    assert.deepEqual(seen.filter((s,i)=>i%2===0),['3 8','4 6','5 5','6 3','6 2','6 2'])
+    assert.ok(seen.every((s,i)=>s===seen[i-i%2]))
   }
-  const level2=questionFor('word',5)
+  const level2=questionFor('word',3)
   assert.match(nextStageText({...level2,competitive:true}),/^Level 3 next · 5 letters in 5s · Speed round: fastest wins back a life, slowest loses one$/)
   assert.match(nextStageText({...level2,rules:{...defaultRules,lives:1},competitive:true}),/Speed round: slowest loses a life$/)
   assert.equal(nextStageText({...level2,competitive:true},1),'Level 3 next · 5 letters in 5s')
@@ -491,45 +522,44 @@ test('word scramble follows its own countdowns whatever the time to answer',()=>
 test('level 3 of a word scramble match wins the fastest player back a life and costs the slowest',()=>{
   const three={...defaultRules,lives:3},twos=Array(6).fill(2)
   // Up to four players, one is slowest. Running out of time counts as slowest.
-  assert.deepEqual(race(wordRoom(2,6,three,[2,2]),[900,400]),[1,3])
-  assert.deepEqual(race(wordRoom(4,7,three,[2,2,2,2]),[900,400,2000,1500]),[2,3,1,2])
-  assert.deepEqual(race(wordRoom(4,8,three,[2,2,2,2]),[900,400,null,1500]),[2,3,1,2])
-  assert.deepEqual(race(wordRoom(4,6,three,[2,2,2,2]),[null,400,null,1500]),[1,3,1,2])
+  assert.deepEqual(race(wordRoom(2,4,three,[2,2]),[900,400]),[1,3])
+  assert.deepEqual(race(wordRoom(4,5,three,[2,2,2,2]),[900,400,2000,1500]),[2,3,1,2])
+  assert.deepEqual(race(wordRoom(4,5,three,[2,2,2,2]),[900,400,null,1500]),[2,3,1,2])
+  assert.deepEqual(race(wordRoom(4,4,three,[2,2,2,2]),[null,400,null,1500]),[1,3,1,2])
   // With five or more, two are.
-  assert.deepEqual(race(wordRoom(5,6,three,twos.slice(1)),[900,400,2000,1500,3000]),[2,3,1,2,1])
-  assert.deepEqual(race(wordRoom(5,6,three,twos.slice(1)),[900,400,2000,1500,null]),[2,3,1,2,1])
-  assert.deepEqual(race(wordRoom(6,6,three,twos),[900,400,null,1500,null,3000]),[2,3,1,2,1,2])
-  assert.deepEqual(race(wordRoom(5,6),[null,null,null,null,null]),[1,1,1,1,1])
+  assert.deepEqual(race(wordRoom(5,4,three,twos.slice(1)),[900,400,2000,1500,3000]),[2,3,1,2,1])
+  assert.deepEqual(race(wordRoom(5,4,three,twos.slice(1)),[900,400,2000,1500,null]),[2,3,1,2,1])
+  assert.deepEqual(race(wordRoom(6,4,three,twos),[900,400,null,1500,null,3000]),[2,3,1,2,1,2])
+  assert.deepEqual(race(wordRoom(5,4),[null,null,null,null,null]),[1,1,1,1,1])
   // The rule belongs to that level, and to matches.
-  for(const turn of [0,5,9,14,15])assert.deepEqual(race(wordRoom(5,turn,three,twos.slice(1)),[900,400,2000,1500,2000].map(ms=>ms/2)),[2,2,2,2,2])
-  assert.deepEqual(race(wordRoom(1,6),[4000]),[2])
+  for(const turn of [0,3,6,9,10])assert.deepEqual(race(wordRoom(5,turn,three,twos.slice(1)),[900,400,2000,1500,2000].map(ms=>ms/2)),[2,2,2,2,2])
+  assert.deepEqual(race(wordRoom(1,4),[4000]),[2])
   assert.equal(speedRound(endlessQuestion('word',2)),false)
 
   // Being fastest never takes anyone above the lives they started with.
   for(const lives of [1,2,3]){
-    const room=wordRoom(3,6,{...defaultRules,lives})
-    for(let i=0;i<3;i++){
+    const room=wordRoom(3,4,{...defaultRules,lives})
+    for(let i=0;i<stagesPerLevel;i++){
       assert.equal(race(room,[400,900,room.players[2].run.lives?2000:null])[0],lives)
       assert.deepEqual([room.players[0].run.verdict,room.players[0].run.gained],['fast',false])
       if(tickRound(room,room.q.until)===null||room.players.filter(p=>p.run.lives).length<3)break
     }
   }
 
-  const room=wordRoom(5,6)
+  const room=wordRoom(5,4)
   assert.deepEqual(race(room,[900,400,2000,1500,3000]),[2,2,1,2,1])
   assert.deepEqual(room.players.map(p=>p.run.verdict),['clear','fast','slow','clear','slow'])
   tickRound(room,room.q.until)
   assert.deepEqual(race(room,[900,1200,400,1500,3000]),[2,2,2,1,0])
   assert.deepEqual(room.players.map(p=>p.run.gained),[false,false,true,false,false])
-  // Four are left, so now only one is slowest.
-  tickRound(room,room.q.until)
-  assert.equal(room.q.stage,3)
-  assert.deepEqual(race(room,[900,1200,1500,400]),[2,2,1,2,0])
+  // Nobody gets lives back for reaching level 4.
   tickRound(room,room.q.until)
   assert.deepEqual([room.q.level,room.q.stage],[3,1])
-  assert.deepEqual(room.players.map(p=>p.run.lives),[2,2,2,2,0])
+  assert.deepEqual(room.players.map(p=>p.run.lives),[2,2,2,1,0])
+  // Five started here but four are left, so only one is slowest.
+  assert.deepEqual(race(wordRoom(5,5,defaultRules,[2,2,2,2,0]),[900,1200,1500,400]),[2,2,1,2,0])
 
-  const alone=wordRoom(2,6)
+  const alone=wordRoom(2,4)
   alone.players[0].run.lives=0
   assert.deepEqual(race(alone,[null,4000]),[0,2])
 })

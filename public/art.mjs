@@ -110,6 +110,7 @@ function letter(x,y,r,l) {
     <text y="9" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="26" stroke="none" fill="#fff">${l}</text>
   </g>`
 }
+const cube=(x,y,fill)=>`<rect x="${x}" y="${y+4}" width="46" height="44" rx="11" fill="${ink}"/><rect x="${x}" y="${y}" width="46" height="44" rx="11" fill="${fill}"/><path d="M${x+9} ${y+13}Q${x+9} ${y+8} ${x+14} ${y+8}H${x+25}" stroke="#fff" stroke-opacity=".7" stroke-width="3.5"/>`
 export function art(mode){
   let body
   if(mode==='low') body=`
@@ -144,6 +145,9 @@ export function art(mode){
     <path d="M93 19V25M93 56V62" stroke="#ffdf44" stroke-width="4"/>
     <text x="110" y="51" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="31" stroke="none" fill="#fff">R<tspan fill="#ff6b6b">E</tspan>AD</text>
     ${shine(23,55,.8,'#fff')}${shine(197,75,.75,'#fff')}`
+  else if(mode==='pattern') body=`
+    ${cube(60,3,'#ff4d57')}${cube(114,3,'#2aa9f5')}${cube(60,57,'#4cc458')}${cube(114,57,'#ffcb1f')}
+    ${shine(35,38,.9,'#fff')}${shine(188,76,.9)}${shine(186,20,.55,'#fff')}`
   else body=`
     ${parcel(77,83)}${parcel(143,83)}${parcel(110,34)}
     ${shine(34,51,1,'#fff')}${shine(182,42,.8)}${shine(195,89,.54,'#fff')}

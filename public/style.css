@@ -44,6 +44,7 @@ header button{pointer-events:auto}
 .word{--tint:#9adcff;background:var(--tint)}
 .math{--tint:#ffa9cb;background:var(--tint)}
 .read{--tint:#ffe17d;background:var(--tint)}
+.pattern{--tint:#d3ee94;background:var(--tint)}
 @media(hover:hover) {
   .nav-btn:hover,.round-btn:hover,.white:hover{background:#fff5b5}
   .primary:hover{background:#6641ea}
@@ -63,11 +64,14 @@ body[data-page=home] main{padding:90px 32px 68px}
 .home-actions{max-width:590px;width:77%;margin:clamp(25px,4vh,44px) auto 0}
 .home-actions .btn{min-height:clamp(66px,8.5vh,82px);font-size:clamp(24px,3.3vh,30px);border-width:3.5px;box-shadow:0 6px 0 var(--ink);border-radius:19px}
 .home-actions .btn svg{width:1.04em;height:1.04em}
-.shelf{margin:clamp(50px,7.8vh,90px) 0 0 50%;transform:translateX(-50%);width:min(1240px,92vw)}
+.shelf{margin:clamp(50px,7.8vh,90px) 0 0 50%;transform:translateX(-50%);width:min(1120px,90vw)}
 .shelf h2{font-size:clamp(25px,3.4vh,32px);display:flex;align-items:center;justify-content:center;gap:17px}
 .shelf h2:before,.shelf h2:after{content:"";width:46px;height:3px;border-radius:4px;background:var(--ink)}
-.cards{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(12px,1.4vw,20px);margin-top:clamp(19px,2.8vh,32px)}
-.card{overflow:hidden;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(10px,1.4vh,18px);padding:16px 10px 19px;border-radius:24px;border-width:3.5px;box-shadow:0 6px 0 var(--ink),inset 0 5px 0 #ffffff60;min-height:clamp(172px,23.5vh,224px);font-size:clamp(20px,min(3.35vh,1.6vw),27px)}
+.cards{display:grid;grid-template-columns:repeat(8,1fr);gap:clamp(12px,1.5vw,20px);margin-top:clamp(19px,2.8vh,32px)}
+/* Seven games: four, then three centered below. */
+.card{grid-column:span 2}
+.card:nth-child(5){grid-column:2/span 2}
+.card{overflow:hidden;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(10px,1.4vh,18px);padding:16px 10px 19px;border-radius:24px;border-width:3.5px;box-shadow:0 6px 0 var(--ink),inset 0 5px 0 #ffffff60;min-height:clamp(140px,17vh,196px);font-size:clamp(20px,min(3.1vh,1.9vw),28px)}
 .card:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 13% 21%,#ffffff69 0 3px,transparent 4px),radial-gradient(circle at 84% 75%,#fff7 0 3px,transparent 4px),radial-gradient(circle at 9% 63%,#fff7 0 2px,transparent 3px),radial-gradient(circle at 75% 17%,#fff7 0 2px,transparent 3px)}
 .card i{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:28px;height:28px;border:2px solid;border-radius:50%;background:#fffc}
 .card .game-art{width:77%;max-width:min(220px,24vh);transition:transform .22s ease}
@@ -96,10 +100,11 @@ body[data-phase=round] #decoration{display:none}
 @media(max-height:850px) and (min-width:761px){
   body[data-page=home] main{padding:66px 32px 48px}
   #decoration svg:nth-child(8),#decoration svg:nth-child(9){display:none}
-  .shelf{margin-top:6vh}
+  .shelf{margin-top:5vh}
   .home{max-width:109vh;min-width:min(740px,85vw)}
-  .card{min-height:165px;padding:14px 10px 15px}
-  .card .game-art{max-width:22vh}
+  .cards .card{flex-direction:row;justify-content:flex-start;gap:12px;min-height:clamp(78px,11.5vh,98px);padding:6px 14px;border-radius:20px;text-align:left}
+  .cards .card .game-art{width:36%;max-width:108px}
+  .cards .card i{display:none}
 }
 .panel,dialog{border-radius:26px;padding:30px;box-shadow:0 6px 0 var(--ink)}
 dialog{color:inherit;width:min(450px,92vw);text-align:center;max-height:92svh;overflow:auto;margin:auto}
@@ -114,6 +119,7 @@ dialog form .plain{margin:14px auto 0}
 dialog .settings{width:100%;margin-top:16px;padding-top:14px}
 .levels{display:grid;grid-template-columns:repeat(5,50px);justify-content:center;gap:14px 12px;margin:18px 0 22px}
 .levels .round-btn{height:50px;width:50px;font-size:20px;background:#fff093}
+.levels [data-do^="endless:read"]{font-size:17px}
 .swatch .game-art{width:180px;max-width:100%}
 .steps{display:grid;gap:20px;text-align:left;margin:28px auto 18px}
 .steps div{display:flex;gap:14px}

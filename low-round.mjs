@@ -1,6 +1,6 @@
 import {randomBytes} from 'node:crypto'
 import {startRace,answerRace,tickRace,raceResult} from './race-round.mjs'
-import {beginRun,gradeStage,questionFor,prepareStage,stageBreak,regularStages,validInput,tapTile,tapNumbers,isWord,speedRound} from './public/game.mjs'
+import {beginRun,gradeStage,questionFor,prepareStage,stageBreak,regularStages,validInput,tapTile,shownTaps,byTap,isWord,speedRound} from './public/game.mjs'
 
 const makeId=()=>randomBytes(6).toString('hex')
 export function startRound(players,mode,now=Date.now(),rules){
@@ -22,11 +22,12 @@ export function answerStage(p,q,msg,now=Date.now()){
     p.taps=[...p.taps,msg.value]
     return 'tapped'
   }
-  if(q.mode!=='low'){
+  if(!byTap(q)){
     p.entry={time:now,value:msg.value}
     return 'accepted'
   }
-  if(p.taps.includes(msg.value))return 'stale'
+  // A pattern can use the same cube again. A number is only tapped once.
+  if(q.mode==='low'&&p.taps.includes(msg.value))return 'stale'
   const {taps,right,done}=tapTile(q,p.taps,msg.value)
   p.taps=taps
   if(!done)return 'tapped'
@@ -41,7 +42,7 @@ export function publicRun(p,q){
   return {...p.run,lives:p.run.lives-1,verdict:'miss'}
 }
 // Only the player who made them receives these tapped numbers or wrong guesses.
-export const publicTaps=(p,q)=>q.mode==='low'?tapNumbers(q,p.taps):p.taps
+export const publicTaps=(p,q)=>shownTaps(q,p.taps)
 
 // In a speed round the fastest player wins back a life. The slowest loses one, or the two
 // slowest while five or more are still in. Anyone who ran out of time is slowest of all,

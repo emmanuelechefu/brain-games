@@ -1,8 +1,9 @@
 import {art,grid,street,drawStreet} from './art.mjs'
-import {games,solution,nextStageText,levelCount,houseDrop,livesText,speedRound,speedText} from './game.mjs'
-import {keypad,label,hearts,many,stageLabel,tally,endlessTip,letterTiles,wordBar,wordSlots,optionList} from './views.mjs'
+import {games,stagesPerLevel,solution,nextStageText,levelCount,houseDrop,livesText,speedRound,speedText} from './game.mjs'
+import {keypad,label,hearts,many,stageLabel,tally,endlessTip,letterTiles,wordBar,wordSlots,optionList,cubes,dots,patternSteps} from './views.mjs'
 import {icon} from './icons.mjs'
 import {readSpeeds,readLead,wordTime,storyWords,focusIndex} from './reading.mjs'
+import {litStep} from './pattern.mjs'
 import {createRace} from './race-arena.mjs'
 import {createLowArena,roster,tookText} from './low-arena.mjs'
 
@@ -12,19 +13,23 @@ export function createArena(root,r,controls) {
   const {clock,submit,expired,sound}=controls
   const host=r.me==='host',solo=r.me==='solo'
   let q=r.question,players=r.players,me=players.find(p=>p.id===r.me)
-  const observer=host||!me.lives,head=q.mode==='head',word=q.mode==='word',read=q.mode==='read',game=games[q.mode]
+  const observer=host||!me.lives,head=q.mode==='head',word=q.mode==='word',read=q.mode==='read',pattern=q.mode==='pattern',game=games[q.mode]
   // The rule needs someone to race, so it stops applying to the last player standing.
   const speedy=speedRound(q)&&players.filter(p=>p.lives).length>1
   // Word Scramble keeps the picked tiles in order, and counts the wrong guesses seen so far.
   let chosen=null,story,shownWord
   let picks=[],misses=r.taps?.length||0,sent=false
+  // Cubes light on the tap itself. The server then says whether it was right.
+  let tapped=r.taps?.length||0,litNow=-1,cubeTimers=[]
+  const wrongTap=()=>pattern&&!observer&&me.verdict==='miss'&&q.closedAt==null
+  let missHeard=wrongTap()
   let digits='',stage='',locked=!!me?.locked,frame,lastCount,lastDraw=0,done=false,dirty=true
   const name=host?'Round '+(r.index+1)+' / '+r.total+' · ':solo?(q.endless?'Endless · ':'Practice · '):observer?'Spectating · ':''
   root.innerHTML=`<section class="arena count-run ${observer?'low-host':''} ${q.sudden?'sudden':''}">
     <div class="low-heading">${label(name+game.name)}<div class="life-slot"></div></div>
     <div class="low-stage">
       <div class="count-play">
-        <div class="stage-strip"><b>Level ${q.level+1}${speedy?' · Speed round':read?' · '+readSpeeds[q.level]+' WPM':' of '+levelCount(q.mode)}</b><strong>${stageLabel(q)}</strong><span id="seconds" hidden></span></div>
+        <div class="stage-strip"><b>Level ${q.level+1}${speedy?' · Speed round':read?' · '+readSpeeds[q.level]+' WPM':pattern?' · '+q.data.size+' steps':' of '+levelCount(q.mode)}</b><strong>${stageLabel(q)}</strong><span id="seconds" hidden></span></div>
         <div class="timer"><div></div></div>
         <div id="stage"></div>
       </div>
@@ -51,6 +56,13 @@ export function createArena(root,r,controls) {
       void bar?.offsetWidth
       bar?.classList.add('nope')
     }
+    if(pattern&&!observer){
+      if(reconnected||(room.taps?.length||0)>tapped)tapped=room.taps?.length||0
+      if(wrongTap()&&!missHeard){
+        missHeard=true
+        sound('wrong')
+      }
+    }
     dirty=true
   }
   function refresh(){
@@ -60,6 +72,25 @@ export function createArena(root,r,controls) {
     if(observer)root.querySelector('.survivors').innerHTML=roster(players,stage,q)
     const waiting=area.querySelector('.lock-count')
     if(waiting)waiting.textContent=active.filter(p=>p.locked).length+' of '+active.length+' locked in'
+    const row=area.querySelector('.dots')
+    if(row)row.outerHTML=dots(tapped,q.data.size)
+  }
+  function lightCube(i){
+    const el=area.querySelectorAll('.cube')[i]
+    el.classList.remove('lit')
+    void el.offsetWidth
+    el.classList.add('lit')
+    clearTimeout(cubeTimers[i])
+    cubeTimers[i]=setTimeout(()=>el.classList.remove('lit'),230)
+    sound('cube'+i)
+  }
+  // Every screen lights the same step at the same moment, straight from the clock.
+  function showPattern(elapsed){
+    const step=litStep(q.data.size,elapsed)
+    if(step===litNow)return
+    litNow=step
+    area.querySelectorAll('.cube').forEach((el,i)=>el.classList.toggle('lit',step>=0&&i===q.data.steps[step]))
+    if(step>=0)sound('cube'+q.data.steps[step])
   }
   const spelled=()=>picks.map(i=>q.data.letters[i]).join('')
   // Change tiles in place. Replacing a button mid-press would drop that tap.
@@ -84,6 +115,7 @@ export function createArena(root,r,controls) {
     el.style.transform=`translate(${-center*fit}px,-50%) scale(${fit})`
   }
   function picture(reveal){
+    if(pattern)return reveal?patternSteps(solution(q),!observer&&me.verdict==='miss'?me.answer:null):cubes()
     if(read)return reveal?optionList(q.data.options,false,solution(q),me?.answer):optionList(q.data.options)
     if(word)return reveal?wordBar(solution(q),q.data.size,true):letterTiles(q.data.letters)
     if(!head)return `<div class="stage-grid">${grid(reveal?q.data.boxes:[],reveal)}</div>`
@@ -91,9 +123,9 @@ export function createArena(root,r,controls) {
   }
   function review(){
     const answer=solution(q)
-    const result=read?q.data.ask:word?'The word was':head?answer+' inside':answer+' boxes'
+    const result=pattern?'The pattern was':read?q.data.ask:word?'The word was':head?answer+' inside':answer+' boxes'
     const outcome=observer?'':!me.lives?(me.verdict==='slow'?'Slowest! ':'')+'Out of lives':me.verdict==='fast'?'Fastest! '+(me.gained?'+1 life':'Lives already full'):me.verdict==='slow'?'Slowest! −1 life':me.verdict==='clear'?'Correct!':(me.verdict==='timeout'?'Time’s up!':'Missed!')+(q.endless?'':' −1 life')
-    const detail=observer?'':`<p class="verdict ${me.verdict}">${outcome}${me.answer==null||read?'':!word?' · You chose '+me.answer:(me.answer===answer?'':' · You found '+me.answer.toUpperCase())+' · '+tookText(me.took)}</p>`
+    const detail=observer?'':`<p class="verdict ${me.verdict}">${outcome}${me.answer==null||read||pattern?'':!word?' · You chose '+me.answer:(me.answer===answer?'':' · You found '+me.answer.toUpperCase())+' · '+tookText(me.took)}</p>`
     return `<h1>${result}</h1>${picture(true)}${detail}<p class="next-hint">${!observer&&!me.lives?(solo?'Practice over':q.last?'Round complete':'You’re out · Watch who’s left'):nextStageText(q,players.filter(p=>p.lives).length)}</p>`
   }
   function enter(next){
@@ -103,23 +135,28 @@ export function createArena(root,r,controls) {
     area.dataset.step=stage
     counter.hidden=!['answer','locked'].includes(stage)
     if(next==='intro'){
-      area.innerHTML=`<div class="intro"><div class="swatch ${q.mode}">${art(q.mode)}</div><h1>${game.name}</h1><p>${game.rules}</p><p class="low-tip">${q.endless?endlessTip(q):`${livesText(q.rules.lives)} · 3 ${read?'questions per story':'stages per level'} · ${(q.end-q.answer)/1000}s to answer${word&&q.competitive?'<br>Level 3 is a speed round: '+speedText(q.rules):''}`}</p><div class="countdown"></div></div>`
+      area.innerHTML=`<div class="intro"><div class="swatch ${q.mode}">${art(q.mode)}</div><h1>${game.name}</h1><p>${game.rules}</p><p class="low-tip">${q.endless?endlessTip(q):`${livesText(q.rules.lives)} · ${stagesPerLevel} ${read?'questions per story':'stages per level'} · ${(q.end-q.answer)/1000}s to answer${word&&q.competitive?'<br>Level 3 is a speed round: '+speedText(q.rules):''}`}</p><div class="countdown"></div></div>`
     }else if(next==='watch'){
       sound('go')
       if(read){
         story=storyWords(q.data.text)
         shownWord=null
         area.innerHTML=`<h1>Read the story</h1><div class="reader"><div class="rsvp"><span></span><b></b><span></span></div></div><p class="next-hint">${readSpeeds[q.level]} words a minute · Keep your eyes on the red letter</p>`
+      }else if(pattern){
+        litNow=-1
+        area.innerHTML='<h1>Watch the pattern</h1>'+cubes()
       }else area.innerHTML=head?'<h1>Count the people</h1><div class="scene"></div>':`<h1>Count the boxes</h1><div class="stage-grid">${grid(q.data.boxes)}</div>`
     }else if(next==='answer'){
       sound('answer')
-      area.innerHTML=`<h1>${speedy?'Be quick! The slowest loses a life':read?q.data.ask:game.prompt}</h1>`+(observer?picture(false)+'<p class="lock-count"></p>':read?optionList(q.data.options,true):word?letterTiles(q.data.letters,true)+wordBar('',q.data.size):`<output class="number" aria-live="polite">${digits||'–'}</output>${keypad()}`)
+      area.innerHTML=`<h1>${speedy?'Be quick! The slowest loses a life':read?q.data.ask:game.prompt}</h1>`+(observer?picture(false)+'<p class="lock-count"></p>':read?optionList(q.data.options,true):pattern?cubes(true)+dots(tapped,q.data.size):word?letterTiles(q.data.letters,true)+wordBar('',q.data.size):`<output class="number" aria-live="polite">${digits||'–'}</output>${keypad()}`)
       const button=area.querySelector('[data-do=submit]')
       if(button)button.disabled=!digits
+    }else if(next==='locked'&&wrongTap()){
+      area.innerHTML=`<div class="locked wrong">${icon('circle-x',74)}<h1>${me.lives?'Wrong cube! −1 life':'Wrong cube! Out of lives'}</h1><p class="lock-count"></p></div>`
     }else if(next==='locked'){
       area.innerHTML=`<div class="locked">${icon('circle-check',74)}<h1>${word?'Solved!':'Locked in!'}${digits?' · '+digits:word&&picks.length?' · '+spelled().toUpperCase():chosen!==null?' · '+q.data.options[chosen]:''}</h1><p class="lock-count"></p></div>`
     }else if(next==='reveal'){
-      if(host||!observer)sound(host||['clear','fast'].includes(me.verdict)?'right':'wrong')
+      if((host||!observer)&&!missHeard)sound(host||['clear','fast'].includes(me.verdict)?'right':'wrong')
       area.innerHTML=review()
     }else if(next==='loading'){
       area.innerHTML='<h1>Get ready</h1>'
@@ -130,7 +167,7 @@ export function createArena(root,r,controls) {
   }
   function tick(){
     if(done)return
-    const now=clock(),ready=q.data.boxes||q.data.waves||q.data.letters||q.data.options
+    const now=clock(),ready=q.data.boxes||q.data.waves||q.data.letters||q.data.options||q.data.steps
     const next=q.closedAt!=null?'reveal':now<q.watch?q.turn?'loading':'intro':now<q.answer?ready?'watch':'loading':now>=q.end?'end':locked?'locked':(word||read)&&!ready?'loading':'answer'
     if(next!==stage)enter(next)
     if(dirty)refresh()
@@ -147,6 +184,7 @@ export function createArena(root,r,controls) {
         if(t<=3&&!locked)sound('tick')
       }
     }else if(stage==='watch'&&read)showStoryWord(now-q.watch)
+    else if(stage==='watch'&&pattern)showPattern(now-q.watch)
     else if(stage==='watch'&&head&&now-lastDraw>=14){
       const elapsed=now-q.watch
       drawStreet(area.querySelector('.scene'),q.data,elapsed)
@@ -163,6 +201,13 @@ export function createArena(root,r,controls) {
       locked=true
       sound('lock')
       return submit(chosen)
+    }
+    if(pattern){
+      if(act!=='cube'||tapped>=q.data.size)return
+      tapped++
+      dirty=true
+      lightCube(+arg)
+      return submit(+arg)
     }
     if(word){
       if(sent)return
@@ -190,5 +235,5 @@ export function createArena(root,r,controls) {
     area.querySelector('[data-do=submit]').disabled=digits===''
   }
   tick()
-  return {update,input,unlock(){if(!me?.locked)locked=sent=false},destroy(){done=true;cancelAnimationFrame(frame)}}
+  return {update,input,unlock(){if(!me?.locked)locked=sent=false},destroy(){done=true;cubeTimers.forEach(clearTimeout);cancelAnimationFrame(frame)}}
 }

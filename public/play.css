@@ -98,8 +98,7 @@ body[data-phase=round] main{padding-top:78px;padding-bottom:28px}
   #decoration svg:nth-child(1){left:3%;top:16%}
   #decoration svg:nth-child(2){right:4%;top:18%}
   #decoration svg:nth-child(3){right:6%;top:44%}
-  .cards{grid-template-columns:repeat(3,1fr)}
-  .card{min-height:160px;border-radius:20px}
+  .card{border-radius:20px}
   .card .game-art{width:87%}
   .card i{width:24px;height:24px;right:7px;top:7px}
   .home-actions{width:min(100%,560px)}
@@ -124,7 +123,9 @@ body[data-phase=round] main{padding-top:78px;padding-bottom:28px}
   .home-actions .btn{min-height:55px;border-radius:15px;font-size:21px;gap:9px;border-width:2.5px;box-shadow:0 4px 0 var(--ink)}
   .shelf{margin:45px 0 0;transform:none;width:100%}
   .shelf h2{font-size:24px}
-  .cards{gap:12px}
+  .cards{gap:12px;grid-template-columns:repeat(6,1fr)}
+  .card:nth-child(n){grid-column:span 2}
+  .card:nth-child(7){grid-column:3/span 2}
   .card{font-size:20px;min-height:136px;padding:18px 7px 12px;border-width:2.5px;box-shadow:0 4px 0 var(--ink),inset 0 3px 0 #fff6}
   .card .game-art{width:92%}
   .card i{width:18px;height:18px;right:5px;top:5px;border-width:1.7px}
@@ -199,6 +200,7 @@ body[data-phase=round] main{padding-top:78px;padding-bottom:28px}
   .shelf h2{font-size:22px}
   .shelf h2:before,.shelf h2:after{width:30px;height:2px}
   .cards{grid-template-columns:1fr;gap:13px;margin-top:17px}
+  .card:nth-child(n){grid-column:auto}
   .card{flex-direction:row;min-height:clamp(65px,9.8svh,90px);padding:5px 15px;justify-content:start;gap:clamp(12px,4vw,24px);font-size:clamp(20px,5.7vw,24px);border-radius:16px}
   .card .game-art{width:30%;max-width:104px}
   .card i{position:static;margin-left:auto;width:25px;height:25px;border-width:2px}

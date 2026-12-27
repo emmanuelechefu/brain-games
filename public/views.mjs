@@ -1,7 +1,8 @@
 import { icon } from './icons.mjs'
-import { games,modes,avatarNames,maxPlayers,solution,lowLayouts,lowSizes,levelCount,levelName,livesText,wordLevels,stagesPerLevel,ruleOptions,defaultRules } from './game.mjs'
+import { games,modes,avatarNames,maxPlayers,solution,lowLayouts,lowSizes,levelCount,levelName,livesText,wordLevels,stagesPerLevel,refillLevels,refills,numberWord,ruleOptions,defaultRules } from './game.mjs'
 import { raceLength,ordinal,raceTime } from './race.mjs'
 import { readSpeeds } from './reading.mjs'
+import { patternSizes,cubeNames } from './pattern.mjs'
 import { art,avatar,logo,grid,street,colors } from './art.mjs'
 import qrcode from './qrcode.mjs'
 
@@ -47,15 +48,19 @@ export function help(){
   <div class="steps">
     <div>${icon('monitor-play',28)}<p><b>Host a game</b>Open a room on the big screen. Pick the games and number of rounds.</p></div>
     <div>${icon('smartphone',28)}<p><b>Join on your phones</b>Connect to the same Wi-Fi. Scan the QR code or use the address and game code in the lobby. Up to ${maxPlayers} people can play.</p></div>
-    <div>${icon('trophy',28)}<p><b>Play to win</b>Each round is worth up to 1,000 points. You start with two lives unless the host changes that. A miss or timeout costs one. Survive three stages to refill your lives at the next level. Last player standing wins. Quick Math is a race with no lives, so the first to finish wins.</p></div>
+    <div>${icon('trophy',28)}<p><b>Play to win</b>Each round is worth up to 1,000 points. You start with two lives unless the host changes that. A miss or timeout costs one, and they only come back every ${numberWord(refillLevels)} levels. Last player standing wins. Quick Math is a race with no lives, so the first to finish wins.</p></div>
   </div>
   <p class="muted">Tap any mini-game on the home screen to practice.</p>${action('close','Got it')}`
 }
+const stages=numberWord(stagesPerLevel)
+const longNames=modes.filter(refills).map(m=>games[m].name)
+const longGames=longNames.slice(0,-1).join(', ')+' and '+longNames.at(-1)
+const livesNote=m=>refills(m)?`and your lives refill ${levelCount(m)>2*refillLevels?'every':'after'} ${numberWord(refillLevels)} ${m==='low'?'sizes':'levels'}`:'and lives don’t refill, so make them last'
 export function about(m,rules=defaultRules){
   return `<div class="swatch ${m}">${art(m)}</div><h2 id="dialogTitle">${games[m].name}</h2>
    <p>${games[m].rules}</p>
    ${m==='low'?lowTrack(0):''}
-   <p class="muted">${m==='math'?'Answers are checked as you type. A wrong one stuns you for a moment, then you try again. The next questions show below, so you can think ahead.':m==='low'?'Running out of time costs a life too. After three stages with 12 numbers, sudden death gives you one life and less time to answer.':m==='word'?`You start with ${wordLevels[0].size} letters and ${wordLevels[0].seconds} seconds. By level 5 it’s ${wordLevels[4].size} letters in ${wordLevels[4].seconds}. Running out of time costs a life. Survive three stages to refill your lives. In a match, level 3 is a speed round: the fastest player wins back a lost life and the slowest loses one.`:m==='read'?`The words start at ${readSpeeds[0]} a minute and speed up each level, to ${readSpeeds.at(-1)}. Keep your eyes on the red letter. Every question has six options. A wrong answer or running out of time costs a life. Each level has a new story and refills your lives.`:'Tap Lock in before time runs out. A miss or timeout costs a life. Survive three stages to refill your lives. After five levels, sudden death starts with one life and a shorter timer.'}</p>
+   <p class="muted">${m==='math'?'Answers are checked as you type. A wrong one stuns you for a moment, then you try again. The next questions show below, so you can think ahead.':m==='low'?'Running out of time costs a life too. Each size has '+stages+' stages, '+livesNote(m)+'. After '+lowSizes.at(-1)+' numbers, sudden death gives you one life and less time to answer.':m==='word'?`You start with ${wordLevels[0].size} letters and ${wordLevels[0].seconds} seconds. By level 5 it’s ${wordLevels[4].size} letters in ${wordLevels[4].seconds}. Running out of time costs a life. Each level has ${stages} stages, ${livesNote(m)}. In a match, level 3 is a speed round: the fastest player wins back a lost life and the slowest loses one.`:m==='read'?`The words start at ${readSpeeds[0]} a minute and speed up each level, to ${readSpeeds.at(-1)}. Keep your eyes on the red letter. Every question has six options. A wrong answer or running out of time costs a life. Each level has a new story, ${livesNote(m)}.`:m==='pattern'?`The first patterns have ${patternSizes[0]} steps and each level adds one, up to ${patternSizes.at(-1)}. Long ones give you extra time. A wrong tap or running out of time costs a life. Each level has ${stages} stages, ${livesNote(m)}. After ${levelCount(m)} levels, sudden death starts with one life and a shorter timer.`:`Tap Lock in before time runs out. A miss or timeout costs a life. Each level has ${stages} stages, ${livesNote(m)}. After five levels, sudden death starts with one life and a shorter timer.`}</p>
    ${m==='head'?'<p class="muted">From level 3, watch both sides. People arrive and leave at the same time.</p>':''}
    <button class="settings" data-do="rules:${m}">
      <span>${m==='math'?rules.stun+'s stun':(m==='low'?rules.reveal+'s reveal · ':'')+(m==='word'?'':rules.answer+'s to answer · ')+livesText(rules.lives)}</span>
@@ -67,9 +72,9 @@ export function about(m,rules=defaultRules){
 export function levels(m){
   return `<h2 id="dialogTitle">Endless practice</h2>
    <p><b>${games[m].name}</b></p>
-   <p>${m==='low'?'How many numbers?':m==='read'?'How many words a minute?':'Which level?'}</p>
-   <div class="levels">${Array.from({length:levelCount(m)},(_,i)=>`<button class="round-btn" data-do="endless:${m}:${i}" aria-label="${levelName(m,i)}">${m==='low'?lowSizes[i]:m==='read'?readSpeeds[i]:i+1}</button>`).join('')}</div>
-   <p class="muted">${m==='read'?'You get a new story at this speed after every three questions.':'You get a new puzzle at this level every time.'} No lives to lose. Keep going until you exit.</p>`
+   <p>${m==='low'?'How many numbers?':m==='read'?'How many words a minute?':m==='pattern'?'How many steps?':'Which level?'}</p>
+   <div class="levels">${Array.from({length:levelCount(m)},(_,i)=>`<button class="round-btn" data-do="endless:${m}:${i}" aria-label="${levelName(m,i)}">${m==='low'?lowSizes[i]:m==='read'?readSpeeds[i]:m==='pattern'?patternSizes[i]:i+1}</button>`).join('')}</div>
+   <p class="muted">${m==='read'?'You get a new story at this speed after every '+stages+' questions.':'You get a new puzzle at this level every time.'} No lives to lose. Keep going until you exit.</p>`
 }
 export function join(code,name,choice){
   return `<form id="join" class="panel">
@@ -148,7 +153,7 @@ export function settings(r) {
     <label class="mode-check"><input type="checkbox" name="modes" value="${m}" ${selected.includes(m)?'checked':''}><i class="${m}">${art(m)}</i>${games[m].name}<span>${icon('check',19)}</span></label>`).join('')}</fieldset>
     ${choices('Rounds per game','repeat',[1,3,5],repeat)}
     ${ruleChoices(rules,'Lives per player')}
-    <p class="muted">Quick Math is a race with no lives. A wrong answer stuns you instead, and none of the other times apply. Word Scramble sets its own countdown for each level. The other rounds last until everyone is out. Every three stages, survivors refill their lives and move up a level. Sudden death always has one life and less time to answer.</p>
+    <p class="muted">Quick Math is a race with no lives. A wrong answer stuns you instead, and none of the other times apply. Word Scramble sets its own countdown for each level. The other rounds last until everyone is out. Each level has ${stages} stages. Lives refill every ${numberWord(refillLevels)} levels in ${longGames}. The other games go to sudden death before that. Sudden death always has one life and less time to answer.</p>
     ${saveButtons}
   </form>`
 }
@@ -215,6 +220,13 @@ export const optionLetters='ABCDEF'
 // Pass the right option to mark the answers, along with this player's choice.
 export const optionList=(options,live=false,right=null,chosen=null)=>`<div class="options ${right===null?'':'marked'}">${options.map((text,i)=>`
   <button class="option ${i===right?'right':''} ${i===chosen?'chosen':''}" data-do="option:${i}" ${live?'':'disabled'}><i>${optionLetters[i]}</i><span>${esc(text)}</span>${i===right?icon('check',22):right!==null&&i===chosen?icon('x',22):''}</button>`).join('')}</div>`
+export const cubes=(live=false)=>`<div class="cubes">${cubeNames.map((name,i)=>`<button class="cube cube-${i}" data-do="cube:${i}" aria-label="${name} cube" ${live?'':'disabled'}></button>`).join('')}</div>`
+export const dots=(on,size)=>`<div class="dots ${size>12?'long':''}" aria-label="${on} of ${size} tapped">${Array.from({length:size},(_,i)=>`<i class="${i<on?'on':''}"></i>`).join('')}</div>`
+// The sequence in order. A player's wrong tap is always their last one.
+export function patternSteps(steps,taps=null){
+  const row=(list,cls,mark)=>`<div class="steps-row ${cls} ${steps.length>8?'long':''}">${list.map((c,i)=>`<i class="cube-${c} ${mark&&i===list.length-1?'off':''}" aria-label="${cubeNames[c]}">${mark&&i===list.length-1?icon('x',20):cls?'':i+1}</i>`).join('')}</div>`
+  return row(steps,'')+(taps?.length?'<p class="steps-label">You tapped</p>'+row(taps,'yours',true):'')
+}
 const letterRows={3:[1,2],4:[2,2],5:[2,3],6:[3,3]}
 export function letterTiles(letters,live=false){
   let i=0
@@ -263,6 +275,7 @@ function reveal(q) {
   if(q.mode==='low') return `<h2>Correct order</h2>${board(q.data.tiles,answer,true,true)}
     <b>${answer.map(i=>q.data.tiles[i]).join(' → ')}</b>`
   if(q.mode==='word') return `<h2>The word was</h2>${wordBar(answer,q.data.size,true)}`
+  if(q.mode==='pattern') return `<h2>The pattern was</h2>${patternSteps(answer)}`
   if(q.mode==='read') return `<h2>${esc(q.data.ask)}</h2><strong>${esc(q.data.options[answer])}</strong>`
   if(q.mode==='box') return `<h2>${answer} boxes</h2>${grid(q.data.boxes,true)}`
   const entered=q.data.waves.reduce((n,w)=>n+w.enter,0)
@@ -305,7 +318,7 @@ export function result(r,solo=false) {
       <div class="panel reveal ${solo?q.mode:'low'}">${race?solo?raceRun(me.result):raceSummary(r,me):!solo?survivalSummary(r,me):reveal(q)}</div>
       ${solo?`<div class="solo-actions">
       ${race?`<b>${raceLength} questions</b>`:`<b>${low?q.data.size+' numbers':'Level '+(q.level+1)} · ${stageLabel(q)}</b>
-      <p>${me.result.ms===null?'No answer locked in':`${Array.isArray(me.result.value)?'Your taps · '+me.result.value.map(i=>q.data.tiles[i]).join(' → '):'Your answer · '+(q.mode==='read'?esc(q.data.options[me.result.value]):String(me.result.value).toUpperCase())} (${(me.result.ms/1000).toFixed(2)}s)`}</p>`}
+      <p>${me.result.ms===null?'No answer locked in':`${Array.isArray(me.result.value)?'Your taps · '+me.result.value.map(i=>q.mode==='pattern'?cubeNames[i]:q.data.tiles[i]).join(' → '):'Your answer · '+(q.mode==='read'?esc(q.data.options[me.result.value]):String(me.result.value).toUpperCase())} (${(me.result.ms/1000).toFixed(2)}s)`}</p>`}
       ${action('practice:'+q.mode,'Play again','rotate-ccw')}${action('home','Back home','house','white')}</div>`:`
       <div class="ranking"><div class="panel"><h2>Leaderboard</h2>${scoreboard(r)}</div>
         ${host?action('next',last?'Final scores':'Next round',last?'trophy':'arrow-right'):'<p class="muted">Waiting for the host…</p>'}

@@ -1,0 +1,46 @@
+/* Pattern Memory: gray cubes that show their color only while lit. */
+.cubes {display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,2.2svh,22px);width:min(100%,46svh,400px);margin:0 auto}
+.cube {
+  aspect-ratio:1;border:var(--line);border-radius:clamp(20px,3.4svh,32px);background:#e5e1ec;box-shadow:0 6px 0 var(--ink);
+  transition:background-color .09s ease,transform .09s ease,box-shadow .09s ease
+}
+.cube-0 {--lit:#ff4d57}
+.cube-1 {--lit:#2aa9f5}
+.cube-2 {--lit:#4cc458}
+.cube-3 {--lit:#ffcb1f}
+.cube.lit {
+  background:var(--lit);transform:translateY(3px) scale(1.03);
+  box-shadow:0 3px 0 var(--ink),0 0 0 7px color-mix(in srgb,var(--lit) 38%,transparent),inset 0 7px 0 #ffffff55
+}
+.dots {display:flex;justify-content:center;gap:9px;margin:clamp(18px,3svh,30px) auto 0}
+.dots i {width:15px;height:15px;border:2.5px solid var(--ink);border-radius:50%;background:white}
+.dots i.on {background:var(--purple)}
+/* Up to 23 steps, so the dots and the reveal wrap and shrink. */
+.dots.long {flex-wrap:wrap;gap:6px 7px;max-width:290px}
+.dots.long i {width:13px;height:13px;border-width:2px}
+/* The reveal lists the sequence, and the player's own taps when they missed. */
+.steps-row {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:clamp(5px,1.4vw,9px);margin:4px auto 14px}
+.steps-row i {
+  display:grid;place-items:center;width:clamp(33px,5.4svh,46px);aspect-ratio:1;border:2.5px solid var(--ink);border-radius:12px;
+  background:var(--lit);box-shadow:0 3px 0 var(--ink);font:600 17px/1 var(--title)
+}
+.steps-label {font-size:15px;font-weight:800;color:var(--muted);margin:0 0 6px}
+.steps-row.yours i {width:clamp(27px,4.3svh,36px);border-radius:10px}
+.steps-row.long {gap:5px;max-width:430px}
+.steps-row.long i {width:clamp(27px,4.2svh,36px);border-radius:9px;border-width:2px;box-shadow:0 2px 0 var(--ink);font-size:14px}
+.steps-row.yours.long i {width:clamp(21px,3.2svh,27px);border-radius:7px}
+.steps-row .off {position:relative;opacity:1}
+.steps-row .off svg {width:80%;stroke-width:4}
+.locked.wrong>svg {color:#b62440}
+.low-host .cubes {width:min(100%,38svh,360px)}
+@media(max-width:760px){
+  .cubes {width:min(88%,44svh)}
+  .low-host .cubes {width:min(62%,25svh)}
+  .low-host .cube {border-width:2.5px;border-radius:18px;box-shadow:0 4px 0 var(--ink)}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:540px){
+  .cubes,.low-host .cubes {width:min(100%,52svh);gap:10px}
+  .cube {border-radius:16px}
+  .dots {margin-top:10px}
+  .dots.long {max-width:none}
+}
