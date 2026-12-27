@@ -6,8 +6,8 @@ import WebSocket from '../vendor/ws/wrapper.mjs'
 import { makeServer } from '../server.mjs'
 import { modes,maxPlayers,avatarNames,puzzle,solution,judge,validInput,lowSizes,wordLevels,defaultSettings,matchRounds } from '../public/game.mjs'
 
-// Quick Math, Speed Read and Pattern Memory have their own test files.
-const levelled=modes.filter(m=>!['math','read','pattern'].includes(m))
+// Quick Math, Speed Read, Pattern Memory and Bible Verses have their own test files.
+const levelled=modes.filter(m=>!['math','read','pattern','verse'].includes(m))
 
 test('puzzles at every difficulty have a usable, consistent solution',()=>{
   for(const mode of levelled) for(let level=0;level<(mode==='low'?lowSizes.length:5);level++) for(let n=0;n<150;n++){

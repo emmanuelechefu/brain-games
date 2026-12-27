@@ -330,6 +330,8 @@ document.addEventListener('keydown',e=>{
     if(pick>=0){e.preventDefault();arena.input('option',pick)}
     return
   }
+  // Verses are typed into real text boxes.
+  if(room.question.mode==='verse')return
   if(room.question.mode==='pattern'){
     const pick='1234'.indexOf(e.key)
     if(pick>=0){e.preventDefault();arena.input('cube',pick)}
@@ -355,6 +357,7 @@ document.addEventListener('submit',e=>{
     send({type:'settings',modes,repeat:+data.get('repeat'),order:data.get('order'),rules:pickedRules(data)})
     dialog.close()
   }
+  if(e.target.id==='verseAnswer')arena?.input('submit')
   if(e.target.id==='practiceSettings'){
     practiceRules=changeRules(practiceRules,pickedRules(data))||practiceRules
     localStorage.setItem('practiceRules',JSON.stringify(practiceRules))

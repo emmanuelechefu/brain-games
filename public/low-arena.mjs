@@ -1,5 +1,6 @@
 import {games,stagesPerLevel,solution,nextStageText,livesText} from './game.mjs'
 import {avatar,art} from './art.mjs'
+import {placeText} from './bible.mjs'
 import {optionLetters,board,label,lowTrack,esc,many,hearts,stageLabel,tally,endlessTip} from './views.mjs'
 import {icon} from './icons.mjs'
 
@@ -38,7 +39,7 @@ export const tookText=ms=>(ms/1000).toFixed(2)+'s'
 export function roster(players,state,q){
   return players.map(p=>`<article class="survivor ${!p.lives?'out':p.verdict|| (p.locked?'ready':'')}">
     ${avatar(p.avatar)}
-    <div><b>${esc(p.name)}</b><span>${state==='reveal'&&!['low','word','pattern'].includes(q.mode)&&p.answer!=null?(q.mode==='read'?optionLetters[p.answer]:p.answer)+' · ':''}${status(p,state,q.mode)}${state==='reveal'&&q.mode==='word'&&p.took!=null?' · '+tookText(p.took):''}</span></div>
+    <div><b>${esc(p.name)}</b><span>${state==='reveal'&&!['low','word','pattern'].includes(q.mode)&&p.answer!=null?(q.mode==='read'?optionLetters[p.answer]:q.mode==='verse'?placeText(p.answer):p.answer)+' · ':''}${status(p,state,q.mode)}${state==='reveal'&&q.mode==='word'&&p.took!=null?' · '+tookText(p.took):''}</span></div>
     ${hearts(p.lives,q.sudden,q.rules.lives)}
   </article>`).join('')
 }

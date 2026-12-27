@@ -103,6 +103,11 @@ export function publicQuestion(q,now){
     return {...q,data:{step,ask,options,...(step===0&&now<q.answer?{text}:{})}}
   }
   if(q.mode==='math')return now>=q.watch-200?q:{...q,data:{}}
+  // The verse stays up while players type. Its reference waits for the reveal.
+  if(q.mode==='verse'&&q.closedAt==null){
+    const {parts,text}=q.data
+    return {...q,data:now>=q.watch-200?{parts,text}:{parts}}
+  }
   // The letters stay up while players answer. The words wait for the reveal.
   if(q.mode==='word'&&q.closedAt==null){
     const {letters,size}=q.data

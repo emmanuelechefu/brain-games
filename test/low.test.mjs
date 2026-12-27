@@ -5,8 +5,8 @@ import {lowSizes,lowLayouts,solution,puzzle,beginRun,gradeStage,prepareStage,que
 import {wordLists,drawWord} from '../public/words.mjs'
 import {board,about,levels,practiceSettings,settings,stageLabel,tally} from '../public/views.mjs'
 
-// Quick Math, Speed Read and Pattern Memory have their own test files.
-const levelled=modes.filter(m=>!['math','read','pattern'].includes(m))
+// Quick Math, Speed Read, Pattern Memory and Bible Verses have their own test files.
+const levelled=modes.filter(m=>!['math','read','pattern','verse'].includes(m))
 
 test('grid positions match the sketch during preview, input and review',()=>{
   const masks=[
@@ -234,7 +234,7 @@ test('levels have two stages, and lives only come back after every five levels',
   // Games with five levels reach sudden death before a refill.
   const refillTurns={low:[10],read:[10],pattern:[10,20,30]}
   assert.deepEqual(modes.filter(refills),Object.keys(refillTurns))
-  assert.deepEqual(modes.map(levelCount),[9,5,5,5,1,10,20])
+  assert.deepEqual(modes.map(levelCount),[9,5,5,5,1,10,20,5])
   for(const mode of modes.filter(m=>m!=='math')){
     assert.equal(regularStages(mode),levelCount(mode)*2)
     for(let turn=0;turn<regularStages(mode)+3;turn++){
@@ -252,7 +252,7 @@ test('levels have two stages, and lives only come back after every five levels',
   assert.ok(about('read').includes('your lives refill after five levels'))
   assert.ok(about('pattern').includes('your lives refill every five levels. After 20 levels, sudden death'))
   assert.ok(settings({settings:{modes,repeat:3,rules:defaultRules}}).includes('every five levels in Low to High, Speed Read and Pattern Memory.'))
-  for(const mode of ['head','box','word'])assert.ok(about(mode).includes('lives don’t refill'),mode)
+  for(const mode of ['head','box','word','verse'])assert.ok(about(mode).includes('lives don’t refill'),mode)
   for(const mode of modes)assert.ok(!/three stages/.test(about(mode)))
 })
 

@@ -125,7 +125,7 @@ body[data-phase=round] main{padding-top:78px;padding-bottom:28px}
   .shelf h2{font-size:24px}
   .cards{gap:12px;grid-template-columns:repeat(6,1fr)}
   .card:nth-child(n){grid-column:span 2}
-  .card:nth-child(7){grid-column:3/span 2}
+  .card:nth-child(7){grid-column:2/span 2}
   .card{font-size:20px;min-height:136px;padding:18px 7px 12px;border-width:2.5px;box-shadow:0 4px 0 var(--ink),inset 0 3px 0 #fff6}
   .card .game-art{width:92%}
   .card i{width:18px;height:18px;right:5px;top:5px;border-width:1.7px}

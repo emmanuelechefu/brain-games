@@ -111,6 +111,12 @@ function letter(x,y,r,l) {
   </g>`
 }
 const cube=(x,y,fill)=>`<rect x="${x}" y="${y+4}" width="46" height="44" rx="11" fill="${ink}"/><rect x="${x}" y="${y}" width="46" height="44" rx="11" fill="${fill}"/><path d="M${x+9} ${y+13}Q${x+9} ${y+8} ${x+14} ${y+8}H${x+25}" stroke="#fff" stroke-opacity=".7" stroke-width="3.5"/>`
+const holyBook=`
+  <path d="M68 12H146Q156 12 156 22V96Q156 106 146 106H68Q56 106 56 94V24Q56 12 68 12Z" fill="#a8432f"/>
+  <path d="M69 88H156V104H69Q61 104 61 96Q61 88 69 88Z" fill="#fff6df"/><path d="M74 96H154" stroke-width="2.2"/>
+  <path d="M69 13V87" stroke-width="3"/>
+  <path d="M111 24V74M95 41H127" stroke-width="15"/><path d="M111 24V74M95 41H127" stroke="#ffdf44" stroke-width="8"/>
+  <path d="M136 92V119L143 112L150 119V92Z" fill="#2aa9f5" stroke-width="3"/>`
 export function art(mode){
   let body
   if(mode==='low') body=`
@@ -148,6 +154,8 @@ export function art(mode){
   else if(mode==='pattern') body=`
     ${cube(60,3,'#ff4d57')}${cube(114,3,'#2aa9f5')}${cube(60,57,'#4cc458')}${cube(114,57,'#ffcb1f')}
     ${shine(35,38,.9,'#fff')}${shine(188,76,.9)}${shine(186,20,.55,'#fff')}`
+  else if(mode==='verse') body=`
+    ${holyBook}${shine(32,46,.9,'#fff')}${shine(184,31,.75)}${shine(187,80,.55,'#fff')}`
   else body=`
     ${parcel(77,83)}${parcel(143,83)}${parcel(110,34)}
     ${shine(34,51,1,'#fff')}${shine(182,42,.8)}${shine(195,89,.54,'#fff')}
