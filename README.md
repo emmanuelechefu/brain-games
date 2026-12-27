@@ -1,6 +1,6 @@
 # Brain Rush
 
-One computer hosts a live match for one to four players on phones. The host has a separate screen and controls the pace. The phones only need a browser.
+One computer hosts a live match for one to 12 players on phones. The host has a separate screen and controls the pace. The phones only need a browser.
 
 ## Start on Windows
 
@@ -14,7 +14,7 @@ The computer needs Node.js 20 or later. All libraries, fonts and illustrations a
 
 ## Watch four simulated players
 
-Start the server, then open the [four-player replay](http://localhost:3210/demo.html). If your game uses another address, add `/demo.html` to that address. The replay shows a recorded match between four automated players, with one round of each game. It was recorded with a three-second card reveal. It runs independently of any live room.
+Start the server, then open the [four-player replay](http://localhost:3210/demo.html). If your game uses another address, add `/demo.html` to that address. The replay shows a recorded match between four automated players, with one round of each game. It was recorded with a three-second card reveal and an older rule that ended each round when one player was left. It runs independently of any live room.
 
 Select a game to jump to its first stage. Choose **Sudden death** to skip to the end of that game. Drag the timeline to review a moment, or select **1×** to change the speed. The speaker button turns on sound.
 
@@ -22,7 +22,7 @@ Select a game to jump to its first stage. Choose **Sudden death** to skip to the
 
 Every round starts with **two lives per player** unless the host changes it. Everyone sees the same question. A stage ends when all remaining players lock in or the answer window expires, after ten seconds by default. A wrong answer or timeout costs one life. In Head Count and Box Count, answers are revealed together. In Low to High, a wrong tap costs its life immediately. Players who run out of lives can watch until the next round.
 
-After three stages, survivors start the next level with all their lives back. Spending your last life on the third stage still eliminates you. The last survivor wins. Players eliminated together tie. In solo practice or a one-phone room, the run ends when you lose your last life.
+After three stages, survivors start the next level with all their lives back. Spending your last life on the third stage still eliminates you. A round ends when every player is out. The last player standing keeps going until they lose their last life too, and wins the round. Players eliminated together tie. Solo practice and one-phone rooms end the same way. The host can end a round early.
 
 - **Low to High** starts at four numbers. Study the grid for two seconds, or the time the host chose, then tap the hidden numbers from lowest to highest. Each card you tap shows its number. The first wrong tap costs a life and ends your attempt at that grid. Each level adds one number, up to 12.
 - **Head Count** starts with people in a field. Count them before the house drops. Add everyone who walks in and subtract everyone who leaves. Enter the total and tap **Lock in**. Each level adds a wave of people and speeds up their movement. In levels 1 and 2, groups enter or leave one at a time. From level 3 onwards, one group enters as another leaves on the opposite side. Each group has one to three people.
@@ -32,9 +32,11 @@ After three stages, survivors start the next level with all their lives back. Sp
 
 ## Scoring
 
-Each round awards 1,000, 750, 500 or 250 points for first through fourth. Tied players receive the same points. If nobody answered correctly, the round awards zero points. A one-phone room awards up to 1,000 points for surviving all regular stages. The highest combined score wins the match.
+First place in a round is worth 1,000 points. With up to four players, the next places earn 750, 500 and 250. In bigger rooms the points drop in smaller, even steps, so every place earns something. With 12 players, last place is worth 80. Tied players receive the same points. If nobody answered correctly, the round awards zero points. A one-phone room awards up to 1,000 points for surviving all regular stages. The highest combined score wins the match.
 
-To practice without a room, select a mini-game on the home screen and choose **Practice solo**. Practice uses the default settings.
+To practice without a room, select a mini-game on the home screen and choose **Practice solo**. Use **Settings** in the same window to change the time to answer, the lives and, for Low to High, how long the cards are shown. The options and defaults match the host's. Your choices apply to every game you practice and are remembered in that browser.
+
+To drill one level, choose **Endless practice** instead and pick 4 to 12 numbers in Low to High, or level 1 to 5 in the other games. You get a new puzzle at that level every time, with no lives and no stages to clear. The screen counts your correct answers. Choose **Exit practice** when you want to stop.
 
 ## Connections
 

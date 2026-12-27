@@ -6,7 +6,7 @@ import { extname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { execFile } from 'node:child_process'
 import { WebSocketServer } from './vendor/ws/wrapper.mjs'
-import { modes, avatarNames, defaultRules, changeRules } from './public/game.mjs'
+import { modes, avatarNames, maxPlayers, defaultRules, changeRules } from './public/game.mjs'
 import { startRound, answerStage, tickRound, publicQuestion, publicRun, publicTaps, roundResult } from './low-round.mjs'
 
 export function addresses(){
@@ -156,7 +156,7 @@ export function makeServer(){
       if(type!=='join') return
       if(!room) return error(ws,'Room not found. Check the six-digit game code.')
       if(room.phase!=='lobby') return error(ws,'The match is underway. Wait for the next lobby.')
-      if(room.players.length>=4) return error(ws,'Room full. All four seats are taken.')
+      if(room.players.length>=maxPlayers) return error(ws,`Room full. All ${maxPlayers} seats are taken.`)
       const name=typeof msg.name==='string'?msg.name.trim().replace(/\s+/g,' '):''
       if(!name||name.length>14||/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(name)) return error(ws,'Enter a name up to 14 characters.')
       if(room.players.some(p=>p.name.toLowerCase()===name.toLowerCase())) return error(ws,'That name is taken. Pick another one.')

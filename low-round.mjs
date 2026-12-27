@@ -40,15 +40,16 @@ export const publicTaps=(p,q)=>q.mode==='low'?tapNumbers(q,p.taps):[]
 function settle(players,q,now){
   for(const p of players)p.run=gradeStage(p.run,q,p.entry)
   q.closedAt=now
-  q.last=players.filter(p=>p.run.lives).length<=(q.competitive?1:0)
+  q.last=players.every(p=>!p.run.lives)
   q.until=now+stageBreak(q,q.last)
 }
 
 // Return the next wake-up time. The room owns a single question and deadline.
+// The last player standing keeps going, so a round only ends once everyone is out.
 export function tickRound(room,now=Date.now()){
   const {q,players}=room
   const active=players.filter(p=>p.run.lives)
-  const over=active.length<=(q.competitive?1:0)
+  const over=!active.length
   if(q.closedAt!=null){
     if(now<q.until)return q.until
     if(q.last||over)return null
@@ -81,6 +82,8 @@ export function roundResult(p,players,q){
     (other.run.survived===survived&&other.run.lives&&!lives)).length
   const place=ahead+1
   const winner=q.competitive&&place===1
-  const points=!players.some(p=>p.run.cleared)?0:q.competitive?Math.max(0,1000-250*ahead):Math.round(Math.min(1,survived/regularStages(q.mode))*1000)
+  // Everyone's place is worth something. Up to four players this is 1000, 750, 500, 250.
+  const share=1-ahead/Math.max(4,players.length)
+  const points=!players.some(p=>p.run.cleared)?0:q.competitive?Math.round(share*100)*10:Math.round(Math.min(1,survived/regularStages(q.mode))*1000)
   return {lives,survived,cleared,outAt,verdict,place,winner,correct:winner||!q.competitive&&cleared>0,points}
 }

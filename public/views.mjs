@@ -1,11 +1,13 @@
 import { icon } from './icons.mjs'
-import { games,modes,avatarNames,solution,lowLayouts,lowSizes,stagesPerLevel,ruleOptions,defaultRules } from './game.mjs'
+import { games,modes,avatarNames,maxPlayers,solution,lowLayouts,lowSizes,levelCount,levelName,livesText,stagesPerLevel,ruleOptions,defaultRules } from './game.mjs'
 import { art,avatar,logo,grid,street,colors } from './art.mjs'
 import qrcode from './qrcode.mjs'
 
 export const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 export const points=n=>n.toLocaleString('en-US')
 export const codeText=code=>code.slice(0,3)+' '+code.slice(3)
+// Longer player lists switch to a compact layout.
+export const many=list=>list.length>4?'many':''
 export const small=(act,label,img)=>`<button class="round-btn" data-do="${act}" aria-label="${label}" title="${label}">${icon(img)}</button>`
 export const action=(act,text,img='',cls='primary',disabled=false)=>`<button data-do="${act}" class="btn ${cls}" ${disabled?'disabled':''}>${img?icon(img,26):''}${text}</button>`
 export const label=(text,img)=>`<div class="eyebrow">${img?icon(img,18):''}${text}</div>`
@@ -25,7 +27,7 @@ export function decoration(){
 export function home() {
   return `<section class="home">
     <h1 aria-label="Brain Rush">${logo()}</h1>
-    <p class="tagline">A brain training party for <strong>1–4 players</strong></p>
+    <p class="tagline">A brain training party for <strong>1–${maxPlayers} players</strong></p>
     <div class="actions home-actions">
       ${action('create','Host a game','monitor-play')}
       ${action('join','Join a game','smartphone','white')}
@@ -42,18 +44,30 @@ export function help(){
   return `<h2 id="dialogTitle">How to play</h2>
   <div class="steps">
     <div>${icon('monitor-play',28)}<p><b>Host a game</b>Open a room on the big screen. Pick the games and number of rounds.</p></div>
-    <div>${icon('smartphone',28)}<p><b>Join on your phones</b>Connect to the same Wi-Fi. Scan the QR code or use the address and game code in the lobby. Up to four people can play.</p></div>
+    <div>${icon('smartphone',28)}<p><b>Join on your phones</b>Connect to the same Wi-Fi. Scan the QR code or use the address and game code in the lobby. Up to ${maxPlayers} people can play.</p></div>
     <div>${icon('trophy',28)}<p><b>Play to win</b>Each round is worth up to 1,000 points. You start with two lives unless the host changes that. A miss or timeout costs one. Survive three stages to refill your lives at the next level. Last player standing wins.</p></div>
   </div>
   <p class="muted">Tap any mini-game on the home screen to practice.</p>${action('close','Got it')}`
 }
-export function about(m){
+export function about(m,rules=defaultRules){
   return `<div class="swatch ${m}">${art(m)}</div><h2 id="dialogTitle">${games[m].name}</h2>
    <p>${games[m].rules}</p>
    ${m==='low'?lowTrack(0):''}
-   <p class="muted">${m==='low'?'You start with 2 lives. Everyone gets the same grid for '+defaultRules.reveal+' seconds, then up to 10 seconds to tap. A wrong tap costs a life right away and ends that grid. Running out of time costs a life too. After three stages with 12 numbers, sudden death gives you one life and less time to answer.':'Tap Lock in within 10 seconds. A miss or timeout costs one of two lives. Survive three stages to refill both lives. After five levels, sudden death starts with one life and a shorter timer.'}</p>
+   <p class="muted">${m==='low'?'Running out of time costs a life too. After three stages with 12 numbers, sudden death gives you one life and less time to answer.':'Tap Lock in before time runs out. A miss or timeout costs a life. Survive three stages to refill your lives. After five levels, sudden death starts with one life and a shorter timer.'}</p>
    ${m==='head'?'<p class="muted">From level 3, watch both sides. People arrive and leave at the same time.</p>':''}
-   ${action('practice:'+m,'Practice solo','play')}`
+   <button class="settings" data-do="rules:${m}">
+     <span>${m==='low'?rules.reveal+'s reveal · ':''}${rules.answer}s to answer · ${livesText(rules.lives)}</span>
+     <span>${icon('settings-2',19)} Settings</span>
+   </button>
+   ${action('practice:'+m,'Practice solo','play')}
+   ${action('endless:'+m,'Endless practice','rotate-ccw','white')}`
+}
+export function levels(m){
+  return `<h2 id="dialogTitle">Endless practice</h2>
+   <p><b>${games[m].name}</b></p>
+   <p>${m==='low'?'How many numbers?':'Which level?'}</p>
+   <div class="levels">${Array.from({length:levelCount(m)},(_,i)=>`<button class="round-btn" data-do="endless:${m}:${i}" aria-label="${levelName(m,i)}">${m==='low'?lowSizes[i]:i+1}</button>`).join('')}</div>
+   <p class="muted">You get a new puzzle at this level every time. No lives to lose. Keep going until you exit.</p>`
 }
 export function join(code,name,choice){
   return `<form id="join" class="panel">
@@ -95,8 +109,8 @@ export function hostLobby(r,n) {
       </section>
       <div class="host-panel">
         <section class="panel">
-          <div class="row"><h2>Players</h2><span class="pill">${online} / 4</span></div>
-          <div class="slots">${slots(r,true)}</div>
+          <div class="row"><h2>Players</h2><span class="pill">${online} / ${maxPlayers}</span></div>
+          <div class="slots ${slotCount(r)>4?'many':''}">${slots(r,true)}</div>
           <button class="settings" data-do="settings">
             <span>${modes.length} ${modes.length===1?'game':'games'} · ${repeat*modes.length} round${repeat*modes.length===1?'':'s'}</span>
             <span>${icon('settings-2',19)} Settings</span>
@@ -108,21 +122,32 @@ export function hostLobby(r,n) {
   </section>`
 }
 const choices=(title,name,options,current,unit='')=>`<fieldset><legend>${title}</legend><div class="choices" style="grid-template-columns:repeat(${options.length},1fr)">${options.map(n=>`<label class="choice"><input type="radio" name="${name}" value="${n}" ${n===current?'checked':''}><span>${n}${unit}</span></label>`).join('')}</div></fieldset>`
+const ruleChoices=(rules,reveal,lives)=>`${reveal?choices('Card reveal time (Low to High)','reveal',ruleOptions.reveal,rules.reveal,'s'):''}
+    ${choices('Time to answer','answer',ruleOptions.answer,rules.answer,'s')}
+    ${choices(lives,'lives',ruleOptions.lives,rules.lives)}`
+// The game is already chosen here, so only the settings that affect it are listed.
+export function practiceSettings(m,rules){
+  return `<h2 id="dialogTitle">Practice settings</h2><form id="practiceSettings" data-mode="${m}">
+    ${ruleChoices(rules,m==='low','Lives')}
+    <p class="muted">Used in every game you practice, and remembered on this device. Endless practice has no lives. Sudden death always has one life and less time to answer.</p>
+    <button class="btn primary">Save settings</button>
+  </form>`
+}
 export function settings(r) {
   const {modes:selected,repeat,rules}=r.settings
   return `<h2 id="dialogTitle">Game settings</h2><form id="settings">
     <fieldset><legend>Choose mini-games</legend>${modes.map(m=>`
     <label class="mode-check"><input type="checkbox" name="modes" value="${m}" ${selected.includes(m)?'checked':''}><i class="${m}">${art(m)}</i>${games[m].name}<span>${icon('check',19)}</span></label>`).join('')}</fieldset>
     ${choices('Rounds per game','repeat',[1,3,5],repeat)}
-    ${choices('Card reveal time (Low to High)','reveal',ruleOptions.reveal,rules.reveal,'s')}
-    ${choices('Time to answer','answer',ruleOptions.answer,rules.answer,'s')}
-    ${choices('Lives per player','lives',ruleOptions.lives,rules.lives)}
-    <p class="muted">Each round lasts until one player remains. Every three stages, survivors refill their lives and move up a level. Sudden death always has one life and less time to answer.</p>
+    ${ruleChoices(rules,true,'Lives per player')}
+    <p class="muted">Each round lasts until everyone is out. Every three stages, survivors refill their lives and move up a level. Sudden death always has one life and less time to answer.</p>
     <button class="btn primary">Save settings</button>
   </form>`
 }
+// Always leave a visible gap for the next player, in full rows of two.
+const slotCount=({players:{length}})=>length<4?4:Math.min(maxPlayers,2*Math.floor(length/2)+2)
 function slots(r,host){
-  return Array.from({length:4},(_,i)=>{
+  return Array.from({length:slotCount(r)},(_,i)=>{
     const p=r.players[i]
     if(!p) return `<div class="slot vacant">${icon('user-round',23)}Waiting…</div>`
     return `<div class="slot">${avatar(p.avatar)}<b>${esc(p.name)}</b>
@@ -137,7 +162,7 @@ export function waiting(r){
   return `<section class="panel waiting">
     ${label('Game '+codeText(r.code))}${avatar(me.avatar)}
     <h1>You’re in!</h1><p>Waiting for the host to start…</p>
-    <div class="slots">${slots(r,false)}</div>
+    <div class="slots ${slotCount(r)>4?'many':''}">${slots(r,false)}</div>
     <div class="lineup">${r.settings.modes.map(m=>`<span class="${m}">${games[m].name}</span>`).join('')}</div>
   </section>`
 }
@@ -170,7 +195,11 @@ export function hearts(lives,sudden=false,full=defaultRules.lives){
   const max=sudden?1:full
   return `<span class="hearts" aria-label="${lives} ${lives===1?'life':'lives'} left">${Array.from({length:max},(_,i)=>`<svg viewBox="0 0 28 26" aria-hidden="true" class="${i<lives?'full':'empty'}"><path d="M14 23.5 4 14C-4 6.4 6-3.7 14 4.8 22-3.7 32 6.4 24 14Z" stroke-width="2.2" stroke-linejoin="round"/><path d="M6 8.5Q6.5 6 9.4 6" stroke="white" fill="none" stroke-width="2.2" stroke-linecap="round"/></svg>`).join('')}</span>`
 }
+// Endless practice counts answers in place of lives.
+export const tally=me=>me.survived?`<span class="still-in">${me.cleared} of ${me.survived} correct</span>`:''
+export const endlessTip=q=>`${levelName(q.mode,q.level)} every time · ${q.rules.answer}s to answer<br>No lives. Keep going until you exit.`
 export function stageLabel(q){
+  if(q.endless)return 'Puzzle '+(q.turn+1)
   return q.sudden?'Sudden death · '+q.sudden:'Stage '+q.stage+' of '+stagesPerLevel
 }
 export function keypad(){
@@ -181,7 +210,7 @@ export function keypad(){
 
 function scoreboard(r,final=false) {
   const sorted=[...r.players].sort((a,b)=>b.score-a.score)
-  return `<div class="scores">${sorted.map(p=>{
+  return `<div class="scores ${many(sorted)}" style="--rows:${Math.ceil(sorted.length/2)}">${sorted.map(p=>{
     const place=sorted.findIndex(s=>s.score===p.score)+1
     const info=p.result
     const detail=info.survived!==undefined
@@ -208,10 +237,10 @@ function reveal(q) {
 function survivalSummary(r,me) {
   const winners=r.players.filter(p=>p.result.place===1)
   const survived=(me||winners[0]).result.survived
-  const title=!r.question.competitive?'Survival run':winners.length>1?'Shared first place':winners[0].result.lives?'Last player standing':'Most stages survived'
+  const title=!r.question.competitive?'Survival run':winners.length>1?'Shared first place':'Last player standing'
   return `<h2>${title}</h2>
-    <div class="low-leaders">${winners.map(p=>avatar(p.avatar)).join('')}</div>
-    <strong>${winners.map(p=>esc(p.name)).join(' · ')}</strong>
+    <div class="low-leaders ${many(winners)}">${winners.map(p=>avatar(p.avatar)).join('')}</div>
+    <strong>${winners.length>4?winners.length+' players':winners.map(p=>esc(p.name)).join(' · ')}</strong>
     <p>${me?'You survived ': 'Survived '}${survived} ${survived===1?'stage':'stages'}</p>
     ${me?`<b>+${me.result.points} points</b>`:''}`
 }
@@ -242,7 +271,7 @@ export function final(r){
   const title=top===0?'Game over!':winners.length>1?'It’s a tie!':esc(winners[0].name)+' wins!'
   return `<section class="final">
     ${top?`<div class="confetti" aria-hidden="true">${Array.from({length:58},(_,i)=>`<i style="left:${(i*43)%100}%;background:${colors[i%6]};animation-delay:${(i%17)*.09}s;animation-duration:${2+(i%7)*.24}s"></i>`).join('')}</div>`:''}
-    <div class="champions">${winners.map(p=>`<div>${icon('crown',40)}${avatar(p.avatar)}</div>`).join('')}</div>
+    <div class="champions ${many(winners)}">${winners.map(p=>`<div>${icon('crown',40)}${avatar(p.avatar)}</div>`).join('')}</div>
     <h1>${title}</h1><div class="panel"><h2>Final scores</h2>${scoreboard(r,true)}</div>
     ${r.me==='host'?action('lobby','Play again','rotate-ccw'):'<p>Waiting for the host…</p>'}
   </section>`

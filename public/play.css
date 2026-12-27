@@ -133,6 +133,9 @@ body[data-phase=round] main{padding-top:78px;padding-bottom:28px}
   .panel,dialog{border-radius:21px;padding:22px 19px}
   h2{font-size:26px}
   dialog h2{font-size:28px;margin-top:14px}
+  dialog .swatch{width:58%;padding:8px;margin:2px auto 12px}
+  dialog .swatch+h2{margin:0 0 10px}
+  dialog .btn{margin-top:14px}
   .avatars{gap:5px}
   .choice span{border-radius:10px}
   .lobby,.results{max-width:450px}

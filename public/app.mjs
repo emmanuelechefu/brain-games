@@ -1,6 +1,6 @@
 import * as ui from './views.mjs'
 import { icon } from './icons.mjs'
-import { judge,beginRun,gradeStage,prepareStage,questionFor,stageBreak,tapTile,tapNumbers,ruleOptions } from './game.mjs'
+import { judge,beginRun,gradeStage,prepareStage,questionFor,endlessQuestion,stageBreak,tapTile,tapNumbers,ruleOptions,defaultRules,changeRules } from './game.mjs'
 import { createArena } from './arena.mjs'
 
 const $=s=>document.querySelector(s)
@@ -14,6 +14,8 @@ let practiceTimer
 let ws,pending,connecting=false,offset=0,lag=Infinity,retry,toastTimer,timeout
 const query=new URLSearchParams(location.search).get('join')
 if(query&&seat?.code!==query) seat=null
+let practiceRules=defaultRules
+try{practiceRules=changeRules(defaultRules,JSON.parse(localStorage.getItem('practiceRules')))||defaultRules}catch{}
 const clock=()=>Date.now()+(solo?0:offset)
 
 const tunes={tap:[520],tick:[400],go:[530,790],answer:[660,880],lock:[720,980],join:[554,740,831],right:[523,659,784,1046],wrong:[330,247],win:[523,659,784,1046,784,1046,1319]}
@@ -92,11 +94,13 @@ function screen(){
   }
   window.scrollTo(0,0)
 }
-function practice(mode){
+// Choosing a level starts endless practice. Without one, it's a survival run.
+function practice(mode,level){
   clearTimeout(practiceTimer)
   solo=true
   page='match'
-  room={me:'solo',phase:'round',taps:[],players:[{id:'solo',...beginRun()}],question:questionFor(mode)}
+  room={me:'solo',phase:'round',taps:[],players:[{id:'solo',...beginRun(practiceRules)}],
+    question:level===undefined?questionFor(mode,0,clock(),null,practiceRules):endlessQuestion(mode,level,clock(),null,practiceRules)}
   screen()
 }
 function practiceAnswer(value){
@@ -121,7 +125,7 @@ function finishPractice(entry){
     if(!solo||room?.question!==q)return
     if(q.last)room.phase='result'
     else{
-      const next=questionFor(q.mode,q.turn+1,clock(),q)
+      const next=q.endless?endlessQuestion(q.mode,q.level,clock(),q):questionFor(q.mode,q.turn+1,clock(),q)
       room.question=next
       room.taps=[]
       Object.assign(player,prepareStage(progress,next),{answer:null})
@@ -241,11 +245,11 @@ async function copy(){
     dialog.querySelector('input').select()
   }
 }
-async function handle(act,arg){
+async function handle(act,arg,level){
   switch(act){
     case 'home':return home()
     case 'help':return modal(ui.help())
-    case 'about':return modal(ui.about(arg))
+    case 'about':return modal(ui.about(arg,practiceRules))
     case 'close':return dialog.close()
     case 'sound':
       muted=!muted;localStorage.setItem('muted',muted?'yes':'no')
@@ -257,9 +261,11 @@ async function handle(act,arg){
       catch{toast('Fullscreen is unavailable here.')}
       return
     case 'practice':return practice(arg)
+    case 'endless':return level===undefined?modal(ui.levels(arg)):practice(arg,+level)
     case 'create':return connect({type:'create'})
     case 'join':page='join';return screen()
     case 'settings':return modal(ui.settings(room))
+    case 'rules':return modal(ui.practiceSettings(arg,practiceRules))
     case 'copy':return copy()
     case 'switchIP':netIndex++;return screen()
     case 'kick':{
@@ -284,15 +290,17 @@ document.addEventListener('click',e=>{
   const button=e.target.closest('button')
   if(!button||button.disabled)return
   wakeAudio()
-  const [act,arg]=button.dataset.do?.split(':')||[]
+  const [act,arg,level]=button.dataset.do?.split(':')||[]
   if(act!=='sound') sound('tap')
-  if(act)handle(act,arg)
+  if(act)handle(act,arg,level)
 })
 document.addEventListener('keydown',e=>{
   if(!arena||dialog.open||e.repeat||e.ctrlKey||e.altKey||e.metaKey||room.question.mode==='low')return
   const key=/^\d$/.test(e.key)?'key':e.key==='Backspace'?'erase':e.key==='Enter'?'submit':null
   if(key){e.preventDefault();arena.input(key,e.key)}
 })
+// A form may leave out rules that don't affect the chosen game.
+const pickedRules=data=>Object.fromEntries(Object.keys(ruleOptions).filter(key=>data.has(key)).map(key=>[key,+data.get(key)]))
 document.addEventListener('submit',e=>{
   e.preventDefault()
   wakeAudio()
@@ -304,9 +312,13 @@ document.addEventListener('submit',e=>{
   if(e.target.id==='settings'){
     const modes=data.getAll('modes')
     if(!modes.length)return
-    const rules=Object.fromEntries(Object.keys(ruleOptions).map(key=>[key,+data.get(key)]))
-    send({type:'settings',modes,repeat:+data.get('repeat'),rules})
+    send({type:'settings',modes,repeat:+data.get('repeat'),rules:pickedRules(data)})
     dialog.close()
+  }
+  if(e.target.id==='practiceSettings'){
+    practiceRules=changeRules(practiceRules,pickedRules(data))||practiceRules
+    localStorage.setItem('practiceRules',JSON.stringify(practiceRules))
+    modal(ui.about(e.target.dataset.mode,practiceRules))
   }
 })
 document.addEventListener('change',e=>{

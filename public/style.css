@@ -107,6 +107,9 @@ dialog p{margin:12px auto 0}
 dialog .btn{margin-top:20px;min-height:54px;font-size:22px}
 dialog .swatch{width:100%;margin:18px auto 26px}
 .swatch{padding:18px;box-shadow:none}
+dialog .settings{width:100%;margin-top:16px;padding-top:14px}
+.levels{display:grid;grid-template-columns:repeat(5,50px);justify-content:center;gap:14px 12px;margin:18px 0 22px}
+.levels .round-btn{height:50px;width:50px;font-size:20px;background:#fff093}
 .swatch .game-art{width:180px;max-width:100%}
 .steps{display:grid;gap:20px;text-align:left;margin:28px auto 18px}
 .steps div{display:flex;gap:14px}

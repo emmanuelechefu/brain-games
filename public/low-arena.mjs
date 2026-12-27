@@ -1,15 +1,16 @@
 import {games,solution,nextStageText,livesText} from './game.mjs'
 import {avatar,art} from './art.mjs'
-import {board,label,lowTrack,esc,hearts,stageLabel} from './views.mjs'
+import {board,label,lowTrack,esc,many,hearts,stageLabel,tally,endlessTip} from './views.mjs'
 import {icon} from './icons.mjs'
 
 const seconds=ms=>Math.max(0,Math.ceil(ms/1000))
-function intro({competitive,rules}){
+function intro(q){
+  const {competitive,rules,endless}=q
   return `<div class="intro">
     <div class="swatch low">${art('low')}</div>
     <h1>Low to High</h1>
-    <p>Memorize the grid for ${rules.reveal} ${rules.reveal===1?'second':'seconds'}. Tap the hidden numbers from lowest to highest. One wrong tap costs a life.</p>
-    <p class="low-tip">${livesText(rules.lives)} · 3 stages per size · ${rules.answer}s to answer<br>${competitive?'Last player standing wins.':'How many stages can you survive?'}</p>
+    <p>Memorize the grid for ${rules.reveal} ${rules.reveal===1?'second':'seconds'}. Tap the hidden numbers from lowest to highest. One wrong tap ${endless?'ends that grid':'costs a life'}.</p>
+    <p class="low-tip">${endless?endlessTip(q):`${livesText(rules.lives)} · 3 stages per size · ${rules.answer}s to answer<br>${competitive?'Last player standing wins.':'How many stages can you survive?'}`}</p>
     <div class="countdown"></div>
   </div>`
 }
@@ -45,7 +46,7 @@ export function createLowArena(root,r,{clock,sound,submit,expired}){
   const observer=host||!me.lives
   const size=q.data.size,missed=()=>!observer&&me.verdict==='miss'
   let taps=r.taps||[],state='',frame,lastCount,redraw=true,stopped=false,missHeard=missed()
-  const name=solo?'Practice':host?'Round '+(r.index+1)+' / '+r.total:observer?'You’re out · Spectating':'Low to High'
+  const name=solo?q.endless?'Endless':'Practice':host?'Round '+(r.index+1)+' / '+r.total:observer?'You’re out · Spectating':'Low to High'
   root.innerHTML=`<section class="${observer?'low-host':'low-play'} ${q.sudden?'sudden':''}">
     <div class="low-heading">${label(name+(host||solo?' · Low to High':''))}
       <div class="life-slot"></div>
@@ -81,7 +82,7 @@ export function createLowArena(root,r,{clock,sound,submit,expired}){
     let heading=watch?'Memorize '+size+' numbers':answer?observer?'Waiting for answers':games.low.prompt:state==='expired'?'Time’s up!':'Get ready'
     if(reveal){
       heading=observer?q.last?'Round complete':'Stage results':!me.lives?'Out of lives':me.verdict==='clear'?'Correct!':
-        me.verdict==='timeout'?'Time’s up! −1 life':'Missed! −1 life'
+        (me.verdict==='timeout'?'Time’s up!':'Missed!')+(q.endless?'':' −1 life')
     }
     const shown=watch||reveal
     const active=answer&&!observer&&!me.locked
@@ -91,23 +92,23 @@ export function createLowArena(root,r,{clock,sound,submit,expired}){
     const order=reveal?solution(q):picks
     const wrong=missed()?picks.at(-1):-1
     const footer=watch?(q.end-q.answer)/1000+' seconds to answer':
-      reveal?!observer&&!me.lives?solo?'Practice over':'You’re out'+(q.last?'':' · Watch the survivors'):nextStageText(q):
+      reveal?!observer&&!me.lives?solo?'Practice over':'You’re out'+(q.last?'':' · Watch who’s left'):nextStageText(q):
       active?`<b id="progress">${picks.length} / ${size}</b><b class="answer-seconds"></b>`:''
     area.innerHTML=`<div class="low-grid ${reveal?'review':state} ${reveal&&!observer&&me.verdict!=='clear'?'lost':''}">
       <div class="stage-strip"><b>${size} numbers</b><strong>${stageLabel(q)}</strong></div>
-      ${lowTrack(q.level)}
+      ${q.endless?'':lowTrack(q.level)}
       <h1>${heading}</h1>
       <div class="timer"><div></div></div>
       <div class="board" ${active?'':'inert'}>${board(tiles,order,!active,reveal,wrong)}</div>
       <div class="sub">${footer}</div>
-    </div>${observer?'<div class="survivors"></div>':''}`
+    </div>${observer?`<div class="survivors ${many(players)}"></div>`:''}`
     if(state==='expired')expired()
   }
   function refresh(){
     redraw=false
     const alive=players.filter(p=>p.lives)
     const count=alive.filter(p=>p.locked).length
-    lifeSlot.innerHTML=observer?`<span class="still-in">${alive.length} / ${players.length} left</span>`:hearts(me.lives,q.sudden,q.rules.lives)
+    lifeSlot.innerHTML=observer?`<span class="still-in">${alive.length} / ${players.length} left</span>`:q.endless?tally(me):hearts(me.lives,q.sudden,q.rules.lives)
     if(state==='intro')return
     if(observer)area.querySelector('.survivors').innerHTML=roster(players,state,q)
     if(state!=='answer')return

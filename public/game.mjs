@@ -16,7 +16,8 @@ export const games = {
   }
 }
 export const modes = Object.keys(games)
-export const avatarNames = ['Cat','Frog','Bunny','Chick','Bear','Pig']
+export const maxPlayers = 12
+export const avatarNames = ['Cat','Frog','Bunny','Chick','Bear','Pig','Pink cat','Yellow frog','Blue bunny','Orange chick','Brown bear','Purple pig']
 // Read in row order, with dots marking actual gaps in the playing field.
 // Indices always refer to the occupied squares, including during a replay.
 export const lowLayouts = {
@@ -31,8 +32,8 @@ export const lowLayouts = {
   12: ['XXX', 'XXX', 'XXX', 'XXX']
 }
 export const lowSizes=Object.keys(lowLayouts).map(Number)
-// The host picks from these in the lobby. Times are in seconds.
-// Practice always uses the defaults.
+// The host picks from these in the lobby, and solo players before they practice.
+// Times are in seconds.
 export const ruleOptions={reveal:[1,2,3,4,5],answer:[5,10,15,20],lives:[1,2,3]}
 export const defaultRules={reveal:2,answer:10,lives:2}
 // Return a complete set of rules, or null if a change isn't on the list.
@@ -47,6 +48,7 @@ export function changeRules(current,changes){
 export const livesText=n=>n+(n===1?' life':' lives')
 export const stagesPerLevel=3
 export const levelCount=mode=>mode==='low'?lowSizes.length:5
+export const levelName=(mode,level)=>mode==='low'?lowSizes[level]+' numbers':'Level '+(level+1)
 export const regularStages=mode=>levelCount(mode)*stagesPerLevel
 export const answerLimit=(sudden,rules=defaultRules)=>Math.max(2000,(rules.answer-sudden)*1000)
 const rand = (a,b) => a + Math.floor(Math.random()*(b-a+1))
@@ -149,12 +151,20 @@ export function questionFor(mode,turn=0,now=Date.now(),previous=null,rules=previ
   const level=Math.min(levelCount(mode)-1,Math.floor(turn/stagesPerLevel))
   const sudden=Math.max(0,turn-regularStages(mode)+1)
   const stage=sudden?0:turn%stagesPerLevel+1
+  return {...stageQuestion(mode,level,turn,sudden,now,previous,rules),stage}
+}
+// Endless practice repeats one level. It has no stages, lost lives or sudden death.
+export function endlessQuestion(mode,level,now=Date.now(),previous=null,rules=previous?.rules||defaultRules){
+  const turn=previous?previous.turn+1:0
+  return {...stageQuestion(mode,level,turn,0,now,previous,rules),stage:0,endless:true}
+}
+function stageQuestion(mode,level,turn,sudden,now,previous,rules){
   let q
   do q=puzzle(mode,level,now,rules)
   while(previous&&JSON.stringify(q.data)===JSON.stringify(previous.data))
   const intro=turn===0?5000:200
   const watch=now+intro,answer=watch+(q.answer-q.watch)
-  return {...q,rules,turn,stage,sudden,intro,watch,answer,end:answer+answerLimit(sudden,rules)}
+  return {...q,rules,turn,sudden,intro,watch,answer,end:answer+answerLimit(sudden,rules)}
 }
 
 export function beginRun(rules=defaultRules){
@@ -164,7 +174,7 @@ export function beginRun(rules=defaultRules){
 export function gradeStage(progress,q,entry){
   if(!progress.lives)return progress
   const {correct}=judge(q,entry)
-  const lives=progress.lives-Number(!correct)
+  const lives=progress.lives-Number(!correct&&!q.endless)
   return {
     lives,survived:progress.survived+Number(lives>0),
     cleared:progress.cleared+Number(correct),
@@ -181,10 +191,11 @@ export function prepareStage(run,q){
 export function stageBreak(q,last){
   if(q.mode!=='low')return last?3000:q.stage===3?3500:2600
   if(last)return 2100
-  if(q.turn===regularStages(q.mode)-1)return 3200
+  if(!q.endless&&q.turn===regularStages(q.mode)-1)return 3200
   return q.stage===stagesPerLevel?2500:1750
 }
 export function nextStageText(q){
+  if(q.endless)return 'Next puzzle coming up'
   if(q.last)return 'Round complete'
   const rules=q.rules||defaultRules
   if(q.turn===regularStages(q.mode)-1)return 'Sudden death next · 1 life · '+answerLimit(1,rules)/1000+'s to answer'

@@ -1,10 +1,10 @@
 import test from 'node:test'
-import {grid,headWalkers} from '../public/art.mjs'
+import {grid,headWalkers,avatar} from '../public/art.mjs'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import WebSocket from '../vendor/ws/wrapper.mjs'
 import { makeServer } from '../server.mjs'
-import { modes,puzzle,solution,judge,validInput,lowSizes } from '../public/game.mjs'
+import { modes,maxPlayers,avatarNames,puzzle,solution,judge,validInput,lowSizes } from '../public/game.mjs'
 
 test('puzzles at every difficulty have a usable, consistent solution',()=>{
   for(const mode of modes) for(let level=0;level<(mode==='low'?lowSizes.length:5);level++) for(let n=0;n<150;n++){
@@ -79,8 +79,6 @@ test('four seats, independent host, private entries, resumption and replay',{tim
     tokens.push((await p.get('seat')).token)
   }
   const fifth=await peer()
-  fifth.send('join',{code,name:'Extra'})
-  assert.match((await fifth.get('error')).message,/full/)
   fifth.send('resume',{code,token:tokens[0]})
   assert.equal((await fifth.get('seat')).token,tokens[0])
   assert.ok(await players[0].get('left'))
@@ -137,6 +135,47 @@ test('four seats, independent host, private entries, resumption and replay',{tim
   hostTab.send('lobby')
   const reset=await players[1].get(m=>m.phase==='lobby'&&m.players.length===4&&m.index===-1&&m.settings.repeat===1&&m.now>=final.now)
   assert.equal(reset.players[0].score,0)
+})
+
+test('a room seats 12 players with their own avatars and turns away the next one',{timeout:15000},async t=>{
+  assert.equal(maxPlayers,12)
+  assert.equal(new Set(avatarNames.map((_,i)=>avatar(i))).size,12)
+  const server=makeServer(),clients=[]
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  t.after(()=>{
+    for(const client of clients)client.terminate()
+    server.close()
+  })
+  const host='127.0.0.1:'+server.address().port
+  async function peer(first){
+    const socket=new WebSocket('ws://'+host+'/play',{origin:'http://'+host})
+    clients.push(socket)
+    const seen=[]
+    socket.on('message',raw=>seen.push(JSON.parse(raw)))
+    await once(socket,'open')
+    socket.send(JSON.stringify(first))
+    return {socket,async get(filter){
+      for(;;){
+        const found=seen.find(filter)
+        if(found)return found
+        await once(socket,'message')
+      }
+    }}
+  }
+  const hostTab=await peer({type:'create'})
+  const {code}=await hostTab.get(m=>m.type==='seat')
+  for(let i=0;i<12;i++){
+    const p=await peer({type:'join',code,name:'Player '+i,avatar:i})
+    await p.get(m=>m.type==='seat')
+  }
+  const extra=await peer({type:'join',code,name:'Extra',avatar:0})
+  assert.match((await extra.get(m=>m.type==='error')).message,/All 12 seats/)
+  const lobby=await hostTab.get(m=>m.players?.length===12)
+  assert.deepEqual(lobby.players.map(p=>p.avatar),Array.from({length:12},(_,i)=>i))
+  hostTab.socket.send(JSON.stringify({type:'start'}))
+  const round=await hostTab.get(m=>m.phase==='round')
+  assert.equal(round.players.filter(p=>p.lives===2).length,12)
 })
 
 test('Box Count draws shared edges only once and leaves every lid unobstructed',()=>{

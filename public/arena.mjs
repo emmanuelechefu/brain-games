@@ -1,6 +1,6 @@
 import {art,grid,street,drawStreet} from './art.mjs'
 import {games,solution,nextStageText,levelCount,houseDrop,livesText} from './game.mjs'
-import {keypad,label,hearts,stageLabel} from './views.mjs'
+import {keypad,label,hearts,many,stageLabel,tally,endlessTip} from './views.mjs'
 import {icon} from './icons.mjs'
 import {createLowArena,roster} from './low-arena.mjs'
 
@@ -11,7 +11,7 @@ export function createArena(root,r,controls) {
   let q=r.question,players=r.players,me=players.find(p=>p.id===r.me)
   const observer=host||!me.lives,head=q.mode==='head',game=games[q.mode]
   let digits='',stage='',locked=!!me?.locked,frame,lastCount,lastDraw=0,done=false,dirty=true
-  const name=host?'Round '+(r.index+1)+' / '+r.total+' · ':solo?'Practice · ':observer?'Spectating · ':''
+  const name=host?'Round '+(r.index+1)+' / '+r.total+' · ':solo?(q.endless?'Endless · ':'Practice · '):observer?'Spectating · ':''
   root.innerHTML=`<section class="arena count-run ${observer?'low-host':''} ${q.sudden?'sudden':''}">
     <div class="low-heading">${label(name+game.name)}<div class="life-slot"></div></div>
     <div class="low-stage">
@@ -20,7 +20,7 @@ export function createArena(root,r,controls) {
         <div class="timer"><div></div></div>
         <div id="stage"></div>
       </div>
-      ${observer?'<div class="survivors"></div>':''}
+      ${observer?`<div class="survivors ${many(players)}"></div>`:''}
     </div>
     ${host?`<button class="plain" data-do="stop">${icon('skip-forward',16)} End round</button>`:''}
   </section>`
@@ -37,7 +37,7 @@ export function createArena(root,r,controls) {
   function refresh(){
     dirty=false
     const active=players.filter(p=>p.lives)
-    root.querySelector('.life-slot').innerHTML=observer?`<span class="still-in">${active.length} / ${players.length} left</span>`:hearts(me.lives,q.sudden,q.rules.lives)
+    root.querySelector('.life-slot').innerHTML=observer?`<span class="still-in">${active.length} / ${players.length} left</span>`:q.endless?tally(me):hearts(me.lives,q.sudden,q.rules.lives)
     if(observer)root.querySelector('.survivors').innerHTML=roster(players,stage,q)
     const waiting=area.querySelector('.lock-count')
     if(waiting)waiting.textContent=active.filter(p=>p.locked).length+' of '+active.length+' locked in'
@@ -49,9 +49,9 @@ export function createArena(root,r,controls) {
   function review(){
     const answer=solution(q)
     const result=head?answer+' inside':answer+' boxes'
-    const outcome=observer?'':!me.lives?'Out of lives':me.verdict==='clear'?'Correct!':me.verdict==='timeout'?'Time’s up! −1 life':'Missed! −1 life'
+    const outcome=observer?'':!me.lives?'Out of lives':me.verdict==='clear'?'Correct!':(me.verdict==='timeout'?'Time’s up!':'Missed!')+(q.endless?'':' −1 life')
     const detail=observer?'':`<p class="verdict ${me.verdict}">${outcome}${me.answer!=null?' · You chose '+me.answer:''}</p>`
-    return `<h1>${result}</h1>${picture(true)}${detail}<p class="next-hint">${!observer&&!me.lives?(solo?'Practice over':q.last?'Round complete':'You’re out · Watch the survivors'):nextStageText(q)}</p>`
+    return `<h1>${result}</h1>${picture(true)}${detail}<p class="next-hint">${!observer&&!me.lives?(solo?'Practice over':q.last?'Round complete':'You’re out · Watch who’s left'):nextStageText(q)}</p>`
   }
   function enter(next){
     stage=next
@@ -60,7 +60,7 @@ export function createArena(root,r,controls) {
     area.dataset.step=stage
     counter.hidden=!['answer','locked'].includes(stage)
     if(next==='intro'){
-      area.innerHTML=`<div class="intro"><div class="swatch ${q.mode}">${art(q.mode)}</div><h1>${game.name}</h1><p>${game.rules}</p><p class="low-tip">${livesText(q.rules.lives)} · 3 stages per level · ${q.rules.answer}s to answer</p><div class="countdown"></div></div>`
+      area.innerHTML=`<div class="intro"><div class="swatch ${q.mode}">${art(q.mode)}</div><h1>${game.name}</h1><p>${game.rules}</p><p class="low-tip">${q.endless?endlessTip(q):`${livesText(q.rules.lives)} · 3 stages per level · ${q.rules.answer}s to answer`}</p><div class="countdown"></div></div>`
     }else if(next==='watch'){
       sound('go')
       area.innerHTML=head?'<h1>Count the people</h1><div class="scene"></div>':`<h1>Count the boxes</h1><div class="stage-grid">${grid(q.data.boxes)}</div>`

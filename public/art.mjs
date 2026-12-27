@@ -123,8 +123,10 @@ export function art(mode){
 }
 
 export const colors=['#ffae7f','#71e6bb','#c6afff','#ffe069','#99d7ff','#ff9abe']
-export function avatar(i){
-  const col=colors[i]
+// Six animals in two colors each, in the order of avatarNames.
+const avatarColors=[...colors,'#ff9abe','#ffe069','#99d7ff','#ffae7f','#d3a27f','#c6afff']
+export function avatar(id){
+  const col=avatarColors[id],i=id%6
   const ears=[
     'M9 30L8 9Q8 6 13 8L28 17H39L52 8Q56 6 56 11L55 32',
     'M10 30C0 8 24 1 29 19H35C41 0 65 10 54 31',
