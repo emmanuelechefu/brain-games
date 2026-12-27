@@ -112,8 +112,8 @@
 .survivor b {font:600 clamp(18px,2vw,25px)/1.25 var(--title)}
 .survivor>div span {font-size:clamp(13px,1.3vw,17px);font-weight:800;color:var(--muted)}
 .survivor.ready {background:#e4dbff}
-.survivor.clear {background:#ceffec}
-.survivor.miss,.survivor.timeout {background:#ffdee6}
+.survivor.clear,.survivor.fast {background:#ceffec}
+.survivor.miss,.survivor.timeout,.survivor.slow {background:#ffdee6}
 .survivor.out {background:#eeebf4;box-shadow:0 2px var(--ink)}
 .survivor.out>div,.survivor.out .avatar {opacity:.72}
 .reveal.low strong {overflow-wrap:anywhere;max-width:100%}
@@ -255,7 +255,7 @@
 .count-run .intro .countdown {margin-top:16px}
 .count-run .lock-count,.count-run .verdict {margin-top:15px;font-weight:900}
 .count-run .verdict {color:#b62440;font-size:clamp(16px,2.6svh,23px)}
-.count-run .verdict.clear {color:#047358}
+.count-run .verdict:is(.clear,.fast) {color:#047358}
 .count-run .next-hint {margin:12px 0 0;font-weight:800}
 .count-run .low-tip {font-weight:800}
 @media(max-width:760px){
@@ -303,6 +303,39 @@
   .count-run.low-host {max-width:900px}
   .count-run.low-host .scene,.count-run.low-host .stage-grid,.count-run.low-host #stage[data-step=reveal] .stage-grid {width:min(100%,36svh)}
   .count-run .next-hint,.count-run .lock-count,.count-run .verdict {margin-top:4px;font-size:13px}
+}
+/* Word Scramble. The tiles sit a little askew, like a handful of loose letters. */
+.letters {display:grid;gap:clamp(10px,2svh,20px);margin:clamp(6px,1.5svh,16px) auto 0}
+.letters>div {display:flex;justify-content:center;gap:clamp(14px,4vw,28px)}
+.letter {
+  display:grid;place-items:center;width:clamp(58px,min(20vw,11.5svh),96px);aspect-ratio:1;
+  font:700 clamp(32px,min(11vw,6.4svh),54px)/1 var(--title);color:white;-webkit-text-fill-color:white;
+  background:#8b3fc7;border:var(--line);border-radius:clamp(14px,2.2svh,20px);box-shadow:0 5px 0 var(--ink);opacity:1;
+  transform:rotate(-4deg);transition:transform .12s ease,opacity .12s ease
+}
+.letters>div:nth-child(2n) .letter {transform:rotate(3deg)}
+.letters .letter:nth-child(2n) {transform:rotate(5deg)}
+.letter:active:enabled {box-shadow:0 1px 0 var(--ink)}
+.letter.used {opacity:.28;box-shadow:none}
+.word-bar {
+  display:flex;align-items:center;justify-content:center;gap:clamp(6px,2vw,12px);position:relative;
+  width:min(100%,390px);min-height:clamp(58px,9.5svh,86px);margin:clamp(18px,3.6svh,34px) auto 0;padding:8px 16px;
+  border-radius:18px;background:var(--ink);color:white;font:700 clamp(28px,min(9vw,5.4svh),46px)/1 var(--title)
+}
+.word-bar span {flex:0 1 44px;min-height:1.2em;display:grid;place-items:center;border-bottom:3px solid #8f88b3}
+.word-bar b {font-weight:700;letter-spacing:.08em}
+.word-bar i {
+  position:absolute;right:-10px;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;
+  background:#7be08f;border:var(--line);color:var(--ink)
+}
+.reveal .word-bar {max-width:270px;margin:0}
+.word-bar.nope {background:#b62440}
+@keyframes nope {25%{transform:translateX(-9px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+@media(prefers-reduced-motion:no-preference){.word-bar.nope {animation:nope .26s ease}}
+.low-host .letter {width:clamp(42px,min(13vw,10svh),92px);font-size:clamp(24px,min(7vw,5.6svh),50px)}
+@media(orientation:landscape) and (max-height:520px) and (min-width:540px){
+  .letter,.low-host .letter {width:min(17svh,64px);font-size:min(9svh,34px)}
+  .word-bar {min-height:46px;margin-top:12px}
 }
 /* Compact player lists for rooms of 5 to 12. */
 .slots.many {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}

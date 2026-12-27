@@ -4,16 +4,20 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import WebSocket from '../vendor/ws/wrapper.mjs'
 import { makeServer } from '../server.mjs'
-import { modes,maxPlayers,avatarNames,puzzle,solution,judge,validInput,lowSizes } from '../public/game.mjs'
+import { modes,maxPlayers,avatarNames,puzzle,solution,judge,validInput,lowSizes,wordLevels,defaultSettings } from '../public/game.mjs'
+
+// Quick Math and Speed Read have their own tests in race.test.mjs and reading.test.mjs.
+const levelled=modes.filter(m=>!['math','read'].includes(m))
 
 test('puzzles at every difficulty have a usable, consistent solution',()=>{
-  for(const mode of modes) for(let level=0;level<(mode==='low'?lowSizes.length:5);level++) for(let n=0;n<150;n++){
+  for(const mode of levelled) for(let level=0;level<(mode==='low'?lowSizes.length:5);level++) for(let n=0;n<150;n++){
     const q=puzzle(mode,level,1000),v=solution(q)
-    assert.ok(q.watch>1000 && q.answer>q.watch)
-    assert.equal(q.end-q.answer,10000)
+    const limit=mode==='word'?wordLevels[level].seconds*1000:10000
+    assert.ok(q.watch>1000 && (mode==='word'?q.answer===q.watch:q.answer>q.watch))
+    assert.equal(q.end-q.answer,limit)
     assert.ok((mode==='low'?v:[v]).every(n=>validInput(q,n)))
     assert.equal(judge(q,{time:q.answer,value:v}).points,1000)
-    assert.equal(judge(q,{time:q.answer+5000,value:v}).points,850)
+    assert.equal(judge(q,{time:q.answer+limit/2,value:v}).points,850)
     assert.equal(judge(q,{time:q.end,value:v}).points,700)
     assert.equal(judge(q,null).points,0)
     if(mode==='low'){
@@ -33,6 +37,12 @@ test('puzzles at every difficulty have a usable, consistent solution',()=>{
         assert.ok(inside>=0)
       }
       assert.equal(v,inside)
+    } else if(mode==='word'){
+      const {letters,size,words}=q.data
+      assert.equal(size,wordLevels[level].size)
+      assert.ok(words.includes(v)&&!words.includes(letters))
+      assert.ok(words.every(w=>validInput(q,w)))
+      assert.ok(!validInput(q,v+v[0])&&!validInput(q,v.slice(1))&&!validInput(q,'?'.repeat(size))&&!validInput(q,4)&&!validInput(q,[...v]))
     } else {
       assert.equal(new Set(q.data.boxes).size,v)
       assert.ok(q.data.boxes.every(i=>i>=0&&i<25))
@@ -97,7 +107,7 @@ test('four seats, independent host, private entries, resumption and replay',{tim
   const round=await hostTab.get(m=>m.phase==='round')
   assert.equal(round.total,1)
   assert.equal(round.question.mode,'box')
-  assert.deepEqual(round.settings.rules,{reveal:2,answer:15,lives:2})
+  assert.deepEqual(round.settings.rules,{reveal:2,answer:15,lives:2,stun:1})
   assert.equal(round.question.end-round.question.answer,15000)
   assert.equal(round.question.data.boxes,undefined)
   const {id}=round.question
@@ -173,6 +183,8 @@ test('a room seats 12 players with their own avatars and turns away the next one
   assert.match((await extra.get(m=>m.type==='error')).message,/All 12 seats/)
   const lobby=await hostTab.get(m=>m.players?.length===12)
   assert.deepEqual(lobby.players.map(p=>p.avatar),Array.from({length:12},(_,i)=>i))
+  assert.deepEqual(lobby.settings,defaultSettings)
+  assert.deepEqual(defaultSettings,{modes,repeat:3,rules:{reveal:2,answer:10,lives:2,stun:1}})
   hostTab.socket.send(JSON.stringify({type:'start'}))
   const round=await hostTab.get(m=>m.phase==='round')
   assert.equal(round.players.filter(p=>p.lives===2).length,12)

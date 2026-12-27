@@ -1,0 +1,25 @@
+// Speed Read shows a story one word at a time (RSVP), then asks three questions about it.
+import {passages} from './passages.mjs'
+import {shuffle,dealer} from './shuffle.mjs'
+
+// Words a minute at each level.
+export const readSpeeds=[300,400,500,600,700]
+// "Ready" holds the reader's eye in place before the first word, and the last word gets a beat.
+export const readLead=1200
+const readTail=300
+export const wordTime=level=>60000/readSpeeds[level]
+export const storyWords=text=>text.match(/\S+/g)
+export const readTime=(text,level)=>Math.round(readLead+storyWords(text).length*wordTime(level)+readTail)
+
+export const drawStory=dealer(passages.keys())
+export function storyQuestion(story,step){
+  const {text,questions}=passages[story],[ask,...options]=questions[step]
+  const order=shuffle([...options.keys()])
+  return {story,step,text,ask,options:order.map(i=>options[i]),right:order.indexOf(0)}
+}
+
+// The red focus letter sits a little left of the middle, further in for longer words.
+export function focusIndex(word){
+  const letters=[...word.matchAll(/[\p{L}\p{N}]/gu)].map(m=>m.index),n=letters.length
+  return letters[n<2?0:n<6?1:n<10?2:n<14?3:4]??0
+}

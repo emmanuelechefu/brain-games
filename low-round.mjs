@@ -1,9 +1,11 @@
 import {randomBytes} from 'node:crypto'
-import {beginRun,gradeStage,questionFor,prepareStage,stageBreak,regularStages,validInput,tapTile,tapNumbers} from './public/game.mjs'
+import {startRace,answerRace,tickRace,raceResult} from './race-round.mjs'
+import {beginRun,gradeStage,questionFor,prepareStage,stageBreak,regularStages,validInput,tapTile,tapNumbers,isWord,speedRound} from './public/game.mjs'
 
 const makeId=()=>randomBytes(6).toString('hex')
 export function startRound(players,mode,now=Date.now(),rules){
-  for(const p of players){
+  if(mode==='math')startRace(players)
+  else for(const p of players){
     p.run=beginRun(rules)
     p.entry=null
     p.taps=[]
@@ -12,8 +14,14 @@ export function startRound(players,mode,now=Date.now(),rules){
 }
 
 export function answerStage(p,q,msg,now=Date.now()){
+  if(q.mode==='math')return answerRace(p,q,msg,now)
   if(q.closedAt!=null||msg.id!==q.id||!p.run.lives||p.entry)return 'stale'
   if(now<q.answer||now>=q.end||!validInput(q,msg.value))return 'invalid'
+  // A wrong guess only costs time.
+  if(q.mode==='word'&&!isWord(q,msg.value)){
+    p.taps=[...p.taps,msg.value]
+    return 'tapped'
+  }
   if(q.mode!=='low'){
     p.entry={time:now,value:msg.value}
     return 'accepted'
@@ -32,13 +40,27 @@ export function publicRun(p,q){
   if(q.closedAt!=null||!p.entry?.missed)return p.run
   return {...p.run,lives:p.run.lives-1,verdict:'miss'}
 }
-// Only the player who tapped receives these numbers.
-export const publicTaps=(p,q)=>q.mode==='low'?tapNumbers(q,p.taps):[]
+// Only the player who made them receives these tapped numbers or wrong guesses.
+export const publicTaps=(p,q)=>q.mode==='low'?tapNumbers(q,p.taps):p.taps
+
+// In a speed round the fastest player wins back a life. The slowest loses one, or the two
+// slowest while five or more are still in. Anyone who ran out of time is slowest of all,
+// and already loses a life for that.
+function speedChanges(active,q){
+  const changes=new Map()
+  if(!speedRound(q)||active.length<2)return changes
+  const solved=active.filter(p=>p.entry).sort((a,b)=>a.entry.time-b.entry.time)
+  const slowest=(active.length>=5?2:1)-(active.length-solved.length)
+  if(slowest>0)for(const p of solved.slice(-slowest))changes.set(p,-1)
+  if(solved.length)changes.set(solved[0],1)
+  return changes
+}
 
 // Apart from a wrong tap, the host and phones only see who locked in until this settlement.
 // An eliminated seat stays in the room as a spectator.
 function settle(players,q,now){
-  for(const p of players)p.run=gradeStage(p.run,q,p.entry)
+  const speed=speedChanges(players.filter(p=>p.run.lives),q)
+  for(const p of players)p.run=gradeStage(p.run,q,p.entry,speed.get(p))
   q.closedAt=now
   q.last=players.every(p=>!p.run.lives)
   q.until=now+stageBreak(q,q.last)
@@ -48,6 +70,7 @@ function settle(players,q,now){
 // The last player standing keeps going, so a round only ends once everyone is out.
 export function tickRound(room,now=Date.now()){
   const {q,players}=room
+  if(q.mode==='math')return tickRace(room,now)
   const active=players.filter(p=>p.run.lives)
   const over=!active.length
   if(q.closedAt!=null){
@@ -71,19 +94,33 @@ export function tickRound(room,now=Date.now()){
 }
 
 export function publicQuestion(q,now){
+  // The story goes out once, while it plays. The right answer waits for the reveal.
+  if(q.mode==='read'){
+    const {step,text,ask,options,right}=q.data
+    if(q.closedAt!=null)return {...q,data:{step,ask,options,right}}
+    if(now<q.watch-200)return {...q,data:{}}
+    return {...q,data:{step,ask,options,...(step===0&&now<q.answer?{text}:{})}}
+  }
+  if(q.mode==='math')return now>=q.watch-200?q:{...q,data:{}}
+  // The letters stay up while players answer. The words wait for the reveal.
+  if(q.mode==='word'&&q.closedAt==null){
+    const {letters,size}=q.data
+    return {...q,data:now>=q.watch-200?{letters,size}:{size}}
+  }
   const visible=q.closedAt!=null||(now>=q.watch-200&&now<q.answer)
   return {...q,data:visible?q.data:{size:q.data.size}}
 }
 
+// Everyone's place is worth something. Up to four players this is 1000, 750, 500, 250.
+const placePoints=(ahead,count)=>Math.round((1-ahead/Math.max(4,count))*100)*10
 export function roundResult(p,players,q){
+  if(q.mode==='math')return raceResult(p,players,q,ahead=>placePoints(ahead,players.length))
   const {lives,survived,cleared,outAt,verdict}=p.run
   // The order is defined by survival alone. Simultaneous exits share a place.
   const ahead=players.filter(other=>other.run.survived>survived||
     (other.run.survived===survived&&other.run.lives&&!lives)).length
   const place=ahead+1
   const winner=q.competitive&&place===1
-  // Everyone's place is worth something. Up to four players this is 1000, 750, 500, 250.
-  const share=1-ahead/Math.max(4,players.length)
-  const points=!players.some(p=>p.run.cleared)?0:q.competitive?Math.round(share*100)*10:Math.round(Math.min(1,survived/regularStages(q.mode))*1000)
+  const points=!players.some(p=>p.run.cleared)?0:q.competitive?placePoints(ahead,players.length):Math.round(Math.min(1,survived/regularStages(q.mode))*1000)
   return {lives,survived,cleared,outAt,verdict,place,winner,correct:winner||!q.competitive&&cleared>0,points}
 }

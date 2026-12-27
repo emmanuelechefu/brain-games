@@ -41,6 +41,9 @@ header button{pointer-events:auto}
 .low{--tint:#bba6ff;background:var(--tint)}
 .head{--tint:#85edca;background:var(--tint)}
 .box{--tint:#ffac83;background:var(--tint)}
+.word{--tint:#9adcff;background:var(--tint)}
+.math{--tint:#ffa9cb;background:var(--tint)}
+.read{--tint:#ffe17d;background:var(--tint)}
 @media(hover:hover) {
   .nav-btn:hover,.round-btn:hover,.white:hover{background:#fff5b5}
   .primary:hover{background:#6641ea}
@@ -60,11 +63,11 @@ body[data-page=home] main{padding:90px 32px 68px}
 .home-actions{max-width:590px;width:77%;margin:clamp(25px,4vh,44px) auto 0}
 .home-actions .btn{min-height:clamp(66px,8.5vh,82px);font-size:clamp(24px,3.3vh,30px);border-width:3.5px;box-shadow:0 6px 0 var(--ink);border-radius:19px}
 .home-actions .btn svg{width:1.04em;height:1.04em}
-.shelf{margin:clamp(50px,7.8vh,90px) auto 0}
+.shelf{margin:clamp(50px,7.8vh,90px) 0 0 50%;transform:translateX(-50%);width:min(1240px,92vw)}
 .shelf h2{font-size:clamp(25px,3.4vh,32px);display:flex;align-items:center;justify-content:center;gap:17px}
 .shelf h2:before,.shelf h2:after{content:"";width:46px;height:3px;border-radius:4px;background:var(--ink)}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2vw,26px);margin-top:clamp(19px,2.8vh,32px)}
-.card{overflow:hidden;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(10px,1.4vh,18px);padding:16px 10px 19px;border-radius:24px;border-width:3.5px;box-shadow:0 6px 0 var(--ink),inset 0 5px 0 #ffffff60;min-height:clamp(172px,23.5vh,224px);font-size:clamp(24px,3.35vh,32px)}
+.cards{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(12px,1.4vw,20px);margin-top:clamp(19px,2.8vh,32px)}
+.card{overflow:hidden;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(10px,1.4vh,18px);padding:16px 10px 19px;border-radius:24px;border-width:3.5px;box-shadow:0 6px 0 var(--ink),inset 0 5px 0 #ffffff60;min-height:clamp(172px,23.5vh,224px);font-size:clamp(20px,min(3.35vh,1.6vw),27px)}
 .card:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 13% 21%,#ffffff69 0 3px,transparent 4px),radial-gradient(circle at 84% 75%,#fff7 0 3px,transparent 4px),radial-gradient(circle at 9% 63%,#fff7 0 2px,transparent 3px),radial-gradient(circle at 75% 17%,#fff7 0 2px,transparent 3px)}
 .card i{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:28px;height:28px;border:2px solid;border-radius:50%;background:#fffc}
 .card .game-art{width:77%;max-width:min(220px,24vh);transition:transform .22s ease}
@@ -107,6 +110,7 @@ dialog p{margin:12px auto 0}
 dialog .btn{margin-top:20px;min-height:54px;font-size:22px}
 dialog .swatch{width:100%;margin:18px auto 26px}
 .swatch{padding:18px;box-shadow:none}
+dialog form .plain{margin:14px auto 0}
 dialog .settings{width:100%;margin-top:16px;padding-top:14px}
 .levels{display:grid;grid-template-columns:repeat(5,50px);justify-content:center;gap:14px 12px;margin:18px 0 22px}
 .levels .round-btn{height:50px;width:50px;font-size:20px;background:#fff093}

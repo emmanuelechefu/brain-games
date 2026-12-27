@@ -1,3 +1,7 @@
+import {drawWord} from './words.mjs'
+import {makeSums,sumAnswer,raceLimit} from './race.mjs'
+import {drawStory,storyQuestion,readTime,readSpeeds} from './reading.mjs'
+
 export const games = {
   low: {
     name: "Low to High",
@@ -13,6 +17,21 @@ export const games = {
     name: "Box Count",
     rules: "Count the boxes in a quick flash. Enter the total after they disappear.",
     prompt: "How many boxes did you see?",
+  },
+  word: {
+    name: "Word Scramble",
+    rules: "Tap the letters in order to spell a word. A wrong guess clears, so keep trying until time runs out.",
+    prompt: "Unscramble the word",
+  },
+  math: {
+    name: "Quick Math",
+    rules: "Race through 40 quick additions and subtractions. The first to finish wins.",
+    prompt: "Type the answer",
+  },
+  read: {
+    name: "Speed Read",
+    rules: "Read a short story as it flashes by one word at a time. Then answer three questions about it.",
+    prompt: "Pick the right answer",
   }
 }
 export const modes = Object.keys(games)
@@ -34,8 +53,9 @@ export const lowLayouts = {
 export const lowSizes=Object.keys(lowLayouts).map(Number)
 // The host picks from these in the lobby, and solo players before they practice.
 // Times are in seconds.
-export const ruleOptions={reveal:[1,2,3,4,5],answer:[5,10,15,20],lives:[1,2,3]}
-export const defaultRules={reveal:2,answer:10,lives:2}
+export const ruleOptions={reveal:[1,2,3,4,5],answer:[5,10,15,20],lives:[1,2,3],stun:[.5,1,2,3]}
+export const defaultRules={reveal:2,answer:10,lives:2,stun:1}
+export const defaultSettings={modes,repeat:3,rules:defaultRules}
 // Return a complete set of rules, or null if a change isn't on the list.
 export function changeRules(current,changes){
   const rules={}
@@ -45,12 +65,18 @@ export function changeRules(current,changes){
   }
   return rules
 }
+// Word Scramble sets its own countdown, so the time to answer doesn't change it.
+export const wordLevels=[{size:3,seconds:8},{size:4,seconds:6},{size:5,seconds:5},{size:6,seconds:3},{size:6,seconds:2}]
+// In a match, its third level also wins the fastest player back a life and costs the slowest one.
+const speedLevel=2
+export const speedRound=q=>q.mode==='word'&&!!q.competitive&&q.level===speedLevel
+export const speedText=rules=>rules.lives>1?'fastest wins back a life, slowest loses one':'slowest loses a life'
 export const livesText=n=>n+(n===1?' life':' lives')
 export const stagesPerLevel=3
-export const levelCount=mode=>mode==='low'?lowSizes.length:5
-export const levelName=(mode,level)=>mode==='low'?lowSizes[level]+' numbers':'Level '+(level+1)
+export const levelCount=mode=>mode==='low'?lowSizes.length:mode==='math'?1:5
+export const levelName=(mode,level)=>mode==='low'?lowSizes[level]+' numbers':mode==='read'?readSpeeds[level]+' words a minute':'Level '+(level+1)
 export const regularStages=mode=>levelCount(mode)*stagesPerLevel
-export const answerLimit=(sudden,rules=defaultRules)=>Math.max(2000,(rules.answer-sudden)*1000)
+export const answerLimit=(sudden,rules=defaultRules,mode,level)=>mode==='math'?raceLimit:mode==='word'?wordLevels[level].seconds*1000:Math.max(2000,(rules.answer-sudden)*1000)
 const rand = (a,b) => a + Math.floor(Math.random()*(b-a+1))
 const sample = (n,m) => {
   const pool = Array.from({length:n},(_,i)=>i)
@@ -93,7 +119,8 @@ function traffic(initial,level){
 }
 
 // Each client animates from the same timestamps. Only the server judges entries.
-export function puzzle(mode,level=0,now=Date.now(),rules=defaultRules) {
+// Pass a story and step to ask the next question about a story players have already read.
+export function puzzle(mode,level=0,now=Date.now(),rules=defaultRules,follow=null) {
   const intro = level===0?5000:3300
   const watch = now + intro
   let duration, data
@@ -111,6 +138,21 @@ export function puzzle(mode,level=0,now=Date.now(),rules=defaultRules) {
     const step = 1860-level*115
     duration = trafficStart + waves.length*step + 350
     data = {initial,waves,step}
+  } else if (mode==='word') {
+    // The letters appear as the countdown starts, so there is nothing to watch first.
+    const {size} = wordLevels[level]
+    const words = drawWord(size)
+    let letters
+    do letters = sample(size,size).map(i=>words[0][i]).join('')
+    while(words.includes(letters))
+    data = {letters,size,words}
+    duration = 0
+  } else if (mode==='math') {
+    data = {sums:makeSums()}
+    duration = 0
+  } else if (mode==='read') {
+    data = follow?storyQuestion(follow.story,follow.step):storyQuestion(drawStory(),0)
+    duration = follow?0:readTime(data.text,level)
   } else {
     const size = rand(4+level*2,7+level*2)
     const boxes = sample(25,size).sort((a,b)=>(a%5+Math.floor(a/5))-(b%5+Math.floor(b/5)))
@@ -118,17 +160,23 @@ export function puzzle(mode,level=0,now=Date.now(),rules=defaultRules) {
     duration = [1500,1200,1000,850,700][level]
   }
   const answer = watch + duration
-  return {mode,level,intro,watch,answer,end:answer+answerLimit(0,rules),data}
+  return {mode,level,intro,watch,answer,end:answer+answerLimit(0,rules,mode,level),data}
 }
 export function solution(q) {
   const {tiles,initial,waves,boxes} = q.data
   if(q.mode==='low') return tiles.map((_,i)=>i).sort((a,b)=>tiles[a]-tiles[b])
   if(q.mode==='box') return boxes.length
+  if(q.mode==='word') return q.data.words[0]
+  if(q.mode==='math') return q.data.sums.map(sumAnswer)
+  if(q.mode==='read') return q.data.right
   return waves.reduce((total,w)=>total+w.enter-w.leave,initial)
 }
-// Low to High sends one tile index per tap. The other games send a total.
+const sorted=letters=>[...letters].sort().join('')
+// Low to High sends one tile index per tap, and Word Scramble a guess that uses
+// every letter. Speed Read sends the option picked. The other games send a total.
 export function validInput(q,v) {
-  return Number.isInteger(v)&&v>=0&&(q.mode==='low'?v<q.data.size:v<=99)
+  if(q.mode==='word')return typeof v==='string'&&v.length===q.data.size&&sorted(v)===sorted(q.data.letters)
+  return Number.isInteger(v)&&v>=0&&(q.mode==='low'?v<q.data.size:q.mode==='read'?v<q.data.options.length:v<=99)
 }
 // The first wrong tile ends the attempt, as does the final correct one.
 export function tapTile(q,taps,tile){
@@ -138,8 +186,10 @@ export function tapTile(q,taps,tile){
   return {taps:next,right,done:!right||next.length===order.length}
 }
 export const tapNumbers=(q,taps)=>taps.map(i=>[i,q.data.tiles[i]])
+// Any real word made from all the letters counts.
+export const isWord=(q,guess)=>q.data.words.includes(guess)
 export function judge(q,entry) {
-  const correct = !!entry && JSON.stringify(entry.value)===JSON.stringify(solution(q))
+  const correct = !!entry && (q.mode==='word'?isWord(q,entry.value):JSON.stringify(entry.value)===JSON.stringify(solution(q)))
   const ms = entry ? Math.max(0,entry.time-q.answer) : null
   const bonus = Math.round(300*Math.max(0,1-ms/(q.end-q.answer)))
   return {correct,ms,points:correct ? 700+bonus : 0,value:entry?.value??null}
@@ -159,27 +209,33 @@ export function endlessQuestion(mode,level,now=Date.now(),previous=null,rules=pr
   return {...stageQuestion(mode,level,turn,0,now,previous,rules),stage:0,endless:true}
 }
 function stageQuestion(mode,level,turn,sudden,now,previous,rules){
+  // A story lasts for the three stages of its level.
+  const step=turn%stagesPerLevel
+  const follow=mode==='read'&&step&&previous?{story:previous.data.story,step}:null
   let q
-  do q=puzzle(mode,level,now,rules)
+  do q=puzzle(mode,level,now,rules,follow)
   while(previous&&JSON.stringify(q.data)===JSON.stringify(previous.data))
   const intro=turn===0?5000:200
   const watch=now+intro,answer=watch+(q.answer-q.watch)
-  return {...q,rules,turn,sudden,intro,watch,answer,end:answer+answerLimit(sudden,rules)}
+  return {...q,rules,turn,sudden,intro,watch,answer,end:answer+answerLimit(sudden,rules,mode,level)}
 }
 
 export function beginRun(rules=defaultRules){
   return {lives:rules.lives,survived:0,cleared:0,outAt:null,verdict:null}
 }
 
-export function gradeStage(progress,q,entry){
+// A speed round passes +1 for the fastest player and -1 for the slowest. Winning a
+// life back never takes anyone above the number they started with.
+export function gradeStage(progress,q,entry,speed=0){
   if(!progress.lives)return progress
   const {correct}=judge(q,entry)
-  const lives=progress.lives-Number(!correct&&!q.endless)
+  const lives=Math.min(q.rules.lives,progress.lives-Number(!correct&&!q.endless)+speed)
   return {
     lives,survived:progress.survived+Number(lives>0),
     cleared:progress.cleared+Number(correct),
     outAt:lives?null:q.turn+1,
-    verdict:correct?'clear':entry?'miss':'timeout'
+    gained:lives>progress.lives,
+    verdict:speed>0?'fast':speed<0?'slow':correct?'clear':entry?'miss':'timeout'
   }
 }
 export function prepareStage(run,q){
@@ -194,12 +250,20 @@ export function stageBreak(q,last){
   if(!q.endless&&q.turn===regularStages(q.mode)-1)return 3200
   return q.stage===stagesPerLevel?2500:1750
 }
-export function nextStageText(q){
-  if(q.endless)return 'Next puzzle coming up'
+// Pass how many players are still in. A speed round needs at least two.
+export function nextStageText(q,active=2){
+  const step=q.turn%stagesPerLevel+1,story=q.mode==='read'&&step<stagesPerLevel
+  if(q.endless)return story?'Next question coming up':q.mode==='read'?'New story coming up':'Next puzzle coming up'
   if(q.last)return 'Round complete'
   const rules=q.rules||defaultRules
-  if(q.turn===regularStages(q.mode)-1)return 'Sudden death next · 1 life · '+answerLimit(1,rules)/1000+'s to answer'
-  if(q.sudden)return 'Next stage · '+answerLimit(q.sudden+1,rules)/1000+'s to answer'
+  if(story)return 'Next up · Question '+(step+1)+' of '+stagesPerLevel
+  if(q.mode==='read'&&!q.sudden&&q.turn<regularStages(q.mode)-1)return levelName(q.mode,q.level+1)+' next'+(rules.lives>1?' · Back to '+livesText(rules.lives):'')
+  if(q.turn===regularStages(q.mode)-1)return 'Sudden death next · 1 life · '+answerLimit(1,rules,q.mode,q.level)/1000+'s to answer'
+  if(q.sudden)return 'Next stage · '+answerLimit(q.sudden+1,rules,q.mode,q.level)/1000+'s to answer'
+  if(q.mode==='word'&&q.stage===stagesPerLevel){
+    const level=q.level+1,{size,seconds}=wordLevels[level]
+    return `Level ${level+1} next · ${size} letters in ${seconds}s`+(active>1&&speedRound({...q,level})?' · Speed round: '+speedText(rules):'')
+  }
   if(q.stage===stagesPerLevel)return (q.mode==='low'?(q.data.size+1)+' numbers':'Level '+(q.level+2))+' next'+(rules.lives>1?' · Back to '+livesText(rules.lives):'')
   return 'Next up · Stage '+(q.stage+1)+' of '+stagesPerLevel
 }

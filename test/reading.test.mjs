@@ -1,0 +1,121 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {startRound,answerStage,tickRound,publicQuestion,roundResult} from '../low-round.mjs'
+import {questionFor,endlessQuestion,solution,judge,validInput,nextStageText,defaultRules} from '../public/game.mjs'
+import {passages} from '../public/passages.mjs'
+import {readSpeeds,readLead,readTime,storyWords,storyQuestion,drawStory,focusIndex} from '../public/reading.mjs'
+import {about,levels,stageLabel,result} from '../public/views.mjs'
+
+test('every story is short and has three questions with six different options',()=>{
+  assert.ok(passages.length>=30)
+  assert.equal(new Set(passages.map(p=>p.text)).size,passages.length)
+  for(const {text,questions} of passages){
+    const count=storyWords(text).length
+    assert.ok(count>=50&&count<=75,text)
+    assert.equal(questions.length,3)
+    for(const [ask,...options] of questions){
+      assert.ok(ask.endsWith('?')&&ask.length<=50,ask)
+      assert.equal(options.length,6)
+      assert.equal(new Set(options.map(o=>o.toLowerCase())).size,6,ask)
+      assert.ok(options.every(o=>o.length<=30),ask)
+    }
+  }
+})
+
+test('options are shuffled without losing track of the right one',()=>{
+  const spots=new Set()
+  for(let i=0;i<600;i++){
+    const story=i%passages.length,step=i%3,q=storyQuestion(story,step),[ask,right,...rest]=passages[story].questions[step]
+    assert.equal(q.ask,ask)
+    assert.equal(q.options[q.right],right)
+    assert.deepEqual([...q.options].sort(),[right,...rest].sort())
+    spots.add(q.right)
+  }
+  assert.equal(spots.size,6)
+  const drawn=Array.from({length:passages.length*3},drawStory)
+  assert.equal(new Set(drawn.slice(0,passages.length)).size,passages.length)
+  assert.ok(drawn.every((s,i)=>s!==drawn[i+1]))
+})
+
+test('reading starts at 300 words a minute and speeds up at every level',()=>{
+  assert.equal(readSpeeds[0],300)
+  assert.ok(readSpeeds.every((s,i)=>!i||s>readSpeeds[i-1]))
+  let q=null
+  const stories=[]
+  for(let turn=0;turn<21;turn++){
+    const previous=q
+    q=questionFor('read',turn,turn*100000,previous)
+    const {story,step,text}=q.data,level=Math.min(4,Math.floor(turn/3))
+    assert.deepEqual([q.level,step,q.sudden],[level,turn%3,Math.max(0,turn-14)])
+    assert.equal(q.end-q.answer,Math.max(2000,10000-q.sudden*1000))
+    if(step){
+      // The story isn't repeated for its second and third questions.
+      assert.equal(story,previous.data.story)
+      assert.notEqual(q.data.ask,previous.data.ask)
+      assert.equal(q.answer,q.watch)
+    }else{
+      stories.push(story)
+      assert.equal(q.answer-q.watch,readTime(text,level))
+      const words=q.answer-q.watch-readLead-300
+      assert.ok(Math.abs(storyWords(text).length*60000/words-readSpeeds[level])<1)
+    }
+    assert.equal(stageLabel(q),q.sudden?'Sudden death · '+q.sudden:'Question '+(turn%3+1)+' of 3')
+  }
+  assert.equal(new Set(stories).size,7)
+  assert.equal(nextStageText(questionFor('read',0)),'Next up · Question 2 of 3')
+  assert.equal(nextStageText(questionFor('read',2)),'400 words a minute next · Back to 2 lives')
+  assert.match(nextStageText(questionFor('read',14)),/^Sudden death next/)
+})
+
+test('phones get the story once and never the right answer before the reveal',()=>{
+  const players=[{},{}],room={players,q:startRound(players,'read',0)},{q}=room
+  const see=now=>publicQuestion(q,now).data
+  assert.deepEqual(see(q.watch-201),{})
+  assert.deepEqual(Object.keys(see(q.watch-200)).sort(),['ask','options','step','text'])
+  assert.deepEqual(Object.keys(see(q.answer)).sort(),['ask','options','step'])
+  assert.equal(tickRound(room,0),q.watch-200)
+  const say=(p,value,at=500)=>answerStage(p,room.q,{id:room.q.id,value},room.q.answer+at)
+  assert.equal(say(players[0],q.data.right,-1),'invalid')
+  for(const value of [-1,6,1.5,'1',null])assert.equal(say(players[0],value),'invalid')
+  assert.equal(say(players[0],q.data.right),'accepted')
+  assert.equal(say(players[0],0),'stale')
+  assert.equal(say(players[1],(q.data.right+1)%6),'accepted')
+  tickRound(room,q.answer+600)
+  assert.deepEqual(players.map(p=>[p.run.lives,p.run.verdict]),[[2,'clear'],[1,'miss']])
+  assert.deepEqual(see(q.closedAt),{step:0,ask:q.data.ask,options:q.data.options,right:q.data.right})
+  tickRound(room,q.until)
+  assert.deepEqual([room.q.data.story,room.q.data.step],[q.data.story,1])
+  assert.equal(publicQuestion(room.q,room.q.watch-200).data.text,undefined)
+  say(players[0],room.q.data.right);say(players[1],(room.q.data.right+1)%6)
+  tickRound(room,room.q.answer+600)
+  assert.deepEqual(players.map(p=>p.run.lives),[2,0])
+  // The last player standing carries on, like the other games with lives.
+  assert.equal(room.q.last,false)
+  assert.deepEqual(players.map(p=>roundResult(p,players,room.q).place),[1,2])
+})
+
+test('endless practice keeps one speed and moves to a new story every three questions',()=>{
+  let q=null
+  for(let i=0;i<12;i++){
+    const previous=q
+    q=endlessQuestion('read',3,i*100000,previous)
+    assert.deepEqual([q.level,q.sudden,q.data.step],[3,0,i%3])
+    assert.equal(q.data.story===previous?.data.story,i%3>0)
+    assert.equal(nextStageText(q),i%3<2?'Next question coming up':'New story coming up')
+  }
+  const picks=[...levels('read').matchAll(/data-do="endless:read:(\d)"[^>]*>(\d+)</g)].map(m=>+m[2])
+  assert.deepEqual(picks,readSpeeds)
+  assert.ok(about('read',{...defaultRules,answer:15}).includes('15s to answer · 2 lives'))
+})
+
+test('the red letter follows the reading tool, and solo results show the answer in words',()=>{
+  const at={a:0,it:1,kite:1,umbrella:2,lighthouse:3,firefighters:3,understandably:4,'"Hill,"':2,'1931':1,'—':0}
+  for(const [word,i] of Object.entries(at))assert.equal(focusIndex(word),i,word)
+  const q=questionFor('read'),right=solution(q)
+  assert.ok(validInput(q,right)&&judge(q,{value:right,time:q.answer}).correct)
+  const wrong=(right+1)%6,entry={value:wrong,time:q.answer+2000}
+  const me={id:'solo',result:{...judge(q,entry),survived:4}}
+  const html=result({me:'solo',players:[me],question:q},true)
+  assert.ok(html.includes(`<strong>${q.data.options[right]}</strong>`))
+  assert.ok(html.includes(`Your answer · ${q.data.options[wrong]} (2.00s)`))
+})

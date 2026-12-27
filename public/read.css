@@ -1,0 +1,53 @@
+/* Speed Read: the one-word reader and the six options. */
+.reader {
+  position:relative;width:min(100%,640px);height:clamp(170px,30svh,280px);overflow:hidden;margin:4px auto 0;
+  background:var(--ink);border:var(--line);border-radius:24px;box-shadow:var(--shade)
+}
+/* The two marks and the red letter share one center line, so the eye never moves. */
+.reader:before,.reader:after {
+  content:"";position:absolute;left:50%;width:4px;height:13%;margin-left:-2px;border-radius:4px;background:#ffdf44
+}
+.reader:before {top:9%}
+.reader:after {bottom:9%}
+.rsvp {
+  position:absolute;left:50%;top:50%;white-space:pre;transform-origin:0 50%;color:white;
+  font-size:clamp(40px,min(12vw,8.5svh),76px);font-weight:800;line-height:1;letter-spacing:-.01em
+}
+.low-host .rsvp {font-size:clamp(38px,min(6vw,9svh),84px)}
+.rsvp b {font-weight:inherit;color:#ff5a5a}
+.reader+.next-hint {margin-top:18px}
+.options {display:grid;gap:clamp(7px,1.15svh,11px);width:min(100%,430px);margin:0 auto}
+.option {
+  display:flex;align-items:center;gap:12px;width:100%;min-height:clamp(42px,6.5svh,60px);padding:4px 14px 4px 8px;text-align:left;
+  font-weight:800;font-size:clamp(16px,2.2svh,20px);line-height:1.15;background:white;
+  border:2.5px solid var(--ink);border-radius:15px;box-shadow:0 4px 0 var(--ink)
+}
+.option i {
+  display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:10px;background:#ffe17d;
+  border:2px solid var(--ink);font:600 18px/1 var(--title)
+}
+.option svg {margin-left:auto}
+.option:active:enabled {transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+@media(hover:hover) {.option:hover:enabled {background:#fff5b5}}
+.options.marked .option {box-shadow:none;opacity:.5}
+.options.marked .right {background:#bff5df;opacity:1;box-shadow:0 4px 0 var(--ink)}
+.options.marked .chosen:not(.right) {background:#ffc3c8;opacity:1}
+/* Questions and options need more room than the counting pictures. */
+.count-run #stage:has(.options) {height:auto;min-height:clamp(380px,60svh,610px)}
+.count-run #stage:has(.options) h1 {font-size:clamp(22px,3.5svh,33px);line-height:1.15;margin:16px 0}
+.low-host .options {width:100%;grid-template-columns:1fr 1fr}
+.low-host .option:disabled {color:inherit}
+.reveal.read strong {font:600 clamp(26px,3.6vw,38px)/1.15 var(--title)}
+@media(max-width:760px){
+  .count-run #stage:has(.options) h1 {min-height:0;margin:12px 0}
+  .count-run.low-host #stage:has(.options) {min-height:0}
+  .low-host .option {font-size:14px;min-height:38px;padding:3px 8px 3px 5px;gap:7px;border-width:2px;box-shadow:0 3px 0 var(--ink)}
+  .low-host .option i {width:24px;height:24px;font-size:14px;border-radius:7px}
+  .low-host .reader {height:clamp(120px,22svh,190px)}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:540px){
+  .reader {height:clamp(130px,48svh,220px)}
+  .options {width:min(100%,680px);grid-template-columns:1fr 1fr;gap:8px 12px}
+  .count-run #stage:has(.options) {min-height:0}
+  .count-run #stage:has(.options) h1 {font-size:20px;margin:8px 0}
+}

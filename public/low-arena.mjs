@@ -1,6 +1,6 @@
 import {games,solution,nextStageText,livesText} from './game.mjs'
 import {avatar,art} from './art.mjs'
-import {board,label,lowTrack,esc,many,hearts,stageLabel,tally,endlessTip} from './views.mjs'
+import {optionLetters,board,label,lowTrack,esc,many,hearts,stageLabel,tally,endlessTip} from './views.mjs'
 import {icon} from './icons.mjs'
 
 const seconds=ms=>Math.max(0,Math.ceil(ms/1000))
@@ -21,21 +21,24 @@ function phase(q,now){
   return now<q.end?'answer':'expired'
 }
 
-function status(p,state){
+function status(p,state,mode){
   if(!p.lives)return 'Out'
   if(state==='reveal'){
     if(p.verdict==='clear')return 'Correct!'
+    if(p.verdict==='fast')return 'Fastest · '+(p.gained?'+1 life':'lives full')
+    if(p.verdict==='slow')return 'Slowest · −1 life'
     return p.verdict==='miss'?'Missed · −1 life':'Time’s up · −1 life'
   }
   if(p.verdict==='miss')return 'Missed · −1 life'
   if(!p.online)return 'Offline'
   if(p.locked)return 'Locked in'
-  return state==='watch'?'Memorizing':state==='answer'?'Choosing…':'Get ready'
+  return state==='watch'?mode==='read'?'Reading':'Memorizing':state==='answer'?'Choosing…':'Get ready'
 }
+export const tookText=ms=>(ms/1000).toFixed(2)+'s'
 export function roster(players,state,q){
   return players.map(p=>`<article class="survivor ${!p.lives?'out':p.verdict|| (p.locked?'ready':'')}">
     ${avatar(p.avatar)}
-    <div><b>${esc(p.name)}</b><span>${state==='reveal'&&q.mode!=='low'&&p.answer!=null?p.answer+' · ':''}${status(p,state)}</span></div>
+    <div><b>${esc(p.name)}</b><span>${state==='reveal'&&!['low','word'].includes(q.mode)&&p.answer!=null?(q.mode==='read'?optionLetters[p.answer]:p.answer)+' · ':''}${status(p,state,q.mode)}${state==='reveal'&&q.mode==='word'&&p.took!=null?' · '+tookText(p.took):''}</span></div>
     ${hearts(p.lives,q.sudden,q.rules.lives)}
   </article>`).join('')
 }

@@ -6,7 +6,7 @@ import { extname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { execFile } from 'node:child_process'
 import { WebSocketServer } from './vendor/ws/wrapper.mjs'
-import { modes, avatarNames, maxPlayers, defaultRules, changeRules } from './public/game.mjs'
+import { modes, avatarNames, maxPlayers, defaultSettings, changeRules } from './public/game.mjs'
 import { startRound, answerStage, tickRound, publicQuestion, publicRun, publicTaps, roundResult } from './low-round.mjs'
 
 export function addresses(){
@@ -48,7 +48,8 @@ export function makeServer(){
       hostOnline:!!host.socket,
       players:players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,online:!!p.socket,
         score:p.score,wins:p.wins,locked:!!p.entry,
-        ...(q?publicRun(p,q):{}),answer:q?.closedAt!=null?p.entry?.value:undefined,result:revealed?p.result:undefined}))}
+        ...(q?publicRun(p,q):{}),answer:q?.closedAt!=null?p.entry?.value:undefined,
+        took:q?.closedAt!=null&&p.entry?p.entry.time-q.answer:undefined,result:revealed?p.result:undefined}))}
     for(const member of [host,...players]) {
       if(!member.socket||only&&member!==only) continue
       const isHost=member===host
@@ -143,7 +144,7 @@ export function makeServer(){
         let code
         do code=String(randomInt(100000,1000000)); while(rooms.has(code))
         const host={id:'host',token:token()}
-        const room={code,host,players:[],phase:'lobby',index:-1,rounds:[],ips:addresses(),settings:{modes,repeat:3,rules:defaultRules}}
+        const room={code,host,players:[],phase:'lobby',index:-1,rounds:[],ips:addresses(),settings:defaultSettings}
         rooms.set(code,room)
         return bind(room,host,ws)
       }
@@ -173,6 +174,7 @@ export function makeServer(){
       const status=answerStage(member,q,msg,now)
       if(status==='invalid')return error(ws,'That answer could not be accepted.')
       if(status==='tapped')broadcast(room,member)
+      if(status==='moved')broadcast(room)
       if(status==='accepted')updateRound(room)
       return
     }

@@ -1,6 +1,7 @@
 import * as ui from './views.mjs'
 import { icon } from './icons.mjs'
-import { judge,beginRun,gradeStage,prepareStage,questionFor,endlessQuestion,stageBreak,tapTile,tapNumbers,ruleOptions,defaultRules,changeRules } from './game.mjs'
+import { judge,beginRun,gradeStage,prepareStage,questionFor,endlessQuestion,stageBreak,tapTile,tapNumbers,isWord,ruleOptions,defaultRules,defaultSettings,changeRules } from './game.mjs'
+import { beginRace,stepRace,makeSums } from './race.mjs'
 import { createArena } from './arena.mjs'
 
 const $=s=>document.querySelector(s)
@@ -99,23 +100,44 @@ function practice(mode,level){
   clearTimeout(practiceTimer)
   solo=true
   page='match'
-  room={me:'solo',phase:'round',taps:[],players:[{id:'solo',...beginRun(practiceRules)}],
+  room={me:'solo',phase:'round',taps:[],players:[{id:'solo',...(mode==='math'?beginRace():beginRun(practiceRules))}],
     question:level===undefined?questionFor(mode,0,clock(),null,practiceRules):endlessQuestion(mode,level,clock(),null,practiceRules)}
   screen()
 }
 function practiceAnswer(value){
   const q=room.question,time=clock()
+  if(q.mode==='math')return practiceRace(value,time)
+  if(q.mode==='word'&&!isWord(q,value)){
+    room.taps=[...room.taps,value]
+    return arena.update(room)
+  }
   if(q.mode!=='low')return finishPractice({value,time})
   const {taps,done}=tapTile(q,room.taps.map(([i])=>i),value)
   room.taps=tapNumbers(q,taps)
   if(done)finishPractice({value:taps,time})
   else arena.update(room)
 }
+function practiceRace(value,now){
+  const q=room.question,player=room.players[0]
+  Object.assign(player,stepRace(player,q,value,now-q.answer))
+  // Endless practice always has more questions waiting.
+  if(q.endless&&q.data.sums.length-player.done<10)q.data.sums.push(...makeSums())
+  if(player.time!=null){
+    Object.assign(q,{closedAt:now,last:true,until:now+1500})
+    player.result={done:player.done,time:player.time,correct:true}
+    practiceTimer=setTimeout(()=>{
+      if(!solo||room?.question!==q)return
+      room.phase='result'
+      screen()
+    },1500)
+  }
+  arena.update(room)
+}
 function finishPractice(entry){
   const q=room.question,player=room.players[0]
   if(q.closedAt!=null)return
   const progress=gradeStage(player,q,entry)
-  Object.assign(player,progress,{answer:entry?.value})
+  Object.assign(player,progress,{answer:entry?.value,took:entry?entry.time-q.answer:undefined})
   q.closedAt=clock()
   q.last=!progress.lives
   q.until=q.closedAt+stageBreak(q,q.last)
@@ -266,6 +288,12 @@ async function handle(act,arg,level){
     case 'join':page='join';return screen()
     case 'settings':return modal(ui.settings(room))
     case 'rules':return modal(ui.practiceSettings(arg,practiceRules))
+    case 'defaults':{
+      const {modes,repeat,rules}=defaultSettings,values={repeat,...rules}
+      for(const input of dialog.querySelectorAll('form input'))input.checked=input.name==='modes'?modes.includes(input.value):+input.value===values[input.name]
+      dialog.querySelector('form .primary').disabled=false
+      return
+    }
     case 'copy':return copy()
     case 'switchIP':netIndex++;return screen()
     case 'kick':{
@@ -279,7 +307,7 @@ async function handle(act,arg,level){
       if(['lobby','final'].includes(room.phase))return confirmAction('Close this room?','This disconnects all players.','exit','Close room')
       return confirmAction('End the game?','Scores will reset and everyone will return to the lobby.','lobby','End game')
     case 'exit':send({type:'leave'});return home()
-    case 'stop':return confirmAction('End this round?','Finish now using the last completed stage. Players still in share first place.','finish','End round')
+    case 'stop':return confirmAction('End this round?',room.question.mode==='math'?'Finish now with everyone in their current place.':'Finish now using the last completed stage. Players still in share first place.','finish','End round')
     case 'finish':return send({type:'stop',id:room.question.id})
     case 'next':return send({type:'next',id:room.question.id})
     case 'start':case 'lobby':return send({type:act})
@@ -296,8 +324,14 @@ document.addEventListener('click',e=>{
 })
 document.addEventListener('keydown',e=>{
   if(!arena||dialog.open||e.repeat||e.ctrlKey||e.altKey||e.metaKey||room.question.mode==='low')return
-  const key=/^\d$/.test(e.key)?'key':e.key==='Backspace'?'erase':e.key==='Enter'?'submit':null
-  if(key){e.preventDefault();arena.input(key,e.key)}
+  if(room.question.mode==='read'){
+    const option='abcdef'.indexOf(e.key.toLowerCase()),pick=option>=0?option:'123456'.indexOf(e.key)
+    if(pick>=0){e.preventDefault();arena.input('option',pick)}
+    return
+  }
+  const word=room.question.mode==='word'
+  const key=(word?/^[a-z]$/i:/^\d$/).test(e.key)?word?'type':'key':e.key==='Backspace'?'erase':e.key==='Enter'&&!word?'submit':null
+  if(key){e.preventDefault();arena.input(key,e.key.toLowerCase())}
 })
 // A form may leave out rules that don't affect the chosen game.
 const pickedRules=data=>Object.fromEntries(Object.keys(ruleOptions).filter(key=>data.has(key)).map(key=>[key,+data.get(key)]))
@@ -322,7 +356,7 @@ document.addEventListener('submit',e=>{
   }
 })
 document.addEventListener('change',e=>{
-  if(e.target.closest('#settings'))$('#settings button').disabled=!$('#settings input[type=checkbox]:checked')
+  if(e.target.closest('#settings'))$('#settings .primary').disabled=!$('#settings input[type=checkbox]:checked')
 })
 document.addEventListener('input',e=>{
   if(e.target.name==='code')e.target.value=e.target.value.replace(/\D/g,'')

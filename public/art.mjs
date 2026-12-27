@@ -103,6 +103,13 @@ function parcel(x,y) {
     <path d="M18 15L24 12M20 9L24 7" stroke-width="2.7"/>
   </g>`
 }
+function letter(x,y,r,l) {
+  return `<g transform="translate(${x} ${y}) rotate(${r})">
+    <rect x="-17" y="-15" width="34" height="37" rx="8" fill="${ink}"/>
+    <rect x="-17" y="-18" width="34" height="35" rx="8" fill="#8b3fc7"/>
+    <text y="9" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="26" stroke="none" fill="#fff">${l}</text>
+  </g>`
+}
 export function art(mode){
   let body
   if(mode==='low') body=`
@@ -115,6 +122,28 @@ export function art(mode){
     <g transform="translate(50,10)">${house}</g>
     ${person(42,109,1.1,'#ffce3f',-3)}${person(177,109,1.06,'#89b9ff',-2)}
     ${shine(28,37,.74,'#fff')}${shine(192,40,.86)}`
+  else if(mode==='word') body=`
+    ${letter(110,17,4,'R')}${letter(77,49,-8,'A')}${letter(143,49,7,'B')}
+    <rect x="50" y="76" width="120" height="33" rx="9" fill="${ink}"/>
+    <text x="110" y="101" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="25" letter-spacing="3" stroke="none" fill="#fff">BAR</text>
+    <circle cx="170" cy="92" r="13" fill="#7be08f"/><path d="M164 92L168.5 97L176.5 87.5" stroke-width="3.6"/>
+    ${shine(33,40,.8)}${shine(190,27,.7,'#fff')}`
+  else if(mode==='math') body=`
+    <rect x="44" y="11" width="132" height="43" rx="10" fill="${ink}"/><rect x="44" y="6" width="132" height="43" rx="10" fill="#fffefa"/>
+    <rect x="44" y="65" width="132" height="43" rx="10" fill="${ink}"/><rect x="44" y="60" width="132" height="43" rx="10" fill="#ffdf44"/>
+    <g font-family="Fredoka, sans-serif" font-weight="700" font-size="30" stroke="none" fill="${ink}" text-anchor="middle">
+      <text x="106" y="38">6+7=13</text><text x="106" y="92">9−4=</text>
+    </g>
+    <path d="M147 71V92" stroke-width="4"/>
+    <circle cx="176" cy="27" r="14" fill="#7be08f"/><path d="M169.5 27L174.5 32.5L183 22" stroke-width="3.8"/>
+    ${shine(25,44,.85)}${shine(198,83,.7,'#fff')}`
+  else if(mode==='read') body=`
+    <path d="M110 103Q83 87 41 93V34Q83 28 110 43Q137 28 179 34V93Q137 87 110 103Z" fill="#fffefa"/>
+    <path d="M110 43V103M55 81Q77 78 96 85M165 81Q143 78 124 85" stroke-width="3"/>
+    <rect x="42" y="20" width="136" height="51" rx="12" fill="${ink}"/><rect x="42" y="15" width="136" height="51" rx="12" fill="#3b3560"/>
+    <path d="M93 19V25M93 56V62" stroke="#ffdf44" stroke-width="4"/>
+    <text x="110" y="51" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="31" stroke="none" fill="#fff">R<tspan fill="#ff6b6b">E</tspan>AD</text>
+    ${shine(23,55,.8,'#fff')}${shine(197,75,.75,'#fff')}`
   else body=`
     ${parcel(77,83)}${parcel(143,83)}${parcel(110,34)}
     ${shine(34,51,1,'#fff')}${shine(182,42,.8)}${shine(195,89,.54,'#fff')}
