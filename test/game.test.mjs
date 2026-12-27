@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import WebSocket from '../vendor/ws/wrapper.mjs'
 import { makeServer } from '../server.mjs'
-import { modes,maxPlayers,avatarNames,puzzle,solution,judge,validInput,lowSizes,wordLevels,defaultSettings } from '../public/game.mjs'
+import { modes,maxPlayers,avatarNames,puzzle,solution,judge,validInput,lowSizes,wordLevels,defaultSettings,matchRounds } from '../public/game.mjs'
 
 // Quick Math, Speed Read and Pattern Memory have their own test files.
 const levelled=modes.filter(m=>!['math','read','pattern'].includes(m))
@@ -102,11 +102,17 @@ test('four seats, independent host, private entries, resumption and replay',{tim
   await players[1].get('pong')
   hostTab.send('settings',{modes:['box'],repeat:1,rules:{reveal:99}})
   assert.match((await hostTab.get('error')).message,/listed/)
+  hostTab.send('settings',{modes:['box'],repeat:1,order:'backwards'})
+  assert.match((await hostTab.get('error')).message,/listed/)
+  hostTab.send('settings',{modes:['box'],repeat:1,order:'random'})
+  assert.equal((await hostTab.get(m=>m.settings?.repeat===1)).settings.order,'random')
+  // Leaving the order out keeps the one already picked.
   hostTab.send('settings',{modes:['box'],repeat:1,rules:{answer:15}})
   hostTab.send('start')
   const round=await hostTab.get(m=>m.phase==='round')
   assert.equal(round.total,1)
   assert.equal(round.question.mode,'box')
+  assert.equal(round.settings.order,'random')
   assert.deepEqual(round.settings.rules,{reveal:2,answer:15,lives:2,stun:1})
   assert.equal(round.question.end-round.question.answer,15000)
   assert.equal(round.question.data.boxes,undefined)
@@ -184,10 +190,28 @@ test('a room seats 12 players with their own avatars and turns away the next one
   const lobby=await hostTab.get(m=>m.players?.length===12)
   assert.deepEqual(lobby.players.map(p=>p.avatar),Array.from({length:12},(_,i)=>i))
   assert.deepEqual(lobby.settings,defaultSettings)
-  assert.deepEqual(defaultSettings,{modes,repeat:3,rules:{reveal:2,answer:10,lives:2,stun:1}})
+  assert.deepEqual(defaultSettings,{modes,repeat:3,order:'fixed',rules:{reveal:2,answer:10,lives:2,stun:1}})
   hostTab.socket.send(JSON.stringify({type:'start'}))
   const round=await hostTab.get(m=>m.phase==='round')
   assert.equal(round.players.filter(p=>p.lives===2).length,12)
+})
+
+test('a random match shuffles the games but plays each one equally, never twice in a row',()=>{
+  assert.deepEqual(matchRounds(defaultSettings),[...modes,...modes,...modes])
+  assert.deepEqual(matchRounds({modes:['box'],repeat:3,order:'random'}),['box','box','box'])
+  const openers=new Set(),orders=new Set()
+  for(let i=0;i<600;i++){
+    const chosen=i%3?modes:modes.slice(0,2),rounds=matchRounds({modes:chosen,repeat:5,order:'random'})
+    assert.equal(rounds.length,chosen.length*5)
+    // Every game comes up once before any comes up again.
+    for(let n=0;n<rounds.length;n+=chosen.length)assert.equal(new Set(rounds.slice(n,n+chosen.length)).size,chosen.length)
+    assert.ok(rounds.every((mode,n)=>mode!==rounds[n+1]))
+    if(chosen===modes){openers.add(rounds[0]);orders.add(rounds.slice(0,modes.length).join())}
+  }
+  assert.equal(openers.size,modes.length)
+  assert.ok(orders.size>300)
+  // The settings themselves stay as the host picked them.
+  assert.equal(modes[0],'low')
 })
 
 test('Box Count draws shared edges only once and leaves every lid unobstructed',()=>{

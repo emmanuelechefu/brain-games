@@ -6,7 +6,7 @@ import { extname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { execFile } from 'node:child_process'
 import { WebSocketServer } from './vendor/ws/wrapper.mjs'
-import { modes, avatarNames, maxPlayers, defaultSettings, changeRules } from './public/game.mjs'
+import { modes, avatarNames, maxPlayers, defaultSettings, gameOrders, matchRounds, changeRules } from './public/game.mjs'
 import { startRound, answerStage, tickRound, publicQuestion, publicRun, publicTaps, roundResult } from './low-round.mjs'
 
 export function addresses(){
@@ -190,12 +190,13 @@ export function makeServer(){
       if(!selected.length||![1,3,5].includes(msg.repeat)) return error(ws,'Select at least one game.')
       const rules=changeRules(room.settings.rules,msg.rules)
       if(!rules) return error(ws,'Pick one of the listed settings.')
-      room.settings={modes:selected,repeat:msg.repeat,rules}
+      const order=msg.order??room.settings.order
+      if(!gameOrders.includes(order)) return error(ws,'Pick one of the listed settings.')
+      room.settings={modes:selected,repeat:msg.repeat,order,rules}
       broadcast(room)
     } else if(type==='start') {
       if(!room.players.some(p=>p.socket)) return error(ws,'Wait for a player to join.')
-      const {modes,repeat}=room.settings
-      room.rounds=Array.from({length:repeat},()=>modes).flat()
+      room.rounds=matchRounds(room.settings)
       next(room)
     }
   }

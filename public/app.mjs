@@ -289,8 +289,8 @@ async function handle(act,arg,level){
     case 'settings':return modal(ui.settings(room))
     case 'rules':return modal(ui.practiceSettings(arg,practiceRules))
     case 'defaults':{
-      const {modes,repeat,rules}=defaultSettings,values={repeat,...rules}
-      for(const input of dialog.querySelectorAll('form input'))input.checked=input.name==='modes'?modes.includes(input.value):+input.value===values[input.name]
+      const {modes,repeat,order,rules}=defaultSettings,values={repeat,order,...rules}
+      for(const input of dialog.querySelectorAll('form input'))input.checked=input.name==='modes'?modes.includes(input.value):input.value===String(values[input.name])
       dialog.querySelector('form .primary').disabled=false
       return
     }
@@ -352,7 +352,7 @@ document.addEventListener('submit',e=>{
   if(e.target.id==='settings'){
     const modes=data.getAll('modes')
     if(!modes.length)return
-    send({type:'settings',modes,repeat:+data.get('repeat'),rules:pickedRules(data)})
+    send({type:'settings',modes,repeat:+data.get('repeat'),order:data.get('order'),rules:pickedRules(data)})
     dialog.close()
   }
   if(e.target.id==='practiceSettings'){

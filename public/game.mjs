@@ -1,3 +1,4 @@
+import {shuffle} from './shuffle.mjs'
 import {drawWord} from './words.mjs'
 import {makeSums,sumAnswer,raceLimit} from './race.mjs'
 import {makePattern,patternSizes,patternTime,extraTime} from './pattern.mjs'
@@ -68,7 +69,19 @@ export const lowSizes=Object.keys(lowLayouts).map(Number)
 // Times are in seconds.
 export const ruleOptions={reveal:[1,2,3,4,5],answer:[5,10,15,20],lives:[1,2,3],stun:[.5,1,2,3]}
 export const defaultRules={reveal:2,answer:10,lives:2,stun:1}
-export const defaultSettings={modes,repeat:3,rules:defaultRules}
+export const gameOrders=['fixed','random']
+export const defaultSettings={modes,repeat:3,order:'fixed',rules:defaultRules}
+// In a random match, each pass through the games is shuffled on its own. Every game still
+// gets the same number of rounds, and none comes up twice in a row unless it's the only one.
+export function matchRounds({modes,repeat,order}){
+  const rounds=[]
+  for(let i=0;i<repeat;i++){
+    const pass=order==='random'?shuffle([...modes]):[...modes]
+    if(pass.length>1&&pass[0]===rounds.at(-1))pass.push(pass.shift())
+    rounds.push(...pass)
+  }
+  return rounds
+}
 // Return a complete set of rules, or null if a change isn't on the list.
 export function changeRules(current,changes){
   const rules={}

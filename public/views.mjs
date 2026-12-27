@@ -1,5 +1,5 @@
 import { icon } from './icons.mjs'
-import { games,modes,avatarNames,maxPlayers,solution,lowLayouts,lowSizes,levelCount,levelName,livesText,wordLevels,stagesPerLevel,refillLevels,refills,numberWord,ruleOptions,defaultRules } from './game.mjs'
+import { games,modes,avatarNames,maxPlayers,solution,lowLayouts,lowSizes,levelCount,levelName,livesText,wordLevels,stagesPerLevel,refillLevels,refills,numberWord,ruleOptions,defaultRules,gameOrders } from './game.mjs'
 import { raceLength,ordinal,raceTime } from './race.mjs'
 import { readSpeeds } from './reading.mjs'
 import { patternSizes,cubeNames } from './pattern.mjs'
@@ -96,7 +96,7 @@ export function baseURL(r,n=0){
 }
 export const link=(r,n=0)=>baseURL(r,n)+'/?join='+r.code
 export function hostLobby(r,n) {
-  const {repeat,modes}=r.settings
+  const {repeat,modes,order}=r.settings
   const code=qrcode(0,'M')
   code.addData(link(r,n))
   code.make()
@@ -119,7 +119,7 @@ export function hostLobby(r,n) {
           <div class="row"><h2>Players</h2><span class="pill">${online} / ${maxPlayers}</span></div>
           <div class="slots ${slotCount(r)>4?'many':''}">${slots(r,true)}</div>
           <button class="settings" data-do="settings">
-            <span>${modes.length} ${modes.length===1?'game':'games'} · ${repeat*modes.length} round${repeat*modes.length===1?'':'s'}</span>
+            <span>${modes.length} ${modes.length===1?'game':'games'} · ${repeat*modes.length} round${repeat*modes.length===1?'':'s'}${order==='random'?' · Random order':''}</span>
             <span>${icon('settings-2',19)} Settings</span>
           </button>
         </section>
@@ -128,7 +128,7 @@ export function hostLobby(r,n) {
     </div>
   </section>`
 }
-const choices=(title,name,options,current,unit='')=>`<fieldset><legend>${title}</legend><div class="choices" style="grid-template-columns:repeat(${options.length},1fr)">${options.map(n=>`<label class="choice"><input type="radio" name="${name}" value="${n}" ${n===current?'checked':''}><span>${n}${unit}</span></label>`).join('')}</div></fieldset>`
+const choices=(title,name,options,current,unit='',names={})=>`<fieldset><legend>${title}</legend><div class="choices" style="grid-template-columns:repeat(${options.length},1fr)">${options.map(n=>`<label class="choice"><input type="radio" name="${name}" value="${n}" ${n===current?'checked':''}><span>${names[n]??n+unit}</span></label>`).join('')}</div></fieldset>`
 // Resetting only fills in the form. Nothing changes until it is saved.
 const saveButtons=`<button class="btn primary">Save settings</button>
     <button type="button" class="plain" data-do="defaults">${icon('rotate-ccw',17)} Reset to default</button>`
@@ -147,11 +147,12 @@ export function practiceSettings(m,rules){
   </form>`
 }
 export function settings(r) {
-  const {modes:selected,repeat,rules}=r.settings
+  const {modes:selected,repeat,order,rules}=r.settings
   return `<h2 id="dialogTitle">Game settings</h2><form id="settings">
     <fieldset><legend>Choose mini-games</legend>${modes.map(m=>`
     <label class="mode-check"><input type="checkbox" name="modes" value="${m}" ${selected.includes(m)?'checked':''}><i class="${m}">${art(m)}</i>${games[m].name}<span>${icon('check',19)}</span></label>`).join('')}</fieldset>
     ${choices('Rounds per game','repeat',[1,3,5],repeat)}
+    ${choices('Game order','order',gameOrders,order,'',{fixed:'In order',random:'Random'})}
     ${ruleChoices(rules,'Lives per player')}
     <p class="muted">Quick Math is a race with no lives. A wrong answer stuns you instead, and none of the other times apply. Word Scramble sets its own countdown for each level. The other rounds last until everyone is out. Each level has ${stages} stages. Lives refill every ${numberWord(refillLevels)} levels in ${longGames}. The other games go to sudden death before that. Sudden death always has one life and less time to answer.</p>
     ${saveButtons}

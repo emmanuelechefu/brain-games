@@ -350,6 +350,9 @@ test('endless practice repeats the chosen level and misses never cost a life',()
 test('solo practice settings offer the host options and apply to both kinds of practice',()=>{
   const rules={reveal:4,answer:5,lives:3,stun:.5}
   const options=html=>[...html.matchAll(/type="radio" name="(\w+)" value="([\d.]+)" (checked)?/g)].map(m=>m.slice(1).join(' ')).filter(s=>!s.startsWith('repeat'))
+  const form=order=>settings({settings:{modes,repeat:3,order,rules}})
+  for(const order of ['fixed','random'])assert.deepEqual([...form(order).matchAll(/name="order" value="(\w+)" checked><span>([^<]+)</g)].map(m=>m.slice(1)),[order==='fixed'?['fixed','In order']:['random','Random']])
+  assert.ok(!practiceSettings('low',rules).includes('Game order'))
   const host=options(settings({settings:{modes,repeat:3,rules}}))
   assert.equal(host.length,16)
   assert.deepEqual(host.filter(s=>s.endsWith('checked')),['reveal 4 checked','answer 5 checked','lives 3 checked','stun 0.5 checked'])
