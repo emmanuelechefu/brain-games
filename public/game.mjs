@@ -1,7 +1,7 @@
 import {makeColours} from './colour.mjs'
 import {shuffle} from './shuffle.mjs'
 import {drawWord} from './words.mjs'
-import {makeSums,raceAnswer,raceItems,isRace,raceLimit} from './race.mjs'
+import {makeSums,makeTimes,raceAnswer,raceItems,isRace,raceLimit} from './race.mjs'
 import {makePattern,patternSizes,patternTime,extraTime} from './pattern.mjs'
 import {verseLevels,verseTime,verseHints,verseQuestion,validBook} from './bible.mjs'
 import {newStory,storyQuestion,readTime,readSpeeds} from './reading.mjs'
@@ -16,7 +16,8 @@ const pacing={
   pattern:{stages:2,refill:3},
   verse:{stages:3,refill:1},
   colour:{stages:1,refill:1},
-  math:{stages:1,refill:1}
+  math:{stages:1,refill:1},
+  times:{stages:1,refill:1}
 }
 export const stagesPerLevel=mode=>pacing[mode].stages
 export const refillEvery=mode=>pacing[mode].refill
@@ -47,6 +48,13 @@ export const games = {
   math: {
     name: "Quick Math",
     rules: "Race through 40 quick additions and subtractions. The first to finish wins.",
+    solo: "Race through 40 quick additions and subtractions as fast as you can.",
+    prompt: "Type the answer",
+  },
+  times: {
+    name: "Times Tables",
+    rules: "Race through 40 multiplications from the times tables, up to 12 × 12. The first to finish wins.",
+    solo: "Race through 40 multiplications from the times tables, up to 12 × 12, as fast as you can.",
     prompt: "Type the answer",
   },
   read: {
@@ -59,15 +67,15 @@ export const games = {
     rules: "Watch the cubes light up, then tap them back in the same order. One wrong tap ends that pattern.",
     prompt: "Tap the pattern back",
   },
-  verse: {
-    name: "Bible Verses",
-    rules: "Read the verse and work out which book of the Bible it comes from. Pick from a few books at first, then type the name yourself.",
-    prompt: "Which book is this from?",
-  },
   colour: {
     name: "Colour Conflict",
     rules: "Race through 30 words. Match the ink colour. If RED appears in blue, choose Blue.",
     prompt: "What colour is the ink?",
+  },
+  verse: {
+    name: "Bible Verses",
+    rules: "Read the verse and work out which book of the Bible it comes from. Pick from a few books at first, then type the name yourself.",
+    prompt: "Which book is this from?",
   }
 }
 export const modes = Object.keys(games)
@@ -200,6 +208,9 @@ export function puzzle(mode,level=0,now=Date.now(),rules=defaultRules,follow=nul
     duration = 0
   } else if (mode==='math') {
     data = {sums:makeSums()}
+    duration = 0
+  } else if (mode==='times') {
+    data = {sums:makeTimes()}
     duration = 0
   } else if (mode==='read') {
     data = storyQuestion(follow||newStory(stagesPerLevel(mode)))

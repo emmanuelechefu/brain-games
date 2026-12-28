@@ -46,6 +46,7 @@ header button{pointer-events:auto}
 .read{--tint:#ffe17d;background:var(--tint)}
 .pattern{--tint:#d3ee94;background:var(--tint)}
 .colour{--tint:#8ce4ee;background:var(--tint)}
+.times{--tint:#ff958f;background:var(--tint)}
 .verse{--tint:#f3cfa2;background:var(--tint)}
 @media(hover:hover) {
   .nav-btn:hover,.round-btn:hover,.white:hover{background:#fff5b5}

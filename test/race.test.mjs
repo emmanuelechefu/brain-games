@@ -6,7 +6,7 @@ import {makeServer} from '../server.mjs'
 import {version} from '../page.mjs'
 import {startRound,answerStage,tickRound,publicQuestion,publicRun,publicTaps,roundResult} from '../low-round.mjs'
 import {solution,questionFor,endlessQuestion} from '../public/game.mjs'
-import {raceLength,raceLimit,makeSums,sumAnswer,beginRace,stepRace,racePlace,ordinal,raceTime} from '../public/race.mjs'
+import {raceLength,raceLimit,extendRace,makeTimes,sumText,makeSums,sumAnswer,beginRace,stepRace,racePlace,ordinal,raceTime} from '../public/race.mjs'
 import {about,result} from '../public/views.mjs'
 
 const race=count=>{
@@ -36,6 +36,29 @@ test('a race has 40 different simple sums, half of each kind',()=>{
   const q=questionFor('math',0,1000)
   assert.deepEqual([q.answer-1000,q.watch,q.end-q.answer],[5000,q.answer,raceLimit])
   assert.equal(solution(q).length,40)
+})
+
+test('Times Tables asks 40 different products from 2 × 2 to 12 × 12',()=>{
+  const seen=new Set()
+  for(let i=0;i<200;i++){
+    const sums=makeTimes(),pairs=sums.map(s=>s.split('*').map(Number))
+    assert.equal(sums.length,raceLength)
+    // 7 × 8 and 8 × 7 count as the same question.
+    assert.equal(new Set(pairs.map(p=>[...p].sort((a,b)=>a-b).join())).size,40)
+    for(const [n,[a,b]] of pairs.entries()){
+      assert.ok([a,b].every(v=>Number.isInteger(v)&&v>=2&&v<=12),sums[n])
+      assert.equal(sumAnswer(sums[n]),a*b)
+      seen.add(sums[n])
+    }
+  }
+  assert.equal(seen.size,121)
+  assert.deepEqual([sumText('12*12'),sumAnswer('12*12')],['12 × 12',144])
+  const q=questionFor('times',0,1000)
+  assert.deepEqual([q.answer-1000,q.end-q.answer,q.data.sums.length],[5000,raceLimit,40])
+  const endless=endlessQuestion('times',0)
+  extendRace(endless,35)
+  assert.ok(endless.data.sums.length===80&&endless.data.sums.every(s=>s.includes('*')))
+  assert.ok(about('times').includes('first to finish wins')&&about('times',undefined,false).includes('as fast as you can'))
 })
 
 test('only the right answer moves a player on, and the sums stay hidden until the start',()=>{
@@ -125,7 +148,7 @@ test('results name the first to finish and each player’s own place',()=>{
   for(const text of ['1st · 0:51.5','2nd · 1:02.0','3rd · 31 of 40 done'])assert.ok(html('host').includes(text))
 })
 
-for(const [mode,field,target] of [['math','sums',40],['colour','cards',30]])
+for(const [mode,field,target] of [['math','sums',40],['times','sums',40],['colour','cards',30]])
 test(mode+' shares live progress and places, and lets a player rejoin where they were',{timeout:20000},async t=>{
   const server=makeServer(),clients=[]
   server.listen(0,'127.0.0.1')

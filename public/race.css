@@ -1,4 +1,4 @@
-/* Quick Math: the phone's questions and keypad, and the lanes on the host screen. */
+/* Quick Math and Times Tables: the phone's questions and keypad, and the lanes on the host screen. */
 .race {margin:auto;width:min(460px,100%)}
 .race-host {width:min(860px,100%)}
 .race .low-heading {justify-content:center}
@@ -87,5 +87,5 @@
   .race .intro .swatch {display:none}
 }
 .race-top+.race-play {margin-top:14px}
-.reveal:is(.math,.colour) strong {font:700 clamp(44px,12vw,64px)/1 var(--title);font-variant-numeric:tabular-nums}
-.reveal:is(.math,.colour) p {font-weight:800}
+.reveal:is(.math,.times,.colour) strong {font:700 clamp(44px,12vw,64px)/1 var(--title);font-variant-numeric:tabular-nums}
+.reveal:is(.math,.times,.colour) p {font-weight:800}

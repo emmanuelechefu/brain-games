@@ -3,13 +3,13 @@ import {colourLength,makeColours} from './colour.mjs'
 import {shuffle} from './shuffle.mjs'
 
 export const raceLength=40
-export const isRace=mode=>mode==='math'||mode==='colour'
+export const isRace=mode=>['math','times','colour'].includes(mode)
 export const raceTarget=mode=>mode==='colour'?colourLength:raceLength
 export const raceItems=q=>q.mode==='colour'?q.data.cards:q.data.sums
 export const raceAnswer=(q,i)=>q.mode==='colour'?q.data.cards[i].ink:sumAnswer(q.data.sums[i])
 export function extendRace(q,done){
   const items=raceItems(q)
-  if(q.endless&&items.length-done<10)items.push(...(q.mode==='colour'?makeColours(items.at(-1)):makeSums()))
+  if(q.endless&&items.length-done<10)items.push(...(q.mode==='colour'?makeColours(items.at(-1)):q.mode==='times'?makeTimes():makeSums()))
 }
 // Everyone gets to finish. This only stops an abandoned phone from holding up the match.
 export const raceLimit=5*60*1000
@@ -20,11 +20,15 @@ const additions=range(1,10).flatMap(a=>range(1,10).map(b=>a+'+'+b))
 const subtractions=range(2,20).flatMap(a=>range(1,10).filter(b=>a-b>=1&&a-b<=10).map(b=>a+'-'+b))
 // Half of each kind in a random order, without repeats.
 export const makeSums=()=>shuffle([additions,subtractions].flatMap(list=>shuffle([...list]).slice(0,raceLength/2)))
+// The times tables up to 12 × 12, leaving out the 1s. Each pair comes up once per race,
+// either way round, so 7 × 8 and 8 × 7 never both appear.
+const products=range(2,12).flatMap(a=>range(a,12).map(b=>[a,b]))
+export const makeTimes=()=>shuffle([...products]).slice(0,raceLength).map(pair=>shuffle([...pair]).join('*'))
 export function sumAnswer(sum){
-  const [a,b]=sum.split(/[+-]/).map(Number)
-  return sum.includes('+')?a+b:a-b
+  const [a,b]=sum.split(/[+*-]/).map(Number)
+  return sum.includes('*')?a*b:sum.includes('+')?a+b:a-b
 }
-export const sumText=sum=>sum.replace('+',' + ').replace('-',' − ')
+export const sumText=sum=>sum.replace('+',' + ').replace('-',' − ').replace('*',' × ')
 
 // Times are milliseconds since the first question appeared.
 export const beginRace=()=>({done:0,at:null,time:null})

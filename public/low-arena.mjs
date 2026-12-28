@@ -33,7 +33,7 @@ function status(p,state,mode){
     return p.verdict==='miss'?'Missed · −1 life':'Time’s up · −1 life'
   }
   if(p.verdict==='miss')return 'Missed · −1 life'
-  if(!p.online)return 'Offline'
+  if(!p.online)return 'Reconnecting…'
   if(p.locked)return 'Locked in'
   return state==='watch'?mode==='read'?'Reading':'Memorizing':state==='answer'?'Choosing…':'Get ready'
 }

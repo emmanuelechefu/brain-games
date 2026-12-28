@@ -21,7 +21,7 @@ export function createRace(root,r,{clock,sound,submit}){
   function introText(){
     if(colour)return q.endless?'Keep matching the ink colour for as long as you like.':games.colour.rules
     if(q.endless)return 'Keep answering for as long as you like.'
-    return racing?games.math.rules:'Race through '+target+' quick additions and subtractions.'
+    return racing?games[q.mode].rules:games[q.mode].solo
   }
   const name=host?'Round '+(r.index+1)+' / '+r.total+' · ':solo?q.endless?'Endless · ':'Practice · ':''
   root.innerHTML=`<section class="race ${host?'race-host':''}">
@@ -89,7 +89,7 @@ export function createRace(root,r,{clock,sound,submit}){
       lane.style.setProperty('--done',p.done/target)
       lane.classList.toggle('home-dry',p.time!=null)
       badge(lane.querySelector('.place-badge'),p)
-      lane.querySelector('p span').textContent=(p.online===false?'Offline · ':'')+(p.time!=null?raceTime(p.time):p.done+' / '+target)
+      lane.querySelector('p span').textContent=(p.online===false&&p.time==null?q.closedAt==null?'Reconnecting… · ':'Offline · ':'')+(p.time!=null?raceTime(p.time):p.done+' / '+target)
     })
   }
   function refresh(){

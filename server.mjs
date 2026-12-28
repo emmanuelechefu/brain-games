@@ -66,6 +66,7 @@ export function makeServer(){
       member.socket.member=null
     }
     member.socket=ws
+    member.away=null
     ws.member=member
     ws.room=room
     send(ws,{type:'seat',code:room.code,token:member.token,version})
@@ -229,7 +230,8 @@ export function makeServer(){
       if(!ws.member) return
       ws.member.socket=null
       ws.member.away=Date.now()
-      broadcast(ws.room)
+      if(ws.room.phase==='round')updateRound(ws.room)
+      else broadcast(ws.room)
     })
   })
   const heartbeat=setInterval(()=>{

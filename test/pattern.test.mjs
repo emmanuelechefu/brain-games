@@ -49,6 +49,7 @@ test('level 1 has four steps and each of the 10 levels adds two',()=>{
   assert.deepEqual([endless.data.size,endless.end-endless.answer,nextStageText(endless)],[10,22000,'Next puzzle coming up'])
   assert.deepEqual([...levels('pattern').matchAll(/data-do="endless:pattern:\d+"[^>]*>(\d+)</g)].map(m=>+m[1]),patternSizes)
   assert.ok(about('pattern').includes('10s to answer · 2 lives'))
+  assert.ok(about('pattern').includes('have 4 steps and each level adds two, up to 22'))
 })
 
 test('players tap the pattern back, and a wrong tap costs a life at once',()=>{

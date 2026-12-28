@@ -6,7 +6,7 @@ import {wordLists,drawWord} from '../public/words.mjs'
 import {board,about,levels,practiceSettings,settings,stageLabel,tally} from '../public/views.mjs'
 
 // Quick Math, Speed Read, Pattern Memory, Bible Verses and Colour Conflict have their own test files.
-const levelled=modes.filter(m=>!['math','read','pattern','verse','colour'].includes(m))
+const levelled=modes.filter(m=>!['math','times','read','pattern','verse','colour'].includes(m))
 
 test('grid positions match the sketch during preview, input and review',()=>{
   const masks=[
@@ -260,7 +260,7 @@ test('each game has its own stages per level and its own life refills',()=>{
     low:[9,3,[2,3,4,5,6,7,8,9]],head:[5,3,[2,3,4,5]],box:[5,3,[2,3,4,5]],word:[5,3,[2,3,4,5]],
     read:[10,2,[3,5,7,9]],pattern:[10,2,[4,7,10]],verse:[4,3,[2,3,4]]
   }
-  assert.deepEqual(Object.keys(plan),modes.filter(m=>!['math','colour'].includes(m)))
+  assert.deepEqual(Object.keys(plan),modes.filter(m=>!['math','times','colour'].includes(m)))
   for(const [mode,[count,stages,full]] of Object.entries(plan)){
     assert.deepEqual([levelCount(mode),stagesPerLevel(mode),regularStages(mode)],[count,stages,count*stages])
     assert.equal(refills(mode),full.length>0)

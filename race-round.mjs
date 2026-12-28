@@ -1,3 +1,4 @@
+import {allIn,nextDrop} from './drops.mjs'
 import {beginRace,stepRace,racePlace,raceTarget} from './public/race.mjs'
 
 export function startRace(players){
@@ -14,14 +15,14 @@ export function answerRace(p,q,msg,now){
   p.entry={time:now,value:null}
   return 'accepted'
 }
-// The race goes on after the winner, so everyone gets a place.
+// The race goes on after the winner, so everyone still connected gets to finish.
 export function tickRace({q,players},now){
   if(q.closedAt!=null)return now<q.until?q.until:null
-  if(now>=q.end||players.every(p=>p.entry)){
+  if(now>=q.end||allIn(players,now)){
     Object.assign(q,{closedAt:now,last:true,until:now+3000})
     return q.until
   }
-  return now<q.watch-200?q.watch-200:q.end
+  return now<q.watch-200?q.watch-200:Math.min(q.end,nextDrop(players,now))
 }
 export function raceResult(p,players,q,share){
   const runs=players.map(p=>p.run),{done,time}=p.run

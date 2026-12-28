@@ -50,7 +50,7 @@ export function home(release='',version='',matches=true) {
 export function help(matches=true){
   if(!matches)return `<h2 id="dialogTitle">How to play</h2>
   <div class="steps">
-    <div>${icon('play',28)}<p><b>Practice solo</b>See how far you can get before you run out of lives. Most games give them back as you clear levels. Quick Math and Colour Conflict are races against the clock.</p></div>
+    <div>${icon('play',28)}<p><b>Practice solo</b>See how far you can get before you run out of lives. Most games give them back as you clear levels. ${raceNames()} are races against the clock.</p></div>
     <div>${icon('rotate-ccw',28)}<p><b>Endless practice</b>Pick a level and stay on it for as long as you like, with no lives to lose.</p></div>
     <div>${icon('settings-2',28)}<p><b>Settings</b>Change the time to answer and your lives. Your choices are remembered on this device.</p></div>
   </div>${action('close','Got it')}`
@@ -58,11 +58,12 @@ export function help(matches=true){
   <div class="steps">
     <div>${icon('monitor-play',28)}<p><b>Host a game</b>Open a room on the big screen. Pick the games and number of rounds.</p></div>
     <div>${icon('smartphone',28)}<p><b>Join on your phones</b>Connect to the same Wi-Fi. Scan the QR code or use the address and game code in the lobby. Up to ${maxPlayers} people can play.</p></div>
-    <div>${icon('trophy',28)}<p><b>Play to win</b>Each round is worth up to 1,000 points. You start with two lives unless the host changes that. A miss or timeout costs one. Most games give them back as you clear levels. Last player standing wins. Quick Math and Colour Conflict are races with no lives, so the first to finish wins.</p></div>
+    <div>${icon('trophy',28)}<p><b>Play to win</b>Each round is worth up to 1,000 points. You start with two lives unless the host changes that. A miss or timeout costs one. Most games give them back as you clear levels. Last player standing wins. ${raceNames()} are races with no lives, so the first to finish wins.</p></div>
   </div>
   <p class="muted">Tap any mini-game on the home screen to practice.</p>${action('close','Got it')}`
 }
 const nameList=names=>names.length>1?names.slice(0,-1).join(', ')+' and '+names.at(-1):names[0]
+const raceNames=()=>nameList(modes.filter(isRace).map(m=>games[m].name))
 const refillText=(n,level='level')=>n===1?'at every new '+level:'every '+numberWord(n)+' '+level+'s'
 // Group the games that refill equally often, for the host's settings.
 function refillSummary(){
@@ -77,9 +78,9 @@ const livesNote=m=>refills(m)?'and your lives refill '+refillText(refillEvery(m)
 export function about(m,rules=defaultRules,matches=true){
   const stages=numberWord(stagesPerLevel(m))
   return `<div class="swatch ${m}">${art(m)}</div><h2 id="dialogTitle">${games[m].name}</h2>
-   <p>${matches||m!=='math'?games[m].rules:'Race through 40 quick additions and subtractions as fast as you can.'}</p>
+   <p>${!matches&&games[m].solo||games[m].rules}</p>
    ${m==='low'?lowTrack(0):''}
-   <p class="muted">${m==='math'?'Answers are checked as you type. A wrong one stuns you for a moment, then you try again. The next questions show below, so you can think ahead.':m==='low'?'Running out of time costs a life too. Each size has '+stages+' stages, '+livesNote(m)+'. After '+lowSizes.at(-1)+' numbers, sudden death gives you one life and less time to answer.':m==='word'?`You start with ${wordLevels[0].size} letters and ${wordLevels[0].seconds} seconds. By level 5 it’s ${wordLevels[4].size} letters in ${wordLevels[4].seconds}. Running out of time costs a life. Each level has ${stages} stages, ${livesNote(m)}.${matches?' In a match, level 3 is a speed round: the fastest player wins back a lost life and the slowest loses one.':''}`:m==='read'?`The words start at ${readSpeeds[0]} a minute and speed up each level, to ${readSpeeds.at(-1)}. Keep your eyes on the red letter. Every question has six options. A wrong answer or running out of time costs a life. Each level has a new story, ${livesNote(m)}.`:m==='pattern'?`The first patterns have ${patternSizes[0]} steps and each level adds one, up to ${patternSizes.at(-1)}. Long ones give you extra time. A wrong tap or running out of time costs a life. Each level has ${stages} stages, ${livesNote(m)}. After ${levelCount(m)} levels, sudden death starts with one life and a shorter timer.`:m==='colour'?colourTip(rules)+' A mistake briefly stuns you, then you retry the same word. First to 30 correct wins.':m==='verse'?`Level 1 gives you ${verseLevels[0].options} books to pick from and level 2 gives you ${verseLevels[1].options}. From level 3 you type the book yourself, and level 4 cuts the time from ${verseLevels[2].seconds} seconds to ${verseLevels[3].seconds}. Spelling slips are fine. A wrong answer or running out of time costs a life. Each level has ${stages} stages, ${livesNote(m)}.`:`Tap Lock in before time runs out. A miss or timeout costs a life. Each level has ${stages} stages, ${livesNote(m)}. After five levels, sudden death starts with one life and a shorter timer.`}</p>
+   <p class="muted">${m==='math'||m==='times'?'Answers are checked as you type. A wrong one stuns you for a moment, then you try again. The next questions show below, so you can think ahead.':m==='low'?'Running out of time costs a life too. Each size has '+stages+' stages, '+livesNote(m)+'. After '+lowSizes.at(-1)+' numbers, sudden death gives you one life and less time to answer.':m==='word'?`You start with ${wordLevels[0].size} letters and ${wordLevels[0].seconds} seconds. By level 5 it’s ${wordLevels[4].size} letters in ${wordLevels[4].seconds}. Running out of time costs a life. Each level has ${stages} stages, ${livesNote(m)}.${matches?' In a match, level 3 is a speed round: the fastest player wins back a lost life and the slowest loses one.':''}`:m==='read'?`The words start at ${readSpeeds[0]} a minute and speed up each level, to ${readSpeeds.at(-1)}. Keep your eyes on the red letter. Every question has six options. A wrong answer or running out of time costs a life. Each level has a new story, ${livesNote(m)}.`:m==='pattern'?`The first patterns have ${patternSizes[0]} steps and each level adds two, up to ${patternSizes.at(-1)}. Long ones give you extra time. A wrong tap or running out of time costs a life. Each level has ${stages} stages, ${livesNote(m)}. After ${levelCount(m)} levels, sudden death starts with one life and a shorter timer.`:m==='colour'?colourTip(rules)+' A mistake briefly stuns you, then you retry the same word. First to 30 correct wins.':m==='verse'?`Level 1 gives you ${verseLevels[0].options} books to pick from and level 2 gives you ${verseLevels[1].options}. From level 3 you type the book yourself, and level 4 cuts the time from ${verseLevels[2].seconds} seconds to ${verseLevels[3].seconds}. Spelling slips are fine. A wrong answer or running out of time costs a life. Each level has ${stages} stages, ${livesNote(m)}.`:`Tap Lock in before time runs out. A miss or timeout costs a life. Each level has ${stages} stages, ${livesNote(m)}. After five levels, sudden death starts with one life and a shorter timer.`}</p>
    ${m==='head'?'<p class="muted">From level 3, watch both sides. People arrive and leave at the same time.</p>':''}
    <button class="settings" data-do="rules:${m}">
      <span>${isRace(m)?(m==='colour'?colourInputs[rules.colourInput]+' · ':'')+rules.stun+'s stun':(m==='low'?rules.reveal+'s reveal · ':'')+(ownClock.includes(m)?'':rules.answer+'s to answer · ')+livesText(rules.lives)}</span>
@@ -156,7 +157,7 @@ const ruleChoices=(rules,lives,mode)=>[
   !isRace(mode)&&!ownClock.includes(mode)&&choices('Time to answer','answer',ruleOptions.answer,rules.answer,'s'),
   !isRace(mode)&&choices(lives,'lives',ruleOptions.lives,rules.lives),
   (!mode||mode==='colour')&&choices(mode?'Answer method':'Answer method (Colour Conflict)','colourInput',ruleOptions.colourInput,rules.colourInput,'',colourInputs),
-  (!mode||isRace(mode))&&choices(mode?'Wrong answer stun':'Wrong answer stun (Quick Math and Colour Conflict)','stun',ruleOptions.stun,rules.stun,'s')
+  (!mode||isRace(mode))&&choices(mode?'Wrong answer stun':'Wrong answer stun ('+raceNames()+')','stun',ruleOptions.stun,rules.stun,'s')
 ].filter(Boolean).join('')
 // The game is already chosen here, so only the settings that affect it are listed.
 export function practiceSettings(m,rules){
@@ -174,7 +175,7 @@ export function settings(r) {
     ${choices('Rounds per game','repeat',[1,3,5],repeat)}
     ${choices('Game order','order',gameOrders,order,'',{fixed:'In order',random:'Random'})}
     ${ruleChoices(rules,'Lives per player')}
-    <p class="muted">Quick Math and Colour Conflict are races with no lives. A wrong answer stuns you instead, and none of the other times apply. ${nameList(ownClock.map(m=>games[m].name))} have their own countdowns. The other rounds last until everyone is out. ${refillSummary()} Sudden death always has one life and less time to answer.</p>
+    <p class="muted">${raceNames()} are races with no lives. A wrong answer stuns you instead, and none of the other times apply. ${nameList(ownClock.map(m=>games[m].name))} have their own countdowns. The other rounds last until everyone is out. ${refillSummary()} Sudden death always has one life and less time to answer.</p>
     ${saveButtons}
   </form>`
 }

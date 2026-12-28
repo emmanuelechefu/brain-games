@@ -1,5 +1,6 @@
 import {isRace} from './public/race.mjs'
 import {randomBytes} from 'node:crypto'
+import {allIn,nextDrop} from './drops.mjs'
 import {startRace,answerRace,tickRace,raceResult} from './race-round.mjs'
 import {beginRun,gradeStage,questionFor,prepareStage,stageBreak,regularStages,validInput,tapTile,shownTaps,byTap,isWord,speedRound} from './public/game.mjs'
 
@@ -100,11 +101,11 @@ export function tickRound(room,now=Date.now()){
     return next.end
   }
   if(over)return null
-  if(now>=q.end||active.every(p=>p.entry)){
+  if(now>=q.end||allIn(active,now)){
     settle(players,q,now)
     return q.until
   }
-  return now<q.watch-200?q.watch-200:q.end
+  return now<q.watch-200?q.watch-200:Math.min(q.end,nextDrop(active,now))
 }
 
 export function publicQuestion(q,now){

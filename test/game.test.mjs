@@ -9,7 +9,7 @@ import { version,release } from '../page.mjs'
 import { modes,maxPlayers,avatarNames,puzzle,solution,judge,validInput,lowSizes,wordLevels,defaultSettings,matchRounds } from '../public/game.mjs'
 
 // Quick Math, Speed Read, Pattern Memory, Bible Verses and Colour Conflict have their own test files.
-const levelled=modes.filter(m=>!['math','read','pattern','verse','colour'].includes(m))
+const levelled=modes.filter(m=>!['math','times','read','pattern','verse','colour'].includes(m))
 
 test('puzzles at every difficulty have a usable, consistent solution',()=>{
   for(const mode of levelled) for(let level=0;level<(mode==='low'?lowSizes.length:5);level++) for(let n=0;n<150;n++){

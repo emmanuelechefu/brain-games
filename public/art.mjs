@@ -144,6 +144,14 @@ export function art(mode){
     <path d="M147 71V92" stroke-width="4"/>
     <circle cx="176" cy="27" r="14" fill="#7be08f"/><path d="M169.5 27L174.5 32.5L183 22" stroke-width="3.8"/>
     ${shine(25,44,.85)}${shine(198,83,.7,'#fff')}`
+  else if(mode==='times') body=`
+    <rect x="38" y="24" width="60" height="66" rx="13" fill="${ink}"/><rect x="38" y="18" width="60" height="66" rx="13" fill="#fffefa"/>
+    <rect x="122" y="24" width="60" height="66" rx="13" fill="${ink}"/><rect x="122" y="18" width="60" height="66" rx="13" fill="#ffdf44"/>
+    <g font-family="Fredoka, sans-serif" font-weight="700" font-size="46" stroke="none" fill="${ink}" text-anchor="middle">
+      <text x="68" y="67">7</text><text x="152" y="67">8</text>
+    </g>
+    <circle cx="110" cy="54" r="20" fill="#7a5cff"/><path d="M103 47L117 61M117 47L103 61" stroke="#fff" stroke-width="5.5"/>
+    ${shine(20,40,.85,'#fff')}${shine(200,82,.75)}${shine(196,16,.55,'#fff')}`
   else if(mode==='read') body=`
     <path d="M110 103Q83 87 41 93V34Q83 28 110 43Q137 28 179 34V93Q137 87 110 103Z" fill="#fffefa"/>
     <path d="M110 43V103M55 81Q77 78 96 85M165 81Q143 78 124 85" stroke-width="3"/>
