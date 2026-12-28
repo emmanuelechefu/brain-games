@@ -16,6 +16,7 @@
 .verse-run .scripture+.options {margin-top:clamp(18px,2.8svh,28px)}
 .verse-run #stage h1 {min-height:0;margin:clamp(12px,2svh,20px) 0;line-height:1.15}
 .verse-run #stage:is([data-step=intro],[data-step=locked],[data-step=loading]) {justify-content:center}
+dialog .notice {margin-top:20px;font-size:12px;line-height:1.4;color:var(--muted)}
 .reveal.verse .scripture {font-size:16px;box-shadow:0 4px 0 var(--ink)}
 .reveal.verse h2 {font-size:clamp(27px,3.4vw,36px)}
 @media(max-width:760px){

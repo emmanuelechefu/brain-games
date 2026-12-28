@@ -4,6 +4,7 @@ import {colourInputs,colourTip} from './colour.mjs'
 import { isRace,raceTarget,ordinal,raceTime } from './race.mjs'
 import { readSpeeds } from './reading.mjs'
 import { patternSizes,cubeNames } from './pattern.mjs'
+import { verseNotice } from './verses.mjs'
 import { verseLevels,placeText,books } from './bible.mjs'
 import { art,avatar,logo,grid,street,colors } from './art.mjs'
 import qrcode from './qrcode.mjs'
@@ -47,20 +48,21 @@ export function home(release='',version='',matches=true) {
     ${release?`<p class="version">Version ${esc(release)} · ${esc(version.slice(0,4))}</p>`:''}
   </section>`
 }
+const notice=`<p class="notice">${verseNotice}</p>`
 export function help(matches=true){
   if(!matches)return `<h2 id="dialogTitle">How to play</h2>
   <div class="steps">
     <div>${icon('play',28)}<p><b>Practice solo</b>See how far you can get before you run out of lives. Most games give them back as you clear levels. ${raceNames()} are races against the clock.</p></div>
     <div>${icon('rotate-ccw',28)}<p><b>Endless practice</b>Pick a level and stay on it for as long as you like, with no lives to lose.</p></div>
     <div>${icon('settings-2',28)}<p><b>Settings</b>Change the time to answer and your lives. Your choices are remembered on this device.</p></div>
-  </div>${action('close','Got it')}`
+  </div>${action('close','Got it')}${notice}`
   return `<h2 id="dialogTitle">How to play</h2>
   <div class="steps">
     <div>${icon('monitor-play',28)}<p><b>Host a game</b>Open a room on the big screen. Pick the games and number of rounds.</p></div>
     <div>${icon('smartphone',28)}<p><b>Join on your phones</b>Connect to the same Wi-Fi. Scan the QR code or use the address and game code in the lobby. Up to ${maxPlayers} people can play.</p></div>
     <div>${icon('trophy',28)}<p><b>Play to win</b>Each round is worth up to 1,000 points. You start with two lives unless the host changes that. A miss or timeout costs one. Most games give them back as you clear levels. Last player standing wins. ${raceNames()} are races with no lives, so the first to finish wins.</p></div>
   </div>
-  <p class="muted">Tap any mini-game on the home screen to practice.</p>${action('close','Got it')}`
+  <p class="muted">Tap any mini-game on the home screen to practice.</p>${action('close','Got it')}${notice}`
 }
 const nameList=names=>names.length>1?names.slice(0,-1).join(', ')+' and '+names.at(-1):names[0]
 const raceNames=()=>nameList(modes.filter(isRace).map(m=>games[m].name))
@@ -87,7 +89,7 @@ export function about(m,rules=defaultRules,matches=true){
      <span>${icon('settings-2',19)} Settings</span>
    </button>
    ${action('practice:'+m,'Practice solo','play')}
-   ${action('endless:'+m+(isRace(m)?':0':''),'Endless practice','rotate-ccw','white')}`
+   ${action('endless:'+m+(isRace(m)?':0':''),'Endless practice','rotate-ccw','white')}${m==='verse'?notice:''}`
 }
 export function levels(m){
   return `<h2 id="dialogTitle">Endless practice</h2>

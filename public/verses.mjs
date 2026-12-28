@@ -1,5 +1,8 @@
 // New International Version (NIV), from the supplied NIV-Bible.pdf.
-// Scripture text copyright Biblica, Inc. Each line holds one reference and its verse.
+// The wording is the 1984 edition. Change this notice if the translation ever changes.
+// It shows in the Bible Verses window and How to play, and is repeated in README.md.
+export const verseNotice='THE HOLY BIBLE, NEW INTERNATIONAL VERSION®, NIV® Copyright © 1973, 1978, 1984 by Biblica, Inc.® Used by permission. All rights reserved worldwide.'
+// Each line holds one reference and its verse.
 const famous=`
 Genesis 1:1|In the beginning God created the heavens and the earth.
 Genesis 1:3|And God said, "Let there be light," and there was light.

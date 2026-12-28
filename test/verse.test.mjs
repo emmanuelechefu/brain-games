@@ -1,10 +1,11 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {startRound,answerStage,tickRound,publicQuestion} from '../low-round.mjs'
 import {questionFor,endlessQuestion,solution,judge,validInput,nextStageText,defaultRules} from '../public/game.mjs'
-import {verseLists} from '../public/verses.mjs'
+import {verseLists,verseNotice} from '../public/verses.mjs'
 import {books,verseLevels,verseQuestion,placeText,findBook} from '../public/bible.mjs'
-import {about,levels,verseForm,verseOptions,scripture,practiceSettings,result} from '../public/views.mjs'
+import {about,help,levels,verseForm,verseOptions,scripture,practiceSettings,result} from '../public/views.mjs'
 
 const all=Object.values(verseLists).flat()
 test('verses are unique, come from real books and cover the whole Bible',()=>{
@@ -105,4 +106,14 @@ test('nothing asks for a chapter or verse, and only lives can be set',()=>{
   assert.equal(endlessQuestion('verse',1).data.options.length,4)
   const q=questionFor('verse',9),html=result({me:'solo',players:[{id:'solo',result:{...judge(q,{value:7,time:q.answer+3000}),survived:8}}],question:q},true)
   assert.ok(html.includes(`<h2>${placeText(q.data.place)}</h2>`)&&html.includes('Your answer · Ruth (3.00s)'))
+})
+
+test('the copyright notice shows wherever players can look up the game',()=>{
+  assert.match(verseNotice,/NEW INTERNATIONAL VERSION.*Copyright © 1973, 1978, 1984 by Biblica/)
+  for(const matches of [true,false]){
+    assert.ok(help(matches).includes(verseNotice))
+    assert.ok(about('verse',undefined,matches).includes(verseNotice))
+  }
+  assert.ok(!about('low').includes(verseNotice))
+  assert.ok(readFileSync(new URL('../README.md',import.meta.url),'utf8').includes(verseNotice))
 })
