@@ -120,5 +120,285 @@ export const passages=[
   {text:'Inspector Vance searched the mansion for the missing necklace for two days. She questioned the gardener, the butler, and a nervous violin teacher. On the third morning she noticed that the magpie on the balcony had a very shiny nest. The necklace was there, along with four spoons and the inspector’s own badge, which she had not yet realized was gone.',questions:[
     ['What was the inspector looking for?','A necklace','A badge','Some spoons','A violin','A ring','A painting'],
     ['Where was it found?','In a bird’s nest','In the garden','In a violin case','In the kitchen','In a safe','Under a bed'],
-    ['Which of her own things did she find?','Her badge','Her watch','Her keys','Her pen','Her glasses','Her whistle']]}
+    ['Which of her own things did she find?','Her badge','Her watch','Her keys','Her pen','Her glasses','Her whistle']]},
+  {text:'The first time Bea took her canoe through the tunnel, she counted six echoes from a single shout. On her next trip she brought a trumpet. Halfway through her first tune another trumpet answered from the dark. It was her brother, who had taken the short path over the hill to surprise her.',questions:[
+    ['What did Bea paddle?','A canoe','A raft','A kayak','A surfboard','A dinghy','A paddleboard'],
+    ['How many echoes did she count?','Six','Five','Two','Eight','Three','Ten'],
+    ['Who answered her tune?','Her brother','A guide','Her father','A stranger','Her cousin','A teacher']]},
+  {text:'A storm scattered the labels in the orchard just before apple picking day. The owner could still name every tree by taste, but she had a cold. With less than an hour left before the gates opened, her daughter opened the family album instead. By matching the bends in the trunks to last summer’s photographs, she put every label back except one.',questions:[
+    ['What scattered the labels?','A storm','A dog','A tractor','A goat','A flood','A visitor'],
+    ['What fruit grew there?','Apples','Pears','Plums','Cherries','Peaches','Oranges'],
+    ['What helped the daughter?','Photographs','A map','A diary','Paint marks','A recipe','A calendar']]},
+  {text:'At the swimming finals, Omar noticed his lucky towel hanging over a chair in the front row. He had left it at home that morning. When he looked up after his race, his sister was holding it like a flag. She had ridden eight miles on a borrowed bicycle to bring it to him.',questions:[
+    ['What did Omar forget?','His towel','His goggles','His cap','His shoes','His ticket','His watch'],
+    ['Where did he first spot it?','On a chair','On a fence','In a bag','On a bench','On the floor','By a gate'],
+    ['How did his sister travel?','By bicycle','By train','On foot','By bus','By car','By boat']]},
+  {text:'The last house on Cedar Lane had no doorbell. Visitors pulled a rope that lifted a little wooden bird into the kitchen window. One morning the bird bobbed up and down for nearly an hour. When Lee finally went outside, he found a family of four red squirrels using the rope as a swing.',questions:[
+    ['Which street was the house on?','Cedar Lane','Oak Road','Pine Street','Hill Lane','Elm Way','Maple Drive'],
+    ['What appeared in the window?','A wooden bird','A brass bell','A red flag','A paper fan','A toy plane','A painted fish'],
+    ['Who was playing outside?','Squirrels','Children','Dogs','Raccoons','Kittens','Monkeys']]},
+  {text:'June volunteered to paint scenery for the school play. She spent all weekend painting a snowy mountain before learning that the story took place by the sea. Rather than start again, she turned the canvas upside down. With a few boats and some white foam, the mountain became a giant wave.',questions:[
+    ['What was June preparing for?','A play','A parade','An auction','A wedding','A race','A lesson'],
+    ['What did she paint first?','A mountain','A ship','A forest','A castle','A bridge','A beach'],
+    ['How did she turn the canvas?','Upside down','Sideways','Face down','In a circle','To the left only','To the right only']]},
+  {text:'A tiny radio station on the coast seemed to have only one listener during its first week. He called every evening to request the same dance tune. On Friday the presenter invited him into the studio. He arrived with thirty dancers from his club, all of whom had been sharing a single radio.',questions:[
+    ['Where was the station?','On the coast','In a forest','In a desert','On a train','In a stadium','Under a bridge'],
+    ['When did the caller visit?','Friday','Monday','Tuesday','Thursday','Sunday','Saturday'],
+    ['How many dancers came?','Thirty','Twelve','Forty','Twenty','Fifty','Ten']]},
+  {text:'On the first day of winter, Kat set a bowl of water on the balcony to see how long it would take to freeze. Every hour she checked it with a spoon. By sunset the bowl was empty. A camera meant for watching birds showed the neighbor’s dog visiting between checks.',questions:[
+    ['Which season was starting?','Winter','Summer','Spring','Autumn','The rainy season','The dry season'],
+    ['Where was the bowl?','On the balcony','In the kitchen','In the garden','On the roof','In a shed','By the gate'],
+    ['What revealed the visitor?','A camera','Wet footprints','A mirror','A bell','A broken fence','A muddy spoon']]},
+  {text:'Eli saved coins in a blue jar to buy a secondhand telescope. When he finally had enough, the shop had closed for good. A note on the door sent him to the library, where the owner had donated every instrument. Eli borrowed the largest telescope and spent his savings on a warm coat.',questions:[
+    ['What held the coins?','A blue jar','A red box','A green tin','A silver purse','A brown bag','A yellow cup'],
+    ['Where did the instruments go?','The library','A school','A museum','A market','A theater','A laboratory'],
+    ['What did Eli end up buying?','A coat','A telescope','A book','A camera','A tent','A lamp']]},
+  {text:'A flock of geese landed beside the football field just as the referee blew her whistle. The birds lined up along the white stripe and followed her across the grass. The match started ten minutes late because the referee had to lead her new team all the way to the pond.',questions:[
+    ['Which birds landed?','Geese','Ducks','Swans','Gulls','Crows','Pigeons'],
+    ['Who did the birds follow?','The referee','The captain','A coach','A gardener','A child','The goalkeeper'],
+    ['How late did the match start?','Ten minutes','An hour','Five minutes','Half an hour','Two minutes','Fifteen minutes']]},
+  {text:'While packing for a move, Min found a roll of film inside an ancient camera. The photographs showed a birthday party in a room with striped wallpaper. Min thought the picture came from the apartment where she was born. Her father recognized the pattern at once. He peeled back a loose corner of the dining room paper and there were the very same stripes.',questions:[
+    ['What was Min preparing to do?','Move house','Take a holiday','Host a party','Paint a fence','Start school','Open a shop'],
+    ['What event did the film show?','A birthday party','A concert','A wedding','A graduation','A picnic','A reunion'],
+    ['Where were the stripes uncovered?','The dining room','The hall','The kitchen','The attic','A bedroom','The cellar']]},
+  {text:'Three friends built a raft from empty barrels and tied it to a willow tree. Overnight the river rose so high that the raft floated into the lower branches. When the water fell again the raft stayed behind. The friends added a ladder and spent the rest of summer in their accidental tree house.',questions:[
+    ['What supported the raft?','Barrels','Logs','Bottles','Tires','Corks','Baskets'],
+    ['Which tree held it?','A willow','An oak','A pine','A maple','A birch','An apple tree'],
+    ['What did the friends add?','A ladder','An engine','A sail','A bell','A chimney','A flagpole']]},
+  {text:'The new barber offered free haircuts to anyone who could beat him at chess. For months nobody won. Then a quiet girl in a yellow scarf trapped his king in twelve moves. She took off her scarf to reveal a freshly shaved head and asked if her grandfather could have the haircut instead.',questions:[
+    ['Which game did the barber play?','Chess','Checkers','Cards','Dominoes','Darts','Backgammon'],
+    ['How many moves did the girl need?','Twelve','Twenty','Six','Eight','Fifteen','Ten'],
+    ['Who did she want the prize for?','Her grandfather','Her uncle','Her teacher','Her brother','Her neighbor','Her father']]},
+  {text:'An empty suitcase circled the baggage belt at the airport for most of the afternoon. Every few minutes a mechanic lifted it off and carried it through a narrow door. A tired passenger finally asked why nobody claimed it. The mechanic smiled and explained that he was testing a new scanner.',questions:[
+    ['Where was the suitcase?','At an airport','At a hotel','On a ferry','At a station','In a shop','In a school'],
+    ['What was inside?','Nothing','Books','Clothes','Tools','Gifts','Shoes'],
+    ['What was being tested?','A scanner','A lock','A scale','A camera','A clock','A motor']]},
+  {text:'A pottery class made a hundred clay bowls for a charity supper. One student pressed a little star into the bottom of each bowl before firing. Nobody could see the marks beneath the thick tomato soup. After the soup was served, a boy shouted that he had found a star. Soon every child in the hall had finished every drop of soup.',questions:[
+    ['How many bowls were made?','A hundred','Fifty','Forty','A dozen','Twenty','Two hundred'],
+    ['What shape was hidden?','A star','A heart','A leaf','A fish','A flower','A moon'],
+    ['What filled the bowls?','Soup','Rice','Pudding','Fruit','Cereal','Pasta']]},
+  {text:'Every morning a ferry captain tipped his hat to a woman on a red balcony. One day she held up a sign with a large number seven. The captain puzzled over it until he reached the dock. Seven ducklings were asleep on the ramp, hidden from view behind a coil of rope.',questions:[
+    ['What did the captain tip?','His hat','His chair','A bucket','A glass','His umbrella','A basket'],
+    ['What colour was the balcony?','Red','Green','Blue','Yellow','White','Black'],
+    ['What was sleeping on the ramp?','Ducklings','Kittens','Puppies','Gulls','Seals','Rabbits']]},
+  {text:'The town band rehearsed in an empty barn until a farmer filled it with hay. The sound became so soft that the drummer could barely hear the horns. Everyone voted to move to the old railway station, except for the drummer’s mother. She lived directly across the street from the station.',questions:[
+    ['What filled the barn?','Hay','Wheat','Apples','Cows','Tractors','Boxes'],
+    ['Where did the band want to move?','A railway station','A park','A church','A school','A warehouse','A theater'],
+    ['Who voted against the move?','The drummer’s mother','The conductor','The farmer','A singer','The drummer','A horn player']]},
+  {text:'A scientist planted two rows of beans beside a fence and played music to one row every evening. After a month the silent row was twice as tall. Her assistant spotted a gap in the fence behind the speakers. Rabbits had been slipping through it each night to nibble the leaves.',questions:[
+    ['What did the scientist grow?','Beans','Carrots','Corn','Peas','Tomatoes','Cabbages'],
+    ['How long did the experiment run?','A month','A week','A year','Two days','Six months','Three days'],
+    ['What came through the gap?','Rabbits','Mice','Hens','Deer','Goats','Cats']]},
+  {text:'During a cycling tour of France, Paolo mailed himself a postcard from every village where he stopped for lunch. He arrived home before any of the cards. By the time the last one reached him in October, he had already planned another trip using the pictures to remember his favorite places.',questions:[
+    ['Which country did Paolo tour?','France','Spain','Italy','Greece','Belgium','Portugal'],
+    ['Who received the postcards?','Paolo himself','His mother','His coach','His sister','His friend','His teacher'],
+    ['When did the last card arrive?','October','June','July','May','December','August']]},
+  {text:'The circus needed a new costume for its tallest performer. A tailor measured him carefully and made a purple jacket with silver buttons. On opening night the sleeves were far too short. The wrong brother had picked it up from the dressing room. Only then did the tailor learn that the performer had a twin brother who also walked on stilts but had much longer arms.',questions:[
+    ['What did the tailor make?','A jacket','A hat','A shirt','A scarf','A cape','A vest'],
+    ['What colour were the buttons?','Silver','Gold','Purple','Pink','Black','White'],
+    ['Who had longer arms?','The twin brother','The tailor','A clown','A dancer','The manager','The ringmaster']]},
+  {text:'At dawn a ranger followed a trail of tiny wet footprints through the visitor center. They led past a rack of maps and stopped at a vending machine. At first he thought the animal had slipped beneath the machine. Inside the empty space where snacks usually dropped, a turtle was resting. The ranger carried it back to the marsh in his hat.',questions:[
+    ['When did the ranger notice the tracks?','At dawn','At noon','At sunset','At midnight','After lunch','Late at night'],
+    ['Where did the tracks stop?','A vending machine','A map rack','A doorway','A desk','A fountain','A staircase'],
+    ['What carried the turtle?','A hat','A bucket','A bag','A box','A basket','A net']]},
+  {text:'A man walked into the village post office carrying a coconut with an address painted on its shell. The clerk weighed it, stuck on three stamps, and sent it on its way. Two weeks later she received a thank you note from the man’s aunt, written on the skin of a very ripe banana.',questions:[
+    ['What did the man mail?','A coconut','A pineapple','A pumpkin','A melon','A mango','A lemon'],
+    ['How many stamps did the clerk use?','Three','Two','Five','Seven','Four','Six'],
+    ['Who sent the thank you note?','His aunt','His uncle','His mother','His sister','His niece','His cousin']]},
+  {text:'At the science fair, Tess demonstrated a machine that sorted socks by color. A small belt carried each sock past a light and into a basket. It worked perfectly until the principal offered a striped pair. The machine hesitated, made a low humming noise, and dropped one sock into each basket. The judges gave Tess a special award for making the principal laugh.',questions:[
+    ['What did the machine sort?','Socks','Shoes','Gloves','Hats','Ties','Scarves'],
+    ['Who offered the striped pair?','The principal','A judge','A student','A parent','A nurse','A coach'],
+    ['What sound did the machine make?','A low hum','A sharp whistle','A loud bang','A soft click','A high squeal','A short beep']]},
+  {text:'The orchestra’s youngest member had exactly one note to play in the entire concert. Felix practiced striking his triangle every morning before school. During the performance he waited through forty pages of music for his moment. Just as he lifted his arm, a bicycle bell rang outside the open window in exactly the right key.',questions:[
+    ['Which instrument did Felix play?','Triangle','Drum','Flute','Harp','Violin','Trumpet'],
+    ['When did he practice?','Before school','After lunch','At midnight','After school','Before bed','At noon'],
+    ['What rang outside?','A bicycle bell','A phone','A church bell','An alarm','A doorbell','A school bell']]},
+  {text:'For the first time in years, the lake froze hard enough for the village skating race. Rosa finished last because she stopped to pick up every glove she saw on the ice. At the finish line the mayor traded her a cup of hot chocolate for the return of his two missing gloves.',questions:[
+    ['What kind of race took place?','Skating','Running','Cycling','Swimming','Skiing','Rowing'],
+    ['What did Rosa collect?','Gloves','Coins','Hats','Scarves','Flags','Ribbons'],
+    ['Who gave her a drink?','The mayor','Her father','A coach','The winner','A nurse','A judge']]},
+  {text:'The baker left a tray of bread rolls on the windowsill to cool. By noon there were only crumbs and a trail of flour leading down the steps. He followed it to a bench where his daughter sat sketching pigeons. She explained that the birds would only pose if he paid them in bread.',questions:[
+    ['Where did the rolls cool?','On the windowsill','On the steps','On a bench','On a shelf','In a basket','By the oven'],
+    ['What marked the trail?','Flour','Sugar','Mud','Paint','Salt','Sand'],
+    ['What was the daughter drawing?','Pigeons','A bench','The bakery','Flowers','People','The steps']]},
+  {text:'Each passenger on the midnight train received a sealed envelope instead of a ticket. Inside was a clue to the location of a missing diamond. By sunrise every passenger had accused the conductor. He bowed, opened his pocket watch, and showed them the diamond hidden beneath its tiny golden hands.',questions:[
+    ['When did the train depart?','Midnight','Noon','Sunrise','Sunset','Nine at night','Six in the morning'],
+    ['What was missing?','A diamond','A key','A letter','A coin','A ring','A ticket'],
+    ['Where was it hidden?','Inside a watch','Under a seat','In a suitcase','In a hat','Inside a shoe','Behind a mirror']]},
+  {text:'When the lights failed during dinner, Nia brought out a jar of glow sticks left over from a festival. She put a different color in an empty glass at each place so the guests could find their seats. The power returned just before dessert, but everyone voted to turn the lights off again for the ice cream.',questions:[
+    ['What failed during dinner?','The lights','The oven','The radio','The fridge','The heating','The dishwasher'],
+    ['Where did Nia put the glow sticks?','In glasses','On plates','Under chairs','In bottles','On windows','In bowls'],
+    ['What was for dessert?','Ice cream','Cake','Fruit','Pie','Pudding','Cookies']]},
+  {text:'The youngest guide at the castle knew a shortcut to the tower. Behind a heavy blue curtain stood a spiral staircase with just thirty steps. She usually kept it secret, but a visitor carrying a double bass looked so tired that she showed him the way before the evening concert.',questions:[
+    ['Where did the guide work?','A castle','A school','A hotel','A gallery','A theater','A church'],
+    ['What concealed the stairs?','A curtain','A bookshelf','A painting','A mirror','A wardrobe','A screen'],
+    ['Which instrument was the visitor carrying?','A double bass','A cello','A tuba','A harp','A guitar','A bass drum']]},
+  {text:'Kofi entered a contest to design a new flag for his town. His drawing showed a silver fish leaping over a bridge. The judges liked it so much that they printed it on five hundred postcards. Kofi bought the first one and sent it to the grandfather who had taught him to fish.',questions:[
+    ['What was the contest for?','A flag','A stamp','A sign','A bridge','A mural','A statue'],
+    ['What was the fish jumping over?','A bridge','A boat','A rock','A waterfall','A net','A wave'],
+    ['Who got the first postcard?','His grandfather','His teacher','His father','His sister','His friend','His coach']]},
+  {text:'An astronaut on the lunar base planted a sunflower in a tin that had once held peaches. Every day she sent a picture of the seedling to her class back on Earth. The children stuck the pictures in order along the classroom wall. The first flower opened on her birthday. That evening the class sent her a photograph of twenty children dressed as sunflowers.',questions:[
+    ['Where did the astronaut plant the seed?','On the Moon','On Mars','On Earth','On a space station','On a comet','On Venus'],
+    ['What had the tin contained?','Peaches','Beans','Corn','Pears','Soup','Tomatoes'],
+    ['When did the flower open?','On her birthday','On launch day','On New Year’s Day','On graduation day','On the first day of school','On her last day there']]},
+  {text:'The village well was too deep to see the bottom, so Vera lowered a camera on a string. She expected to find the silver spoon she had dropped as a child. The picture showed a bicycle wheel, several keys, and a small sign that read, “Please use the other well.”',questions:[
+    ['What did Vera lower?','A camera','A bucket','A mirror','A lantern','A magnet','A fishing net'],
+    ['What did she hope to find?','A spoon','A key','A ring','A coin','A watch','A marble'],
+    ['What part of a bicycle was visible?','A wheel','A seat','A pedal','A chain','A bell','A handlebar']]},
+  {text:'Two brothers opened a lemonade stand at opposite ends of the beach. One sold cold drinks for a dollar. The other charged twice as much but delivered them to customers sitting under their umbrellas. At the end of the day they had earned the same amount, though only one had sore feet.',questions:[
+    ['What did the brothers sell?','Lemonade','Tea','Juice','Water','Milkshakes','Coffee'],
+    ['How much did a delivered drink cost?','Two dollars','One dollar','Three dollars','Four dollars','Fifty cents','Five dollars'],
+    ['Where were the customers sitting?','Under umbrellas','On a pier','Inside a cafe','In boats','On a bus','Under a bridge']]},
+  {text:'A hotel guest in Venice called the front desk to report water running under her door. The manager hurried upstairs with a mop and found a trail leading to the laundry room. A new employee had mistaken a bottle of bubble bath for detergent. The hallway was already knee deep in foam.',questions:[
+    ['Which city was the hotel in?','Venice','Rome','Milan','Paris','Madrid','Athens'],
+    ['What did the manager bring?','A mop','A towel','A bucket','A broom','A brush','A ladder'],
+    ['What had the employee used?','Bubble bath','Shampoo','Dish soap','Bleach','Vinegar','Cooking oil']]},
+  {text:'Every spring the town held a contest for the best scarecrow. This year a farmer dressed his in a bright orange coat and gave it a straw hat. By the time the judges arrived, three crows had built a nest in the hat. The farmer won a prize for the most welcoming garden instead.',questions:[
+    ['When was the contest held?','Spring','Winter','Summer','Autumn','At Christmas','On New Year’s Eve'],
+    ['What colour was the coat?','Orange','Brown','Blue','Yellow','Red','Purple'],
+    ['Where was the nest?','In the hat','In a pocket','In a tree','On a fence','Under the coat','On a roof']]},
+  {text:'A photographer spent five nights in a tent waiting to capture a rare owl on film. Each morning he found fresh feathers outside but no pictures on his automatic camera. His friends suggested he turn the camera towards the trees across the stream. On the sixth night he pointed the lens straight up. The owl had been sitting on the camera itself, watching him sleep.',questions:[
+    ['Which bird was he hoping to photograph?','An owl','A hawk','An eagle','A parrot','A crane','A falcon'],
+    ['What did he find each morning?','Feathers','Eggs','Twigs','Tracks','Bones','Seeds'],
+    ['Where had the bird been sitting?','On the camera','In a tree','On the tent','On a fence','In a bush','On a rock']]},
+  {text:'At a market in Cairo, Maya bought a brass lamp with a loose handle. When she unscrewed it at home, a strip of paper fell out. It held a recipe for lentil soup in her grandmother’s handwriting. Maya called her at once and learned that the lamp had once belonged to the family.',questions:[
+    ['Where was the market?','Cairo','Lima','Delhi','Dubai','London','Seoul'],
+    ['What was loose on the lamp?','The handle','The base','The lid','The shade','The bulb','A chain'],
+    ['What was written on the paper?','A recipe','A poem','A phone number','An address','A shopping list','A price']]},
+  {text:'During the school camping trip, a sudden gust carried the map into the river. It floated downstream faster than anyone could run. Leo remembered taking a photograph of the group at breakfast. There, spread across the table behind them, was the entire map. He enlarged the picture and found the trail home.',questions:[
+    ['What blew into the river?','The map','A hat','A tent','A jacket','A bag','A flag'],
+    ['When was the photo taken?','At breakfast','At lunch','At sunset','After dinner','At midnight','Before bed'],
+    ['Where was the map in the picture?','On a table','On a rock','In a hand','On the ground','On a wall','Across a bench']]},
+  {text:'A retired pilot built a model airport in his basement. The control tower was made from a pepper grinder and the runway lights were tiny blue beads. When his grandson asked why there were no planes, the pilot handed him a sheet of paper and showed him how to fold the first one.',questions:[
+    ['Where was the model built?','In a basement','In a garage','In an attic','In a shed','On a porch','In a bedroom'],
+    ['What became the control tower?','A pepper grinder','A glass jar','A lamp','A rolling pin','A bottle','A flowerpot'],
+    ['What were the runway lights made from?','Beads','Buttons','Pebbles','Pins','Coins','Marbles']]},
+  {text:'A seamstress offered to mend the torn sail of a fishing boat. She ran out of white cloth halfway through and finished the job with the bright fabric from an old picnic blanket. The boat was easy to pick out among the fleet of plain white sails. Years later, children still ran to the harbor whenever they spotted the red squares returning from the horizon.',questions:[
+    ['What needed mending?','A sail','A net','A tent','A coat','A flag','A blanket'],
+    ['Where did the extra fabric come from?','A picnic blanket','A curtain','A tablecloth','A dress','A bedsheet','A scarf'],
+    ['What pattern did the children recognize?','Red squares','Blue stripes','Green circles','Gold stars','Pink flowers','Black dots']]},
+  {text:'When a new road split the village in two, the frogs could no longer reach their pond safely. A class of students persuaded the builders to install a tunnel under the road. On the first rainy evening they counted sixty frogs using it, followed closely by one very confused hedgehog.',questions:[
+    ['What blocked the frogs’ route?','A road','A wall','A fence','A canal','A railway','A building'],
+    ['Who suggested the tunnel?','Students','Farmers','Drivers','Builders','Shopkeepers','Fishermen'],
+    ['Which animal followed the frogs?','A hedgehog','A mouse','A fox','A rabbit','A duck','A squirrel']]},
+  {text:'Before closing the art gallery, Marta always counted the portraits in the west wing. On Tuesday she counted thirteen instead of twelve. She walked back through the rooms twice before realizing that the new mirror had a frame just like the paintings. The extra portrait was wearing her own green uniform.',questions:[
+    ['Which wing did Marta check?','West','East','North','South','Central','Upper'],
+    ['How many portraits did she expect?','Twelve','Thirteen','Eleven','Twenty','Ten','Fourteen'],
+    ['What caused the extra count?','A mirror','A new painting','A window','A visitor','A statue','A photograph']]},
+  {text:'The first snow of the year covered the chalk lines on the tennis court. Rather than cancel their lesson, the children borrowed brooms from the caretaker and drew a maze in the snow. A single wrong turn could lead a runner right back to the start. Their teacher timed each child with a stopwatch. The fastest route turned out to be a path shaped like a question mark.',questions:[
+    ['Which sport were they expecting to play?','Tennis','Hockey','Football','Cricket','Basketball','Volleyball'],
+    ['What did the children borrow?','Brooms','Shovels','Buckets','Ropes','Poles','Rakes'],
+    ['Who timed the children?','The teacher','The caretaker','A parent','The captain','A referee','The principal']]},
+  {text:'Nobody on the island could explain why the lighthouse smelled of cinnamon every Sunday. The keeper finally invited the neighbors to climb the stairs just before noon. At the top his wife opened a small oven and pulled out two trays of biscuits. She had been baking them for the crew of the rescue boat.',questions:[
+    ['What scent puzzled the neighbors?','Cinnamon','Lemon','Mint','Vanilla','Coffee','Ginger'],
+    ['On which day did it appear?','Sunday','Friday','Monday','Tuesday','Saturday','Thursday'],
+    ['Who were the biscuits for?','The rescue crew','The neighbors','The keeper','The visitors','The local children','The mail carrier']]},
+  {text:'An old printing press stood in the corner of the newspaper office. On his last day before retirement, the editor used it to print a single copy of tomorrow’s paper. He framed the front page and gave it to his assistant. Across the top in enormous letters was the announcement of her promotion.',questions:[
+    ['Where was the press?','A newspaper office','A library','A museum','A school','A factory','A bookshop'],
+    ['How many copies did the editor make?','One','Three','Five','Ten','Two','Twenty'],
+    ['What did the headline announce?','A promotion','A wedding','A festival','An election','A sale','A birthday']]},
+  {text:'The first person to cross the new footbridge was supposed to be the mayor. As she raised the scissors to cut the ribbon, a small boy released a paper boat into the stream below. Everyone leaned over to watch it float past. In the excitement a stray cat quietly crossed the bridge ahead of her.',questions:[
+    ['Who held the scissors?','The mayor','A boy','A builder','A reporter','A teacher','A judge'],
+    ['What was the boat made of?','Paper','Wood','Plastic','Metal','Foam','Leaves'],
+    ['What crossed the bridge first?','A cat','A dog','A boy','The mayor','A cyclist','A duck']]},
+  {text:'A florist promised to deliver twelve white roses to a wedding on Saturday. At the last minute the bride asked for blue flowers instead. The florist called every shop in town without success. Then her son arrived carrying a bucket of bluebells from their garden, still wet from the morning rain.',questions:[
+    ['Which flowers were originally ordered?','Roses','Lilies','Daisies','Tulips','Orchids','Violets'],
+    ['Who requested a change?','The bride','The groom','The florist','A guest','A photographer','A musician'],
+    ['Where did the bluebells come from?','The family garden','A park','A forest','A shop','A farm','A greenhouse']]},
+  {text:'On the way home from his first piano lesson, Anton heard someone playing the very tune he had just learned. The sound came from a third floor window above a shoe shop. He waved until a little girl looked out. By the following week they were practicing together on two keyboards in the shop basement.',questions:[
+    ['What had Anton been learning?','Piano','Guitar','Flute','Drums','Violin','Harp'],
+    ['What did the shop sell?','Shoes','Books','Hats','Pianos','Toys','Flowers'],
+    ['Where did the children practice together?','In the basement','In a classroom','In the attic','In a park','On the third floor','On a stage']]},
+  {text:'When the ferry was canceled, the visiting football team had no way to reach the island for the final. Six local fishermen offered to take the players across in pairs. They packed the team bags under the seats to keep them dry. The goalkeeper made the trip alone with a bucket of live bait. He arrived just in time to save a penalty in the opening minute.',questions:[
+    ['Which service was canceled?','The ferry','The bus','The train','The taxi','The tram','The flight'],
+    ['How many fishermen helped?','Six','Two','Three','Eight','Ten','Four'],
+    ['What did the goalkeeper save?','A penalty','A suitcase','A boat','A flag','A fishing rod','A ticket']]},
+  {text:'The town librarian kept a bowl of buttons on her desk. Whenever someone returned a mystery novel, she invited them to drop a button into one of three jars marked easy, tricky, and impossible. After a year only one book had filled the impossible jar. Its final chapter was missing.',questions:[
+    ['What was in the bowl?','Buttons','Coins','Beans','Stones','Marbles','Beads'],
+    ['How many jars were there?','Three','Four','Two','Seven','Six','Five'],
+    ['What was missing from the book?','The final chapter','The first page','The cover','The title','The pictures','The middle chapter']]},
+  {text:'A boy named Sol drew a picture of his dream playground and sent it to the city council. His plan included a slide that ended in a pond and a swing big enough for four people. The council built the swing, but the ducks already living in the pond kept their water to themselves.',questions:[
+    ['Who received Sol’s picture?','The city council','His teacher','A newspaper','His parents','A builder','A shopkeeper'],
+    ['How many people could fit on the swing?','Four','Two','Five','Eight','Three','Six'],
+    ['What did the council leave out?','The slide','The swing','The ducks','The pond','The picture','The water']]},
+  {text:'While cleaning the floor of a dance studio, Farah noticed that one board made a sound like a drum. She tapped it with her heel and heard a second beat from below. The carpenter working downstairs had been tapping back with his hammer. They kept the rhythm going until his lunch break.',questions:[
+    ['What was Farah cleaning?','A floor','A wall','A mirror','A window','A stage curtain','A staircase'],
+    ['What sound did the loose board make?','A drumbeat','A whistle','A crack','A squeak','A chime','A hiss'],
+    ['Who answered her?','A carpenter','A dancer','A drummer','A cleaner','A plumber','A pianist']]},
+  {text:'The retired detective kept a notebook of mysteries he had never solved. At the top was the disappearance of a cherry pie from his kitchen in June. His granddaughter read the list and quietly crossed out the first entry. The next morning she left a fresh pie on his desk with a note of apology.',questions:[
+    ['What was the man’s former job?','Detective','Chef','Pilot','Teacher','Doctor','Farmer'],
+    ['What kind of pie went missing?','Cherry','Apple','Plum','Peach','Pumpkin','Lemon'],
+    ['Where was the new pie left?','On his desk','In the oven','On a windowsill','On a chair','By the door','In the fridge']]},
+  {text:'At the start of the marathon, Sam discovered he was wearing two different running shoes. The left one belonged to his roommate, who was starting near the back of the crowd. The runners agreed to meet at the first water station. They swapped shoes there without spilling a drop from their paper cups.',questions:[
+    ['Which event was Sam entering?','A marathon','A relay','A sprint','A hike','A parade','A dance contest'],
+    ['Who owned the left shoe?','His roommate','Sam','His coach','A spectator','His brother','A volunteer'],
+    ['Where did the runners meet?','The first water station','The finish line','The starting gate','A bridge','The last hill','The locker room']]},
+  {text:'A little theater sold tickets for a play that lasted exactly sixty seconds. The audience spent longer finding their seats than watching the actors. When the curtain fell, a woman in the front row asked to see it again. The other spectators clapped until the curtain rose a second time. The actors agreed and performed the entire play backward, including the final bow.',questions:[
+    ['How long did the play last?','One minute','Ten minutes','An hour','Half a minute','Five minutes','Half an hour'],
+    ['Where did the woman sit?','The front row','The back row','The balcony','A private box','The middle row','The aisle floor'],
+    ['How was the play repeated?','Backward','In silence','In French','In slow motion','With puppets','With new actors']]},
+  {text:'The mountain village had a single telephone in the grocery store. Whenever it rang, the owner wrote the caller’s message on a blackboard outside. One afternoon he wrote only the word Yes in pink chalk. By supper the whole village knew that the schoolteacher had agreed to marry the postman.',questions:[
+    ['Where was the telephone?','The grocery store','The school','The post office','The town hall','A cafe','A hotel'],
+    ['What colour was the chalk?','Pink','White','Green','Blue','Yellow','Orange'],
+    ['Who accepted the proposal?','The schoolteacher','The shop owner','The postman','The baker','The mayor','The nurse']]},
+  {text:'To celebrate her eightieth birthday, Ada decided to learn to ride a skateboard. Her grandson lent her his helmet and took her to an empty parking lot. After a week she could roll from one end to the other. She still needed help stopping, so he waited at the far end with a pillow.',questions:[
+    ['How old was Ada turning?','Eighty','Sixty','Seventy','Ninety','Eighty-five','Seventy-five'],
+    ['Where did she practice?','A parking lot','A playground','A driveway','A park','A gym','A sidewalk'],
+    ['What did her grandson hold at the end?','A pillow','A rope','A helmet','A blanket','A sign','A camera']]},
+  {text:'The clockmaker’s apprentice made a tiny clock for a dollhouse. It kept perfect time, but the ticking was too faint to hear. He placed it inside an empty teacup to make it louder. He set the cup beside his place at the breakfast table. The next morning his landlady poured milk into the cup before he could explain why it was ticking.',questions:[
+    ['Who made the clock?','An apprentice','A teacher','A landlord','A jeweler','A doll maker','A sailor'],
+    ['Why put the clock in a teacup?','To amplify the ticking','To hide it','To wash it','To keep it dry','To measure it','To cool it'],
+    ['What was poured into the cup?','Milk','Tea','Coffee','Water','Juice','Cream']]},
+  {text:'A group of hikers reached the summit just as thick fog covered the valley. Instead of photographing the view, they took turns describing what they imagined lay below. One described a castle and another a silver lake. When the fog lifted they saw a field full of bright yellow tents and a line of buses.',questions:[
+    ['What blocked the view?','Fog','Smoke','Snow','Dust','Rain','Trees'],
+    ['Which building did someone imagine?','A castle','A church','A school','A palace','A barn','A hotel'],
+    ['What colour were the tents?','Yellow','Orange','Green','Blue','Purple','Red']]},
+  {text:'The new science teacher asked everyone to bring in something that floated. Most children arrived with corks, feathers, or little boats. One boy brought a sealed jar of air and a bag of stones. He added stones to the jar one at a time until the class could predict which stone would sink it.',questions:[
+    ['Which subject was the lesson about?','Science','History','Art','Music','Geography','English'],
+    ['What was initially in the sealed jar?','Air','Oil','Water','Sand','Rice','Paint'],
+    ['How were the stones added?','One at a time','In pairs','All at once','In groups of five','In handfuls','Three at a time']]},
+  {text:'A chef in a seaside cafe wrote the daily menu on a large slate facing the beach. One windy afternoon the slate fell flat in the sand. When he lifted it, every word had left a perfect backward impression. A tourist photographed the menu in the reflection of her sunglasses and ordered the crab soup.',questions:[
+    ['What did the chef write on?','A slate','A window','A wall','A napkin','A plate','A table'],
+    ['How did the words appear in the sand?','Backward','Upside down','In circles','In red','In tiny letters','In two languages'],
+    ['What did the tourist order?','Crab soup','A salad','Fish pie','A sandwich','Clam chowder','Pasta']]},
+  {text:'On the morning of the flower festival, a gust of wind blew hundreds of paper petals off the parade float. A street sweeper gathered them into a pile beside the fountain. A girl found a ball of string in her grandmother’s sewing basket. The children threaded them onto string and made a necklace so long that it stretched all the way around the fountain twice.',questions:[
+    ['What were the petals made of?','Paper','Silk','Plastic','Wool','Cotton','Foil'],
+    ['Who gathered them up?','A street sweeper','A gardener','A driver','A dancer','A florist','A teacher'],
+    ['How many times did the necklace go around?','Twice','Once','Three times','Four times','Five times','Six times']]},
+  {text:'A young sailor kept a diary in a language only he understood. Instead of words he drew pictures of the weather, the meals, and the people he met. His favorite page showed a storm cloud, a bowl of noodles, and a smiling woman in a red coat. That was the day he met his wife.',questions:[
+    ['How did the sailor record events?','With pictures','With numbers','With poems','With letters','With recordings','With maps'],
+    ['What meal appeared on his favorite page?','Noodles','Rice','Soup','Bread','Fish','Eggs'],
+    ['Who was the smiling woman?','His future wife','His mother','His sister','His captain','His aunt','His cousin']]},
+  {text:'An antique shop displayed a large wooden chest with a price tag of one dollar. The catch was that the buyer had to carry it away alone. A furniture maker bought it and returned with a screwdriver. By lunchtime she had taken the chest apart and carried it home in seven short trips.',questions:[
+    ['How much did the chest cost?','One dollar','Ten dollars','Five dollars','Two dollars','Fifty dollars','Twenty dollars'],
+    ['What tool did the buyer bring?','A screwdriver','A hammer','A saw','A drill','A wrench','An axe'],
+    ['How many trips did she make?','Seven','Two','Three','Four','Six','Nine']]},
+  {text:'After a week of heavy rain the school garden was covered in snails. Instead of moving them immediately, the children marked a starting line and held a race across a paving stone. They gave each contestant a name and wrote the names on a scoreboard. The winner took nearly twenty minutes to reach a lettuce leaf. The teacher spent longer than that finding the other contestants.',questions:[
+    ['What brought out the snails?','Heavy rain','Bright sunlight','Snow','Strong wind','Frost','A heat wave'],
+    ['Where did the race take place?','On a paving stone','On a desk','On a wall','In a bucket','On a log','On a leaf'],
+    ['What waited at the finish?','A lettuce leaf','An apple slice','A carrot','A cabbage','A flower','A strawberry']]},
+  {text:'A boy on a fishing trip pulled a small metal box out of the canal. Inside were five chess pieces and a photograph of a smiling man. He took the box to the local chess club. The man in the photograph was sitting by the window, playing with bottle caps in place of his missing pieces.',questions:[
+    ['Where was the box found?','In a canal','In a lake','At a beach','In a well','In a pond','Under a bench'],
+    ['How many chess pieces were inside?','Five','Three','Seven','Two','Ten','Eight'],
+    ['What was the man using as replacements?','Bottle caps','Coins','Buttons','Shells','Stones','Corks']]},
+  {text:'The bakery held a competition to name its new loaf of bread. The winning entry came from a girl who had accidentally spilled sunflower seeds across her drawing of the night sky. She called the loaf Starlight. The baker gave her a free loaf every Friday until the end of the summer.',questions:[
+    ['What did the bakery need?','A name','A recipe','A new oven','A sign','A delivery van','A shop assistant'],
+    ['What spilled across the drawing?','Sunflower seeds','Flour','Sugar','Rice','Salt','Glitter'],
+    ['When did she get free bread?','Friday','Monday','Wednesday','Sunday','Tuesday','Thursday']]},
+  {text:'The last bus of the evening stopped outside a farmhouse even though nobody was waiting there. The driver opened his window and whistled twice. A sheepdog appeared with a folded newspaper in its mouth. After reading the news each day, the farmer sent the paper back with the dog so the driver could finish the crossword.',questions:[
+    ['Where did the bus stop?','A farmhouse','A station','A bridge','A school','A cafe','A factory'],
+    ['How many times did the driver whistle?','Twice','Once','Three times','Four times','Five times','Six times'],
+    ['What did the driver want to finish?','A crossword','A letter','A drawing','A sandwich','A novel','A report']]},
+  {text:'In a small fishing village the children measured their height against a painted pole on the pier. One spring they appeared to have grown nearly a foot since Christmas. Their excitement lasted until an engineer explained that the pole had sunk into the soft mud during a particularly rough storm in February.',questions:[
+    ['What were the children measuring?','Their height','The tide','Their weight','The wind','The pier length','The water depth'],
+    ['Who explained the change?','An engineer','A sailor','A teacher','A doctor','A builder','A parent'],
+    ['When was the storm?','February','March','May','November','June','January']]},
+  {text:'The hotel pianist noticed that a guest always left the room halfway through the same song. Curious, she played it twice in one evening. Both times he hurried out and returned a few minutes later. He finally explained that the tune was also the ringtone on his phone, which he kept in the hall.',questions:[
+    ['What instrument was being played?','Piano','Guitar','Harp','Violin','Flute','Cello'],
+    ['When did the guest leave?','Halfway through the song','Before the first note','At the final note','During applause','After dinner','Before the concert'],
+    ['What did the tune sound like to him?','His ringtone','A doorbell','A fire alarm','A train whistle','A kettle','A clock chime']]},
+  {text:'A girl at the back of the school bus noticed a bright red mitten stuck on a hedge. The next morning there were two mittens and a woolen hat. A blue coat appeared on Wednesday and a scarf on Thursday. By Friday the hedge was wearing a complete winter outfit. A sign beside it invited anyone who was cold to take what they needed.',questions:[
+    ['Where did the girl sit?','At the back','Beside the driver','In the middle','At the front','On the steps','On the floor'],
+    ['What did she see first?','A red mitten','A woolen hat','A scarf','A winter coat','A pair of boots','A glove box'],
+    ['When was the outfit complete?','Friday','Sunday','Wednesday','Monday','Thursday','Tuesday']]}
 ]

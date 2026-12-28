@@ -7,7 +7,7 @@ import {readSpeeds,readLead,readTime,storyWords,storyQuestion,newStory,drawStory
 import {about,levels,stageLabel,result} from '../public/views.mjs'
 
 test('every story is short and has three questions with six different options',()=>{
-  assert.ok(passages.length>=30)
+  assert.equal(passages.length,100)
   assert.equal(new Set(passages.map(p=>p.text)).size,passages.length)
   for(const {text,questions} of passages){
     const count=storyWords(text).length
@@ -24,8 +24,8 @@ test('every story is short and has three questions with six different options',(
 
 test('options are shuffled without losing track of the right one',()=>{
   const spots=new Set()
-  for(let i=0;i<600;i++){
-    const story=i%passages.length,n=i%3,q=storyQuestion({story,asks:[n],step:0}),[ask,right,...rest]=passages[story].questions[n]
+  for(let story=0;story<passages.length;story++)for(let n=0;n<3;n++){
+    const qSource=passages[story],q=storyQuestion({story,asks:[n],step:0}),[ask,right,...rest]=qSource.questions[n]
     assert.equal(q.ask,ask)
     assert.equal(q.options[q.right],right)
     assert.deepEqual([...q.options].sort(),[right,...rest].sort())

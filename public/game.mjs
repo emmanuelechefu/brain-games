@@ -74,7 +74,7 @@ export const games = {
   },
   verse: {
     name: "Bible Verses",
-    rules: "Read the verse and work out which book of the Bible it comes from. Pick from a few books at first, then type the name yourself.",
+    rules: "Read the verse from the New International Version (NIV) and work out which book it comes from. Pick from a few books at first, then type the name yourself.",
     prompt: "Which book is this from?",
   }
 }

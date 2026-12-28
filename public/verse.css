@@ -4,6 +4,7 @@
   background:#fffdf4;border:var(--line);border-left-width:12px;border-radius:18px;box-shadow:var(--shade);
   font-size:clamp(17px,2.5svh,23px);font-weight:600;line-height:1.42
 }
+.scripture .translation {display:inline-block;font:800 12px/1.2 DM,sans-serif;color:var(--muted);letter-spacing:.06em}
 .scripture.long {font-size:clamp(15.5px,2.15svh,20px)}
 #verseAnswer {width:min(100%,520px);margin:clamp(16px,2.6svh,26px) auto 0}
 #verseAnswer label {margin:0;font-size:14px}

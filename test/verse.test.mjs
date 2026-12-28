@@ -9,7 +9,8 @@ import {about,levels,verseForm,verseOptions,scripture,practiceSettings,result} f
 const all=Object.values(verseLists).flat()
 test('verses are unique, come from real books and cover the whole Bible',()=>{
   assert.equal(books.length,66)
-  assert.ok(verseLists.famous.length>=40&&verseLists.niche.length>=80)
+  assert.equal(verseLists.famous.length,200)
+  assert.equal(verseLists.niche.length,100)
   for(const v of all){
     assert.ok(books.includes(v.book),v.book)
     assert.ok(v.chapter>0&&v.verse>0&&v.text.length>8&&v.text.length<260,placeText([books.indexOf(v.book),v.chapter,v.verse]))
@@ -17,7 +18,7 @@ test('verses are unique, come from real books and cover the whole Bible',()=>{
   assert.equal(new Set(all.map(v=>v.text)).size,all.length)
   assert.equal(new Set(all.map(v=>[v.book,v.chapter,v.verse].join())).size,all.length)
   assert.equal(new Set(all.map(v=>v.book)).size,66)
-  assert.equal(all.find(v=>v.book==='John'&&v.chapter===3).text,'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.')
+  assert.equal(all.find(v=>v.book==='John'&&v.chapter===3&&v.verse===16).text,'"For God so loved the world that he gave his one and only Son, that whoever believes in him shall not perish but have eternal life.')
 })
 
 const matthew=books.indexOf('Matthew')
@@ -96,7 +97,7 @@ test('nothing asks for a chapter or verse, and only lives can be set',()=>{
   assert.ok(!/chapter/i.test(verseForm()+about('verse')+levels('verse')))
   const picks=verseOptions([0,18,65],true)
   assert.deepEqual([...picks.matchAll(/data-do="option:(\d)"[^]*?<span>([^<]+)</g)].map(m=>m[2]),['Genesis','Psalms','Revelation'])
-  assert.match(scripture('Ends with a colon:'),/>Ends with a colon</)
+  assert.match(scripture('Ends with a colon:'),/>Ends with a colon: .*NIV<\/small>/)
   assert.deepEqual([placeText([18,23,1]),placeText([18]),placeText([61,4,8])],['Psalm 23:1','Psalms','1 John 4:8'])
   assert.ok(about('verse').includes('<span>2 lives</span>'))
   assert.deepEqual([...new Set([...practiceSettings('verse',defaultRules).matchAll(/type="radio" name="(\w+)"/g)].map(m=>m[1]))],['lives'])
