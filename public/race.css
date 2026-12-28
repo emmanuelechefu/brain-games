@@ -87,5 +87,5 @@
   .race .intro .swatch {display:none}
 }
 .race-top+.race-play {margin-top:14px}
-.reveal.math strong {font:700 clamp(44px,12vw,64px)/1 var(--title);font-variant-numeric:tabular-nums}
-.reveal.math p {font-weight:800}
+.reveal:is(.math,.colour) strong {font:700 clamp(44px,12vw,64px)/1 var(--title);font-variant-numeric:tabular-nums}
+.reveal:is(.math,.colour) p {font-weight:800}

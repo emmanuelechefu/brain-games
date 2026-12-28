@@ -1,7 +1,16 @@
-// Quick Math is a race through one list of sums. The server and the browser share these rules.
+// Phones and the server follow the same sequence and finish line.
+import {colourLength,makeColours} from './colour.mjs'
 import {shuffle} from './shuffle.mjs'
 
 export const raceLength=40
+export const isRace=mode=>mode==='math'||mode==='colour'
+export const raceTarget=mode=>mode==='colour'?colourLength:raceLength
+export const raceItems=q=>q.mode==='colour'?q.data.cards:q.data.sums
+export const raceAnswer=(q,i)=>q.mode==='colour'?q.data.cards[i].ink:sumAnswer(q.data.sums[i])
+export function extendRace(q,done){
+  const items=raceItems(q)
+  if(q.endless&&items.length-done<10)items.push(...(q.mode==='colour'?makeColours(items.at(-1)):makeSums()))
+}
 // Everyone gets to finish. This only stops an abandoned phone from holding up the match.
 export const raceLimit=5*60*1000
 
@@ -20,9 +29,9 @@ export const sumText=sum=>sum.replace('+',' + ').replace('-',' − ')
 // Times are milliseconds since the first question appeared.
 export const beginRace=()=>({done:0,at:null,time:null})
 export function stepRace(run,q,value,at){
-  if(run.time!=null||value!==sumAnswer(q.data.sums[run.done]))return run
+  if(run.time!=null||value!==raceAnswer(q,run.done))return run
   const done=run.done+1
-  return {done,at,time:!q.endless&&done===raceLength?at:null}
+  return {done,at,time:!q.endless&&done===raceTarget(q.mode)?at:null}
 }
 
 // More answers puts you ahead. On equal answers, whoever got there first is ahead.

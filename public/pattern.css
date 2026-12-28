@@ -15,7 +15,7 @@
 .dots {display:flex;justify-content:center;gap:9px;margin:clamp(18px,3svh,30px) auto 0}
 .dots i {width:15px;height:15px;border:2.5px solid var(--ink);border-radius:50%;background:white}
 .dots i.on {background:var(--purple)}
-/* Up to 23 steps, so the dots and the reveal wrap and shrink. */
+/* Up to 22 steps, so the dots and the reveal wrap and shrink. */
 .dots.long {flex-wrap:wrap;gap:6px 7px;max-width:290px}
 .dots.long i {width:13px;height:13px;border-width:2px}
 /* The reveal lists the sequence, and the player's own taps when they missed. */

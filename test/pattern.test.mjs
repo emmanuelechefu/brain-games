@@ -8,7 +8,7 @@ import {about,levels,cubes,patternSteps,result} from '../public/views.mjs'
 test('patterns use all four cubes over time and never repeat one three times running',()=>{
   const first=[0,0,0,0]
   for(let i=0;i<2000;i++){
-    const size=patternSizes[i%20],steps=makePattern(size)
+    const size=patternSizes[i%10],steps=makePattern(size)
     assert.equal(steps.length,size)
     assert.ok(steps.every(s=>Number.isInteger(s)&&s>=0&&s<4))
     assert.ok(steps.every((s,n)=>n<2||s!==steps[n-1]||s!==steps[n-2]))
@@ -31,22 +31,22 @@ test('every step lights once, in order, with a gap before the next',()=>{
   }
 })
 
-test('level 1 has four steps and each of the 20 levels adds one',()=>{
-  assert.equal(patternSizes.length,20)
-  assert.deepEqual([patternSizes[0],patternSizes.at(-1)],[4,23])
+test('level 1 has four steps and each of the 10 levels adds two',()=>{
+  assert.equal(patternSizes.length,10)
+  assert.deepEqual([patternSizes[0],patternSizes.at(-1)],[4,22])
   // Up to eight steps use the normal time. Longer ones get a second more for each.
-  assert.deepEqual([4,8,9,15,23].map(extraTime),[0,0,1000,7000,15000])
+  assert.deepEqual([4,8,10,16,22].map(extraTime),[0,0,2000,8000,14000])
   let q=null
-  for(let turn=0;turn<46;turn++){
+  for(let turn=0;turn<26;turn++){
     q=questionFor('pattern',turn,0,q)
-    const level=Math.min(19,Math.floor(turn/2))
-    assert.deepEqual([q.level,q.data.size,q.data.steps.length],[level,level+4,level+4])
-    assert.equal(q.answer-q.watch,patternTime(level+4))
-    assert.equal(q.end-q.answer,Math.max(2000,10000-Math.max(0,turn-39)*1000)+Math.max(0,level-4)*1000)
+    const level=Math.min(9,Math.floor(turn/2)),size=4+level*2
+    assert.deepEqual([q.level,q.data.size,q.data.steps.length],[level,size,size])
+    assert.equal(q.answer-q.watch,patternTime(size))
+    assert.equal(q.end-q.answer,Math.max(2000,10000-Math.max(0,turn-19)*1000)+Math.max(0,size-8)*1000)
   }
-  assert.equal(nextStageText(questionFor('pattern',1)),'5 steps next')
+  assert.equal(nextStageText(questionFor('pattern',1)),'6 steps next')
   const endless=endlessQuestion('pattern',3,0,null,{...defaultRules,answer:20})
-  assert.deepEqual([endless.data.size,endless.end-endless.answer,nextStageText(endless)],[7,20000,'Next puzzle coming up'])
+  assert.deepEqual([endless.data.size,endless.end-endless.answer,nextStageText(endless)],[10,22000,'Next puzzle coming up'])
   assert.deepEqual([...levels('pattern').matchAll(/data-do="endless:pattern:\d+"[^>]*>(\d+)</g)].map(m=>+m[1]),patternSizes)
   assert.ok(about('pattern').includes('10s to answer · 2 lives'))
 })

@@ -1,10 +1,11 @@
+import {isRace} from './public/race.mjs'
 import {randomBytes} from 'node:crypto'
 import {startRace,answerRace,tickRace,raceResult} from './race-round.mjs'
 import {beginRun,gradeStage,questionFor,prepareStage,stageBreak,regularStages,validInput,tapTile,shownTaps,byTap,isWord,speedRound} from './public/game.mjs'
 
 const makeId=()=>randomBytes(6).toString('hex')
 export function startRound(players,mode,now=Date.now(),rules){
-  if(mode==='math')startRace(players)
+  if(isRace(mode))startRace(players)
   else for(const p of players){
     p.run=beginRun(rules)
     p.entry=null
@@ -25,7 +26,7 @@ export function beginRound(q,now=Date.now()){
 
 export function answerStage(p,q,msg,now=Date.now()){
   if(q.held)return 'stale'
-  if(q.mode==='math')return answerRace(p,q,msg,now)
+  if(isRace(q.mode))return answerRace(p,q,msg,now)
   if(q.closedAt!=null||msg.id!==q.id||!p.run.lives||p.entry)return 'stale'
   if(now<q.answer||now>=q.end||!validInput(q,msg.value))return 'invalid'
   // A wrong guess only costs time.
@@ -83,7 +84,7 @@ function settle(players,q,now){
 export function tickRound(room,now=Date.now()){
   const {q,players}=room
   if(q.held)return Infinity
-  if(q.mode==='math')return tickRace(room,now)
+  if(isRace(q.mode))return tickRace(room,now)
   const active=players.filter(p=>p.run.lives)
   const over=!active.length
   if(q.closedAt!=null){
@@ -120,7 +121,7 @@ export function publicQuestion(q,now){
     if(now<q.watch-200)return {...q,data:{}}
     return {...q,data:{step,ask,options,...(step===0&&now<q.answer?{text}:{})}}
   }
-  if(q.mode==='math')return now>=q.watch-200?q:{...q,data:{}}
+  if(isRace(q.mode))return now>=q.watch-200?q:{...q,data:{}}
   // The verse stays up while players answer. Its reference waits for the reveal.
   if(q.mode==='verse'&&q.closedAt==null){
     const {text,options}=q.data
@@ -138,7 +139,7 @@ export function publicQuestion(q,now){
 // Everyone's place is worth something. Up to four players this is 1000, 750, 500, 250.
 const placePoints=(ahead,count)=>Math.round((1-ahead/Math.max(4,count))*100)*10
 export function roundResult(p,players,q){
-  if(q.mode==='math')return raceResult(p,players,q,ahead=>placePoints(ahead,players.length))
+  if(isRace(q.mode))return raceResult(p,players,q,ahead=>placePoints(ahead,players.length))
   const {lives,survived,cleared,outAt,verdict}=p.run
   // The order is defined by survival alone. Simultaneous exits share a place.
   const ahead=players.filter(other=>other.run.survived>survived||

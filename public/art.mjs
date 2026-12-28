@@ -154,6 +154,16 @@ export function art(mode){
   else if(mode==='pattern') body=`
     ${cube(60,3,'#ff4d57')}${cube(114,3,'#2aa9f5')}${cube(60,57,'#4cc458')}${cube(114,57,'#ffcb1f')}
     ${shine(35,38,.9,'#fff')}${shine(188,76,.9)}${shine(186,20,.55,'#fff')}`
+  else if(mode==='colour') body=`
+    <g transform="rotate(-7 110 52)">
+      <rect x="37" y="19" width="146" height="66" rx="15" fill="${ink}"/>
+      <rect x="37" y="14" width="146" height="66" rx="15" fill="#fff"/>
+      <text x="110" y="64" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="50" stroke="none" fill="#135dea">RED</text>
+    </g>
+    <circle cx="68" cy="98" r="13" fill="#ff514e"/><circle cx="110" cy="95" r="19" fill="#135dea"/>
+    <path d="M101 95l6 6 12-13" stroke="#fff" stroke-width="5"/>
+    <circle cx="152" cy="98" r="13" fill="#36ce7a"/>
+    ${shine(19,46,.9)}${shine(198,74,.8,'#fff')}`
   else if(mode==='verse') body=`
     ${holyBook}${shine(32,46,.9,'#fff')}${shine(184,31,.75)}${shine(187,80,.55,'#fff')}`
   else body=`

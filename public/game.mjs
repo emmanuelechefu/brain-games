@@ -1,6 +1,7 @@
+import {makeColours} from './colour.mjs'
 import {shuffle} from './shuffle.mjs'
 import {drawWord} from './words.mjs'
-import {makeSums,sumAnswer,raceLimit} from './race.mjs'
+import {makeSums,raceAnswer,raceItems,isRace,raceLimit} from './race.mjs'
 import {makePattern,patternSizes,patternTime,extraTime} from './pattern.mjs'
 import {verseLevels,verseTime,verseHints,verseQuestion,validBook} from './bible.mjs'
 import {newStory,storyQuestion,readTime,readSpeeds} from './reading.mjs'
@@ -14,6 +15,7 @@ const pacing={
   read:{stages:2,refill:2},
   pattern:{stages:2,refill:3},
   verse:{stages:3,refill:1},
+  colour:{stages:1,refill:1},
   math:{stages:1,refill:1}
 }
 export const stagesPerLevel=mode=>pacing[mode].stages
@@ -61,6 +63,11 @@ export const games = {
     name: "Bible Verses",
     rules: "Read the verse and work out which book of the Bible it comes from. Pick from a few books at first, then type the name yourself.",
     prompt: "Which book is this from?",
+  },
+  colour: {
+    name: "Colour Conflict",
+    rules: "Race through 30 words. Match the ink colour. If RED appears in blue, choose Blue.",
+    prompt: "What colour is the ink?",
   }
 }
 export const modes = Object.keys(games)
@@ -82,8 +89,8 @@ export const lowLayouts = {
 export const lowSizes=Object.keys(lowLayouts).map(Number)
 // The host picks from these in the lobby, and solo players before they practice.
 // Times are in seconds.
-export const ruleOptions={reveal:[1,2,3,4,5],answer:[5,10,15,20],lives:[1,2,3],stun:[.5,1,2,3]}
-export const defaultRules={reveal:2,answer:10,lives:2,stun:1}
+export const ruleOptions={reveal:[1,2,3,4,5],answer:[5,10,15,20],lives:[1,2,3],stun:[.5,1,2,3],colourInput:['swipe','choice']}
+export const defaultRules={reveal:2,answer:10,lives:2,stun:1,colourInput:'swipe'}
 export const gameOrders=['fixed','random']
 export const defaultSettings={modes,repeat:1,order:'fixed',rules:defaultRules}
 // In a random match, each pass through the games is shuffled on its own. Every game still
@@ -114,11 +121,12 @@ const speedLevel=2
 export const speedRound=q=>q.mode==='word'&&!!q.competitive&&q.level===speedLevel
 export const speedText=rules=>rules.lives>1?'fastest wins back a life, slowest loses one':'slowest loses a life'
 export const livesText=n=>n+(n===1?' life':' lives')
-export const levelCount=mode=>({low:lowSizes,read:readSpeeds,pattern:patternSizes,word:wordLevels,verse:verseLevels})[mode]?.length??(mode==='math'?1:5)
+export const levelCount=mode=>({low:lowSizes,read:readSpeeds,pattern:patternSizes,word:wordLevels,verse:verseLevels})[mode]?.length??(isRace(mode)?1:5)
 export const levelName=(mode,level)=>mode==='low'?lowSizes[level]+' numbers':mode==='read'?readSpeeds[level]+' words a minute':mode==='pattern'?patternSizes[level]+' steps':'Level '+(level+1)
 export const refills=mode=>levelCount(mode)>refillEvery(mode)
 export const regularStages=mode=>levelCount(mode)*stagesPerLevel(mode)
-export const answerLimit=(sudden,rules=defaultRules,mode,level)=>mode==='math'?raceLimit:mode==='verse'?verseTime(level,sudden):mode==='word'?(sudden?wordSuddenSeconds:wordLevels[level].seconds)*1000:Math.max(2000,(rules.answer-sudden)*1000)+(mode==='pattern'?extraTime(patternSizes[level]):0)
+export const answerLimit=(sudden,rules=defaultRules,mode,level)=>
+  isRace(mode)?raceLimit:mode==='verse'?verseTime(level,sudden):mode==='word'?(sudden?wordSuddenSeconds:wordLevels[level].seconds)*1000:Math.max(2000,(rules.answer-sudden)*1000)+(mode==='pattern'?extraTime(patternSizes[level]):0)
 const rand = (a,b) => a + Math.floor(Math.random()*(b-a+1))
 const sample = (n,m) => {
   const pool = Array.from({length:n},(_,i)=>i)
@@ -200,6 +208,9 @@ export function puzzle(mode,level=0,now=Date.now(),rules=defaultRules,follow=nul
     const size = patternSizes[level]
     data = {steps:makePattern(size),size}
     duration = patternTime(size)
+  } else if (mode==='colour') {
+    data = {cards:makeColours()}
+    duration = 0
   } else if (mode==='verse') {
     data = verseQuestion(level,follow?.sudden)
     duration = 0
@@ -217,7 +228,7 @@ export function solution(q) {
   if(q.mode==='low') return tiles.map((_,i)=>i).sort((a,b)=>tiles[a]-tiles[b])
   if(q.mode==='box') return boxes.length
   if(q.mode==='word') return q.data.words[0]
-  if(q.mode==='math') return q.data.sums.map(sumAnswer)
+  if(isRace(q.mode)) return raceItems(q).map((_,i)=>raceAnswer(q,i))
   if(q.mode==='read') return q.data.right
   if(q.mode==='pattern') return q.data.steps
   if(q.mode==='verse') return q.data.place[0]
@@ -230,7 +241,7 @@ const sorted=letters=>[...letters].sort().join('')
 export function validInput(q,v) {
   if(q.mode==='word')return typeof v==='string'&&v.length===q.data.size&&sorted(v)===sorted(q.data.letters)
   if(q.mode==='verse')return validBook(v,q.data.options)
-  return Number.isInteger(v)&&v>=0&&(q.mode==='low'?v<q.data.size:q.mode==='read'?v<q.data.options.length:q.mode==='pattern'?v<4:v<=99)
+  return Number.isInteger(v)&&v>=0&&(q.mode==='low'?v<q.data.size:q.mode==='read'?v<q.data.options.length:q.mode==='colour'?v<4:q.mode==='pattern'?v<4:v<=99)
 }
 // These games are answered one tap at a time.
 export const byTap=q=>q.mode==='low'||q.mode==='pattern'

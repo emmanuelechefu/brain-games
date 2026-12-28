@@ -1,7 +1,7 @@
 import * as ui from './views.mjs'
 import { icon } from './icons.mjs'
 import { judge,beginRun,gradeStage,prepareStage,questionFor,endlessQuestion,stageBreak,tapTile,shownTaps,byTap,isWord,ruleOptions,defaultRules,defaultSettings,changeRules } from './game.mjs'
-import { beginRace,stepRace,makeSums } from './race.mjs'
+import { beginRace,stepRace,extendRace,isRace } from './race.mjs'
 import { createArena } from './arena.mjs'
 
 const $=s=>document.querySelector(s)
@@ -98,18 +98,18 @@ function screen(){
   }
   window.scrollTo(0,0)
 }
-// Choosing a level starts endless practice. Without one, it's a survival run.
+// Endless practice supplies a level, using zero for races.
 function practice(mode,level){
   clearTimeout(practiceTimer)
   solo=true
   page='match'
-  room={me:'solo',phase:'round',taps:[],players:[{id:'solo',...(mode==='math'?beginRace():beginRun(practiceRules))}],
+  room={me:'solo',phase:'round',taps:[],players:[{id:'solo',...(isRace(mode)?beginRace():beginRun(practiceRules))}],
     question:level===undefined?questionFor(mode,0,clock(),null,practiceRules):endlessQuestion(mode,level,clock(),null,practiceRules)}
   screen()
 }
 function practiceAnswer(value){
   const q=room.question,time=clock()
-  if(q.mode==='math')return practiceRace(value,time)
+  if(isRace(q.mode))return practiceRace(value,time)
   if(q.mode==='word'&&!isWord(q,value)){
     room.taps=[...room.taps,value]
     return arena.update(room)
@@ -124,7 +124,7 @@ function practiceRace(value,now){
   const q=room.question,player=room.players[0]
   Object.assign(player,stepRace(player,q,value,now-q.answer))
   // Endless practice always has more questions waiting.
-  if(q.endless&&q.data.sums.length-player.done<10)q.data.sums.push(...makeSums())
+  extendRace(q,player.done)
   if(player.time!=null){
     Object.assign(q,{closedAt:now,last:true,until:now+1500})
     player.result={done:player.done,time:player.time,correct:true}
@@ -316,7 +316,7 @@ async function handle(act,arg,level){
       if(['lobby','final'].includes(room.phase))return confirmAction('Close this room?','This disconnects all players.','exit','Close room')
       return confirmAction('End the game?','Scores will reset and everyone will return to the lobby.','lobby','End game')
     case 'exit':send({type:'leave'});return home()
-    case 'stop':return confirmAction('End this round?',room.question.mode==='math'?'Finish now with everyone in their current place.':'Finish now using the last completed stage. Players still in share first place.','finish','End round')
+    case 'stop':return confirmAction('End this round?',isRace(room.question.mode)?'Finish now with everyone in their current place.':'Finish now using the last completed stage. Players still in share first place.','finish','End round')
     case 'begin':return send({type:'begin',id:room.question.id})
     case 'finish':return send({type:'stop',id:room.question.id})
     case 'next':return send({type:'next',id:room.question.id})
@@ -335,9 +335,15 @@ document.addEventListener('click',e=>{
 })
 document.addEventListener('keydown',e=>{
   if(!arena||dialog.open||e.repeat||e.ctrlKey||e.altKey||e.metaKey||room.question.mode==='low')return
-  if(['read','verse'].includes(room.question.mode)){
+  const colourChoice=room.question.mode==='colour'&&room.question.rules.colourInput==='choice'
+  if(room.question.mode==='colour'&&!colourChoice){
+    const direction=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(e.key)
+    if(direction>=0){e.preventDefault();arena.input('direction',direction)}
+    return
+  }
+  if(colourChoice||['read','verse'].includes(room.question.mode)){
     const option='abcdef'.indexOf(e.key.toLowerCase()),pick=option>=0?option:'123456'.indexOf(e.key)
-    if(pick>=0){e.preventDefault();arena.input('option',pick)}
+    if(pick>=0&&(!colourChoice||pick<4)){e.preventDefault();arena.input('option',pick)}
     return
   }
   // A book is typed into a real text box, unless there are choices to pick from.
@@ -352,7 +358,7 @@ document.addEventListener('keydown',e=>{
   if(key){e.preventDefault();arena.input(key,e.key.toLowerCase())}
 })
 // A form may leave out rules that don't affect the chosen game.
-const pickedRules=data=>Object.fromEntries(Object.keys(ruleOptions).filter(key=>data.has(key)).map(key=>[key,+data.get(key)]))
+const pickedRules=data=>Object.fromEntries(Object.keys(ruleOptions).filter(key=>data.has(key)).map(key=>[key,typeof ruleOptions[key][0]==='number'?+data.get(key):data.get(key)]))
 document.addEventListener('submit',e=>{
   e.preventDefault()
   wakeAudio()

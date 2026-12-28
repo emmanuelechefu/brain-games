@@ -1,6 +1,6 @@
 // Pattern Memory lights four cubes in a sequence, which players tap back.
-// Steps in the sequence at each of the 20 levels: 4 at first, then one more every time.
-export const patternSizes=Array.from({length:20},(_,level)=>level+4)
+// Steps in the sequence at each of the 10 levels: 4 at first, then two more every time.
+export const patternSizes=Array.from({length:10},(_,level)=>level*2+4)
 // Long patterns take a while just to tap, so each step past the eighth adds a second.
 export const extraTime=size=>Math.max(0,size-8)*1000
 // In reading order: top left, top right, bottom left, bottom right.

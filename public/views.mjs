@@ -1,6 +1,7 @@
 import { icon } from './icons.mjs'
 import { games,modes,avatarNames,maxPlayers,solution,lowLayouts,lowSizes,levelCount,levelName,livesText,wordLevels,stagesPerLevel,refillEvery,refills,numberWord,ruleOptions,defaultRules,gameOrders } from './game.mjs'
-import { raceLength,ordinal,raceTime } from './race.mjs'
+import {colourInputs,colourTip} from './colour.mjs'
+import { isRace,raceTarget,ordinal,raceTime } from './race.mjs'
 import { readSpeeds } from './reading.mjs'
 import { patternSizes,cubeNames } from './pattern.mjs'
 import { verseLevels,placeText,books } from './bible.mjs'
@@ -49,7 +50,7 @@ export function home(release='',version='',matches=true) {
 export function help(matches=true){
   if(!matches)return `<h2 id="dialogTitle">How to play</h2>
   <div class="steps">
-    <div>${icon('play',28)}<p><b>Practice solo</b>See how far you can get before you run out of lives. Most games give them back as you clear levels. Quick Math is a race against the clock.</p></div>
+    <div>${icon('play',28)}<p><b>Practice solo</b>See how far you can get before you run out of lives. Most games give them back as you clear levels. Quick Math and Colour Conflict are races against the clock.</p></div>
     <div>${icon('rotate-ccw',28)}<p><b>Endless practice</b>Pick a level and stay on it for as long as you like, with no lives to lose.</p></div>
     <div>${icon('settings-2',28)}<p><b>Settings</b>Change the time to answer and your lives. Your choices are remembered on this device.</p></div>
   </div>${action('close','Got it')}`
@@ -57,7 +58,7 @@ export function help(matches=true){
   <div class="steps">
     <div>${icon('monitor-play',28)}<p><b>Host a game</b>Open a room on the big screen. Pick the games and number of rounds.</p></div>
     <div>${icon('smartphone',28)}<p><b>Join on your phones</b>Connect to the same Wi-Fi. Scan the QR code or use the address and game code in the lobby. Up to ${maxPlayers} people can play.</p></div>
-    <div>${icon('trophy',28)}<p><b>Play to win</b>Each round is worth up to 1,000 points. You start with two lives unless the host changes that. A miss or timeout costs one. Most games give them back as you clear levels. Last player standing wins. Quick Math is a race with no lives, so the first to finish wins.</p></div>
+    <div>${icon('trophy',28)}<p><b>Play to win</b>Each round is worth up to 1,000 points. You start with two lives unless the host changes that. A miss or timeout costs one. Most games give them back as you clear levels. Last player standing wins. Quick Math and Colour Conflict are races with no lives, so the first to finish wins.</p></div>
   </div>
   <p class="muted">Tap any mini-game on the home screen to practice.</p>${action('close','Got it')}`
 }
@@ -65,7 +66,7 @@ const nameList=names=>names.length>1?names.slice(0,-1).join(', ')+' and '+names.
 const refillText=(n,level='level')=>n===1?'at every new '+level:'every '+numberWord(n)+' '+level+'s'
 // Group the games that refill equally often, for the host's settings.
 function refillSummary(){
-  const lived=modes.filter(m=>m!=='math'),names=list=>nameList(list.map(m=>games[m].name)),lasting=lived.filter(m=>!refills(m))
+  const lived=modes.filter(m=>!isRace(m)),names=list=>nameList(list.map(m=>games[m].name)),lasting=lived.filter(m=>!refills(m))
   const groups=[...new Set(lived.filter(refills).map(refillEvery))].sort((a,b)=>a-b)
   return 'Lives refill '+nameList(groups.map(n=>refillText(n)+' in '+names(lived.filter(m=>refills(m)&&refillEvery(m)===n))))+'.'+
     (lasting.length?' They don’t refill in '+names(lasting)+'.':'')
@@ -78,14 +79,14 @@ export function about(m,rules=defaultRules,matches=true){
   return `<div class="swatch ${m}">${art(m)}</div><h2 id="dialogTitle">${games[m].name}</h2>
    <p>${matches||m!=='math'?games[m].rules:'Race through 40 quick additions and subtractions as fast as you can.'}</p>
    ${m==='low'?lowTrack(0):''}
-   <p class="muted">${m==='math'?'Answers are checked as you type. A wrong one stuns you for a moment, then you try again. The next questions show below, so you can think ahead.':m==='low'?'Running out of time costs a life too. Each size has '+stages+' stages, '+livesNote(m)+'. After '+lowSizes.at(-1)+' numbers, sudden death gives you one life and less time to answer.':m==='word'?`You start with ${wordLevels[0].size} letters and ${wordLevels[0].seconds} seconds. By level 5 it’s ${wordLevels[4].size} letters in ${wordLevels[4].seconds}. Running out of time costs a life. Each level has ${stages} stages, ${livesNote(m)}.${matches?' In a match, level 3 is a speed round: the fastest player wins back a lost life and the slowest loses one.':''}`:m==='read'?`The words start at ${readSpeeds[0]} a minute and speed up each level, to ${readSpeeds.at(-1)}. Keep your eyes on the red letter. Every question has six options. A wrong answer or running out of time costs a life. Each level has a new story, ${livesNote(m)}.`:m==='pattern'?`The first patterns have ${patternSizes[0]} steps and each level adds one, up to ${patternSizes.at(-1)}. Long ones give you extra time. A wrong tap or running out of time costs a life. Each level has ${stages} stages, ${livesNote(m)}. After ${levelCount(m)} levels, sudden death starts with one life and a shorter timer.`:m==='verse'?`Level 1 gives you ${verseLevels[0].options} books to pick from and level 2 gives you ${verseLevels[1].options}. From level 3 you type the book yourself, and level 4 cuts the time from ${verseLevels[2].seconds} seconds to ${verseLevels[3].seconds}. Spelling slips are fine. A wrong answer or running out of time costs a life. Each level has ${stages} stages, ${livesNote(m)}.`:`Tap Lock in before time runs out. A miss or timeout costs a life. Each level has ${stages} stages, ${livesNote(m)}. After five levels, sudden death starts with one life and a shorter timer.`}</p>
+   <p class="muted">${m==='math'?'Answers are checked as you type. A wrong one stuns you for a moment, then you try again. The next questions show below, so you can think ahead.':m==='low'?'Running out of time costs a life too. Each size has '+stages+' stages, '+livesNote(m)+'. After '+lowSizes.at(-1)+' numbers, sudden death gives you one life and less time to answer.':m==='word'?`You start with ${wordLevels[0].size} letters and ${wordLevels[0].seconds} seconds. By level 5 it’s ${wordLevels[4].size} letters in ${wordLevels[4].seconds}. Running out of time costs a life. Each level has ${stages} stages, ${livesNote(m)}.${matches?' In a match, level 3 is a speed round: the fastest player wins back a lost life and the slowest loses one.':''}`:m==='read'?`The words start at ${readSpeeds[0]} a minute and speed up each level, to ${readSpeeds.at(-1)}. Keep your eyes on the red letter. Every question has six options. A wrong answer or running out of time costs a life. Each level has a new story, ${livesNote(m)}.`:m==='pattern'?`The first patterns have ${patternSizes[0]} steps and each level adds one, up to ${patternSizes.at(-1)}. Long ones give you extra time. A wrong tap or running out of time costs a life. Each level has ${stages} stages, ${livesNote(m)}. After ${levelCount(m)} levels, sudden death starts with one life and a shorter timer.`:m==='colour'?colourTip(rules)+' A mistake briefly stuns you, then you retry the same word. First to 30 correct wins.':m==='verse'?`Level 1 gives you ${verseLevels[0].options} books to pick from and level 2 gives you ${verseLevels[1].options}. From level 3 you type the book yourself, and level 4 cuts the time from ${verseLevels[2].seconds} seconds to ${verseLevels[3].seconds}. Spelling slips are fine. A wrong answer or running out of time costs a life. Each level has ${stages} stages, ${livesNote(m)}.`:`Tap Lock in before time runs out. A miss or timeout costs a life. Each level has ${stages} stages, ${livesNote(m)}. After five levels, sudden death starts with one life and a shorter timer.`}</p>
    ${m==='head'?'<p class="muted">From level 3, watch both sides. People arrive and leave at the same time.</p>':''}
    <button class="settings" data-do="rules:${m}">
-     <span>${m==='math'?rules.stun+'s stun':(m==='low'?rules.reveal+'s reveal · ':'')+(ownClock.includes(m)?'':rules.answer+'s to answer · ')+livesText(rules.lives)}</span>
+     <span>${isRace(m)?(m==='colour'?colourInputs[rules.colourInput]+' · ':'')+rules.stun+'s stun':(m==='low'?rules.reveal+'s reveal · ':'')+(ownClock.includes(m)?'':rules.answer+'s to answer · ')+livesText(rules.lives)}</span>
      <span>${icon('settings-2',19)} Settings</span>
    </button>
    ${action('practice:'+m,'Practice solo','play')}
-   ${action('endless:'+m+(m==='math'?':0':''),'Endless practice','rotate-ccw','white')}`
+   ${action('endless:'+m+(isRace(m)?':0':''),'Endless practice','rotate-ccw','white')}`
 }
 export function levels(m){
   return `<h2 id="dialogTitle">Endless practice</h2>
@@ -152,15 +153,16 @@ const saveButtons=`<button class="btn primary">Save settings</button>
     <button type="button" class="plain" data-do="defaults">${icon('rotate-ccw',17)} Reset to default</button>`
 const ruleChoices=(rules,lives,mode)=>[
   (!mode||mode==='low')&&choices('Card reveal time (Low to High)','reveal',ruleOptions.reveal,rules.reveal,'s'),
-  mode!=='math'&&!ownClock.includes(mode)&&choices('Time to answer','answer',ruleOptions.answer,rules.answer,'s'),
-  mode!=='math'&&choices(lives,'lives',ruleOptions.lives,rules.lives),
-  (!mode||mode==='math')&&choices('Wrong answer stun (Quick Math)','stun',ruleOptions.stun,rules.stun,'s')
+  !isRace(mode)&&!ownClock.includes(mode)&&choices('Time to answer','answer',ruleOptions.answer,rules.answer,'s'),
+  !isRace(mode)&&choices(lives,'lives',ruleOptions.lives,rules.lives),
+  (!mode||mode==='colour')&&choices(mode?'Answer method':'Answer method (Colour Conflict)','colourInput',ruleOptions.colourInput,rules.colourInput,'',colourInputs),
+  (!mode||isRace(mode))&&choices(mode?'Wrong answer stun':'Wrong answer stun (Quick Math and Colour Conflict)','stun',ruleOptions.stun,rules.stun,'s')
 ].filter(Boolean).join('')
 // The game is already chosen here, so only the settings that affect it are listed.
 export function practiceSettings(m,rules){
   return `<h2 id="dialogTitle">Practice settings</h2><form id="practiceSettings" data-mode="${m}">
     ${ruleChoices(rules,'Lives',m)}
-    <p class="muted">${m==='math'?'How long you have to wait after a wrong answer. Remembered on this device.':`Used in every game with lives that you practice, and remembered on this device.${ownClock.includes(m)?' '+games[m].name+' has its own countdown for each level.':''} Endless practice has no lives. Sudden death always has one life and less time to answer.`}</p>
+    <p class="muted">${isRace(m)?'A wrong answer pauses the race for you. Your settings are remembered on this device.':`Used in every game with lives that you practice, and remembered on this device.${ownClock.includes(m)?' '+games[m].name+' has its own countdown for each level.':''} Endless practice has no lives. Sudden death always has one life and less time to answer.`}</p>
     ${saveButtons}
   </form>`
 }
@@ -172,7 +174,7 @@ export function settings(r) {
     ${choices('Rounds per game','repeat',[1,3,5],repeat)}
     ${choices('Game order','order',gameOrders,order,'',{fixed:'In order',random:'Random'})}
     ${ruleChoices(rules,'Lives per player')}
-    <p class="muted">Quick Math is a race with no lives. A wrong answer stuns you instead, and none of the other times apply. Word Scramble and Bible Verses have their own countdowns. The other rounds last until everyone is out. ${refillSummary()} Sudden death always has one life and less time to answer.</p>
+    <p class="muted">Quick Math and Colour Conflict are races with no lives. A wrong answer stuns you instead, and none of the other times apply. ${nameList(ownClock.map(m=>games[m].name))} have their own countdowns. The other rounds last until everyone is out. ${refillSummary()} Sudden death always has one life and less time to answer.</p>
     ${saveButtons}
   </form>`
 }
@@ -284,7 +286,7 @@ function scoreboard(r,final=false) {
     const place=sorted.findIndex(s=>s.score===p.score)+1
     const info=p.result
     const detail=info.done!==undefined
-      ? ordinal(info.place)+' · '+(info.time!=null?raceTime(info.time):info.done+' of '+raceLength+' done')
+      ? ordinal(info.place)+' · '+(info.time!=null?raceTime(info.time):info.done+' of '+raceTarget(r.question?.mode)+' done')
       : info.survived!==undefined
       ? (info.winner?'1st · ':'')+info.survived+' '+(info.survived===1?'stage':'stages')+' survived'
       : info.ms===null?'No answer':`Answered ${info.value} · ${(info.ms/1000).toFixed(2)}s`
@@ -322,7 +324,7 @@ function survivalSummary(r,me) {
 }
 function raceSummary(r,me) {
   const [first]=[...r.players].sort((a,b)=>a.result.place-b.result.place)
-  const score=({time,done})=>time!=null?raceTime(time):done+' of '+raceLength+' done'
+  const score=({time,done})=>time!=null?raceTime(time):done+' of '+raceTarget(r.question?.mode)+' done'
   if(!first.result.done)return '<h2>No answers this time</h2>'
   return `<h2>${!r.question.competitive?'Race run':first.result.time!=null?'First to finish':'Furthest ahead'}</h2>
     <div class="low-leaders">${avatar(first.avatar)}</div>
@@ -330,22 +332,22 @@ function raceSummary(r,me) {
     <p>${score(first.result)}</p>
     ${me?`<b>${me===first||!r.question.competitive?'':'You came '+ordinal(me.result.place)+' · '+score(me.result)+' · '}+${me.result.points} points</b>`:''}`
 }
-function raceRun({time}) {
-  return `<h2>Your time</h2><strong>${raceTime(time)}</strong><p>${(time/raceLength/1000).toFixed(1)}s per question</p>`
+function raceRun({time},mode) {
+  return `<h2>Your time</h2><strong>${raceTime(time)}</strong><p>${(time/raceTarget(mode)/1000).toFixed(1)}s per ${mode==='colour'?'word':'question'}</p>`
 }
 export function result(r,solo=false) {
   const q=r.question, host=r.me==='host',me=r.players.find(p=>p.id===r.me)
   const last=r.index===r.total-1
-  const low=q.mode==='low',race=q.mode==='math'
+  const low=q.mode==='low',race=isRace(q.mode)
   const headline=race?solo?'You finished!':'Race results':solo?`You survived ${me.result.survived} ${me.result.survived===1?'stage':'stages'}!`:
     q.sudden?'Sudden death results':'Survival results'
   return `<section class="results">
     ${label((solo?'Practice':'Round '+(r.index+1)+' / '+r.total)+' · '+games[q.mode].name)}
     <h1>${headline}</h1>
     <div class="results-grid ${solo?'solo':''}">
-      <div class="panel reveal ${solo?q.mode:'low'}">${race?solo?raceRun(me.result):raceSummary(r,me):!solo?survivalSummary(r,me):reveal(q)}</div>
+      <div class="panel reveal ${solo?q.mode:'low'}">${race?solo?raceRun(me.result,q.mode):raceSummary(r,me):!solo?survivalSummary(r,me):reveal(q)}</div>
       ${solo?`<div class="solo-actions">
-      ${race?`<b>${raceLength} questions</b>`:`<b>${low?q.data.size+' numbers':'Level '+(q.level+1)} · ${stageLabel(q)}</b>
+      ${race?`<b>${raceTarget(q.mode)} ${q.mode==='colour'?'words':'questions'}</b>`:`<b>${low?q.data.size+' numbers':'Level '+(q.level+1)} · ${stageLabel(q)}</b>
       <p>${me.result.ms===null?'No answer locked in':`${q.mode==='verse'?'Your answer · '+placeText([me.result.value]):Array.isArray(me.result.value)?'Your taps · '+me.result.value.map(i=>q.mode==='pattern'?cubeNames[i]:q.data.tiles[i]).join(' → '):'Your answer · '+(q.mode==='read'?esc(q.data.options[me.result.value]):String(me.result.value).toUpperCase())} (${(me.result.ms/1000).toFixed(2)}s)`}</p>`}
       ${action('practice:'+q.mode,'Play again','rotate-ccw')}${action('home','Back home','house','white')}</div>`:`
       <div class="ranking"><div class="panel"><h2>Leaderboard</h2>${scoreboard(r)}</div>

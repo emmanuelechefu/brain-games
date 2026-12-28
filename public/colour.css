@@ -1,0 +1,58 @@
+/* The arrows keep the same positions for the whole race. */
+.colour-pad {
+  touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;
+  padding:clamp(12px,3svh,30px) 0 8px;container-type:inline-size
+}
+.colour-pad:active {cursor:grabbing}
+.ink-hint {font:600 clamp(19px,5.6cqw,25px)/1.2 var(--title);margin-bottom:clamp(14px,3svh,28px)}
+.ink-wheel {
+  display:grid;grid-template-columns:18% 1fr 18%;gap:clamp(12px,2.6svh,24px) 3%;
+  grid-template-areas:". up ." "left word right" ". down .";align-items:center;justify-items:center
+}
+[data-ink="0"] {--tone:#df243b;--zone:up}
+[data-ink="1"] {--tone:#135dea;--zone:right}
+[data-ink="2"] {--tone:#ffcf14;--zone:down}
+[data-ink="3"] {--tone:#008649;--zone:left}
+.ink-key,.ink-card {
+  border:var(--line);box-shadow:var(--shade);border-radius:clamp(14px,5cqw,22px);
+  display:grid;place-items:center
+}
+.ink-key {
+  grid-area:var(--zone);background:var(--tone);color:white;border-color:var(--ink);
+  width:100%;height:clamp(60px,11svh,90px);align-content:center;
+  font:600 clamp(13px,4.1cqw,18px)/1.15 var(--title);touch-action:none
+}
+.ink-key:is([data-ink="0"],[data-ink="2"]) {width:40%;min-width:82px}
+.ink-key[data-ink="2"] {color:var(--ink)}
+.ink-key svg {width:clamp(24px,8cqw,38px)}
+.ink-card {
+  grid-area:word;width:100%;height:clamp(82px,17svh,145px);
+  font:700 12.5cqw/1 var(--title);color:var(--tone);background:white
+}
+/* Paint the outline behind the solid glyphs so overlapping strokes stay hidden. */
+.ink-card[data-ink="2"] {-webkit-text-stroke:1.6px #986500;paint-order:stroke fill}
+.choice input[name=colourInput]+span {font-size:clamp(14px,4vw,17px);text-align:center}
+.colour-pad.multiple {touch-action:manipulation;cursor:auto}
+.multiple .ink-card {font-size:min(18cqw,10svh)}
+.multiple .options {grid-template-columns:repeat(2,minmax(0,1fr));margin-top:clamp(20px,4svh,32px);gap:14px}
+.multiple .option {gap:7px;padding-inline:7px}
+.multiple.stunned .options {opacity:.55}
+@media(orientation:landscape) and (max-height:520px) and (min-width:540px){
+  .multiple .options {margin-top:12px;gap:8px}
+  .multiple .option {min-height:34px;padding-block:1px}
+  .multiple .option i {height:26px;width:26px}
+}
+.stunned .ink-card {background:#ffe5e8;border-color:#c12647}
+.stunned .ink-key {opacity:.5}
+.stunned .ink-hint {color:#b62440}
+@media(prefers-reduced-motion:no-preference){
+  .stunned .ink-card {animation:nope .26s ease}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:540px){
+  .colour-pad {width:min(100%,440px);margin:auto;padding-top:3px}
+  .ink-hint {font-size:16px;margin-bottom:6px}
+  .ink-wheel {row-gap:9px}
+  .ink-key {height:40px;display:flex;justify-content:center;gap:4px;font-size:14px}
+  .ink-key svg {width:19px}
+  .ink-card {height:16svh;font-size:10svh}
+}

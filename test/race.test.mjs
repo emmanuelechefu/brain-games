@@ -125,7 +125,8 @@ test('results name the first to finish and each player’s own place',()=>{
   for(const text of ['1st · 0:51.5','2nd · 1:02.0','3rd · 31 of 40 done'])assert.ok(html('host').includes(text))
 })
 
-test('a live race shares progress and places, and lets a player rejoin where they were',{timeout:20000},async t=>{
+for(const [mode,field,target] of [['math','sums',40],['colour','cards',30]])
+test(mode+' shares live progress and places, and lets a player rejoin where they were',{timeout:20000},async t=>{
   const server=makeServer(),clients=[]
   server.listen(0,'127.0.0.1')
   await once(server,'listening')
@@ -141,7 +142,7 @@ test('a live race shares progress and places, and lets a player rejoin where the
     return {send,async get(filter){for(;;){const found=seen.find(filter);if(found)return found;await once(socket,'message')}}}
   }
   const tab=await peer({type:'create'}),{code}=await tab.get(m=>m.type==='seat')
-  tab.send('settings',{modes:['math'],repeat:1,rules:{stun:2}})
+  tab.send('settings',{modes:[mode],repeat:1,rules:{stun:2,colourInput:'choice'}})
   const names=['Ana','Ben','Cleo'],players=[],tokens=[]
   for(const name of names){
     const p=await peer({type:'join',code,name,avatar:0})
@@ -153,7 +154,8 @@ test('a live race shares progress and places, and lets a player rejoin where the
   const early=await players[0].get(m=>m.phase==='round')
   assert.deepEqual(early.question.data,{})
   assert.equal(early.question.rules.stun,2)
-  const {question:q}=await players[0].get(m=>m.question?.data?.sums)
+  assert.equal(early.question.rules.colourInput,'choice')
+  const {question:q}=await players[0].get(m=>m.question?.data?.[field])
   await new Promise(done=>setTimeout(done,q.answer-Date.now()+60))
   const values=solution(q),go=(p,from,to)=>{for(const value of values.slice(from,to))p.send('answer',{id:q.id,value})}
   go(players[1],0,3)
@@ -164,16 +166,17 @@ test('a live race shares progress and places, and lets a player rejoin where the
   const again=await peer({type:'resume',code,token:tokens[0]})
   const back=await again.get(m=>m.type==='state')
   assert.equal(back.players[0].done,5)
-  assert.deepEqual(back.question.data.sums,q.data.sums)
+  assert.deepEqual(back.question.data[field],q.data[field])
+  assert.equal(values.length,target)
   // Phones are cut off above 40 messages a second, so pause between bursts.
-  go(again,5,30)
+  go(again,5,target-10)
   await new Promise(done=>setTimeout(done,1050))
-  go(again,30,40)
+  go(again,target-10,target)
   const first=await tab.get(m=>m.players?.[0]?.time!=null)
   assert.deepEqual([first.phase,first.question.closedAt,first.players[0].locked],['round',undefined,true])
-  go(players[1],3,30)
+  go(players[1],3,target-10)
   await new Promise(done=>setTimeout(done,1050))
-  go(players[1],30,40)
+  go(players[1],target-10,target)
   await tab.get(m=>m.players?.[1]?.time!=null)
   tab.send('stop',{id:q.id})
   const {players:end}=await tab.get(m=>m.phase==='result')

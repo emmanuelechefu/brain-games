@@ -45,6 +45,7 @@ header button{pointer-events:auto}
 .math{--tint:#ffa9cb;background:var(--tint)}
 .read{--tint:#ffe17d;background:var(--tint)}
 .pattern{--tint:#d3ee94;background:var(--tint)}
+.colour{--tint:#8ce4ee;background:var(--tint)}
 .verse{--tint:#f3cfa2;background:var(--tint)}
 @media(hover:hover) {
   .nav-btn:hover,.round-btn:hover,.white:hover{background:#fff5b5}
@@ -70,9 +71,7 @@ body[data-page=home] main{position:relative}
 .shelf{margin:clamp(50px,7.8vh,90px) 0 0 50%;transform:translateX(-50%);width:min(1120px,90vw)}
 .shelf h2{font-size:clamp(25px,3.4vh,32px);display:flex;align-items:center;justify-content:center;gap:17px}
 .shelf h2:before,.shelf h2:after{content:"";width:46px;height:3px;border-radius:4px;background:var(--ink)}
-.cards{display:grid;grid-template-columns:repeat(8,1fr);gap:clamp(12px,1.5vw,20px);margin-top:clamp(19px,2.8vh,32px)}
-/* Eight games in two rows of four. */
-.card{grid-column:span 2}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.5vw,20px);margin-top:clamp(19px,2.8vh,32px)}
 .card{overflow:hidden;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(10px,1.4vh,18px);padding:16px 10px 19px;border-radius:24px;border-width:3.5px;box-shadow:0 6px 0 var(--ink),inset 0 5px 0 #ffffff60;min-height:clamp(140px,17vh,196px);font-size:clamp(20px,min(3.1vh,1.9vw),28px)}
 .card:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 13% 21%,#ffffff69 0 3px,transparent 4px),radial-gradient(circle at 84% 75%,#fff7 0 3px,transparent 4px),radial-gradient(circle at 9% 63%,#fff7 0 2px,transparent 3px),radial-gradient(circle at 75% 17%,#fff7 0 2px,transparent 3px)}
 .card i{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:28px;height:28px;border:2px solid;border-radius:50%;background:#fffc}

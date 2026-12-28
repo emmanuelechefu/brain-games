@@ -1,5 +1,7 @@
 import {games} from './game.mjs'
-import {raceLength,sumAnswer,sumText,racePlace,ordinal,clockText,raceTime} from './race.mjs'
+import {colourTip} from './colour.mjs'
+import {colourPad} from './colour-pad.mjs'
+import {raceTarget,raceItems,raceAnswer,sumAnswer,sumText,racePlace,ordinal,clockText,raceTime} from './race.mjs'
 import {art,avatar} from './art.mjs'
 import {label,esc,numberPad} from './views.mjs'
 import {icon} from './icons.mjs'
@@ -12,15 +14,23 @@ export function createRace(root,r,{clock,sound,submit}){
   let q=r.question,players=r.players,me=players.find(p=>p.id===r.me)
   // This phone's own count runs ahead of the server's while answers are on their way.
   let done=me?.done||0,typed='',missed=false,stage='',frame,missTimer,dirty=true,stopped=false
+  const target=raceTarget(q.mode),colour=q.mode==='colour'
+  const choice=colour&&q.rules.colourInput==='choice'
+  let showColour
   const racing=players.length>1||!solo&&q.competitive
+  function introText(){
+    if(colour)return q.endless?'Keep matching the ink colour for as long as you like.':games.colour.rules
+    if(q.endless)return 'Keep answering for as long as you like.'
+    return racing?games.math.rules:'Race through '+target+' quick additions and subtractions.'
+  }
   const name=host?'Round '+(r.index+1)+' / '+r.total+' · ':solo?q.endless?'Endless · ':'Practice · ':''
   root.innerHTML=`<section class="race ${host?'race-host':''}">
-    <div class="low-heading">${label(name+games.math.name)}<span class="race-clock" hidden></span></div>
+    <div class="low-heading">${label(name+games[q.mode].name)}<span class="race-clock" hidden></span></div>
     <div class="race-stage"></div>
     ${host?`<button class="plain" data-do="stop">${icon('skip-forward',16)} End round</button>`:''}
   </section>`
   const area=root.querySelector('.race-stage'),timer=root.querySelector('.race-clock')
-  const finished=()=>!q.endless&&done>=raceLength
+  const finished=()=>!q.endless&&done>=target
   const started=()=>players.some(p=>p.done)
 
   function update(room,reconnected=false){
@@ -34,7 +44,7 @@ export function createRace(root,r,{clock,sound,submit}){
     if(done===me.done)return
     done=me.done
     typed=''
-    if(stage==='race')showSums()
+    if(stage==='race')showQuestion()
   }
   function badge(el,p){
     const place=racePlace(p,players)
@@ -43,7 +53,8 @@ export function createRace(root,r,{clock,sound,submit}){
   }
 
   // The sum just answered, the current one, and a preview of the next two.
-  function showSums(){
+  function showQuestion(){
+    if(colour)return showEntry()
     const row=(i,cls,answer='')=>{
       const sum=q.data.sums[i]
       return `<div class="sum ${cls}">${sum?`<span>${sumText(sum)} =</span><b>${answer}</b>`:cls!=='past'&&i===q.data.sums.length?'<em>Finish!</em>':''}</div>`
@@ -52,9 +63,10 @@ export function createRace(root,r,{clock,sound,submit}){
       ${row(done-1,'past',done?sumAnswer(q.data.sums[done-1])+icon('check',20):'')}
       ${row(done,'now')}${row(done+1,'next')}${row(done+2,'next later')}
     </div>`
-    showTyped()
+    showEntry()
   }
-  function showTyped(){
+  function showEntry(){
+    if(colour)return showColour(q.data.cards[done],missed,q.rules.stun)
     const now=area.querySelector('.sum.now')
     if(!now||!q.data.sums[done])return
     now.querySelector('b').textContent=typed
@@ -74,10 +86,10 @@ export function createRace(root,r,{clock,sound,submit}){
     players.forEach((p,i)=>{
       const lane=box.children[i]
       lane.style.setProperty('--row',order.indexOf(p))
-      lane.style.setProperty('--done',p.done/raceLength)
+      lane.style.setProperty('--done',p.done/target)
       lane.classList.toggle('home-dry',p.time!=null)
       badge(lane.querySelector('.place-badge'),p)
-      lane.querySelector('p span').textContent=(p.online===false?'Offline · ':'')+(p.time!=null?raceTime(p.time):p.done+' / '+raceLength)
+      lane.querySelector('p span').textContent=(p.online===false?'Offline · ':'')+(p.time!=null?raceTime(p.time):p.done+' / '+target)
     })
   }
   function refresh(){
@@ -86,31 +98,32 @@ export function createRace(root,r,{clock,sound,submit}){
     const heading=area.querySelector('.race-heading')
     if(heading&&me)heading.textContent=me.time!=null?racing?'You finished '+ordinal(racePlace(me,players))+'!':'Finished!':stage==='over'?'Time’s up!':'Finished!'
     if(stage!=='race')return
-    area.querySelector('.race-count').textContent=q.endless?done+' correct':done+' / '+raceLength
+    area.querySelector('.race-count').textContent=q.endless?done+' correct':done+' / '+target
     if(racing)badge(area.querySelector('.place-badge'),me)
-    area.querySelector('.race-track')?.style.setProperty('--done',done/raceLength)
+    area.querySelector('.race-track')?.style.setProperty('--done',done/target)
     for(const p of players){
       const runner=[...area.querySelectorAll('.runner')].find(el=>el.dataset.id===p.id)
-      runner?.style.setProperty('--at',(p===me?done:p.done)/raceLength)
+      runner?.style.setProperty('--at',(p===me?done:p.done)/target)
     }
   }
   function enter(next){
     stage=next
     dirty=true
     timer.hidden=['intro','loading'].includes(stage)||!!q.endless
-    if(stage==='intro')area.innerHTML=`<div class="intro"><div class="swatch math">${art('math')}</div><h1>${games.math.name}</h1>
-      <p>${q.endless?'Keep answering for as long as you like.':racing?games.math.rules:'Race through '+raceLength+' quick additions and subtractions.'}</p>
-      <p class="low-tip">Answers are checked as you type. A wrong one stuns you for ${q.rules.stun}s.</p><div class="intro-foot"></div></div>`
+    if(stage==='intro')area.innerHTML=`<div class="intro"><div class="swatch ${q.mode}">${art(q.mode)}</div><h1>${games[q.mode].name}</h1>
+      <p>${introText()}</p>
+      <p class="low-tip">${colour?colourTip(q.rules):'Answers are checked as you type.'} A wrong answer stuns you for ${q.rules.stun}s.</p><div class="intro-foot"></div></div>`
     else if(stage==='loading')area.innerHTML='<h1>Get ready</h1>'
     else if(stage==='race'){
       sound('go')
       area.innerHTML=`<div class="race-top">${racing?'<b class="place-badge"></b>':''}<strong class="race-count"></strong></div>
         ${q.endless?'':`<div class="race-track"><i></i>${racing?players.map(p=>`<span class="runner ${p===me?'mine':''}" data-id="${p.id}">${avatar(p.avatar)}</span>`).join(''):''}</div>`}
-        <div class="race-play"><div class="sums"></div>${numberPad()}</div>`
-      showSums()
+        ${colour?'<div class="colour-pad"></div>':`<div class="race-play"><div class="sums"></div>${numberPad()}</div>`}`
+      if(colour)showColour=colourPad(area,direction=>input('direction',direction),choice)
+      showQuestion()
     }else{
       if(stage==='over'?host:!host)sound('right')
-      area.innerHTML=`${host?`<h1>${stage==='over'?'Round complete':'First to '+raceLength+' wins'}</h1>`:'<h1 class="race-heading"></h1>'}
+      area.innerHTML=`${host?`<h1>${stage==='over'?'Round complete':'First to '+target+' wins'}</h1>`:'<h1 class="race-heading"></h1>'}
         ${racing||host?'<div class="lanes"></div>':''}
         ${host||!racing?'':`<p class="next-hint">${stage==='over'?'Round complete':'Waiting for everyone to finish…'}</p>`}`
     }
@@ -118,7 +131,7 @@ export function createRace(root,r,{clock,sound,submit}){
   function tick(){
     if(stopped)return
     const now=clock()
-    const next=q.held?'intro':q.closedAt!=null?'over':now<q.watch?'intro':!q.data.sums?'loading':host||finished()?'lanes':'race'
+    const next=q.held?'intro':q.closedAt!=null?'over':now<q.watch?'intro':!raceItems(q)?'loading':host||finished()?'lanes':'race'
     if(next!==stage)enter(next)
     if(dirty)refresh()
     if(stage==='intro')introFoot(area.querySelector('.intro-foot'),q,host,now,sound)
@@ -132,24 +145,28 @@ export function createRace(root,r,{clock,sound,submit}){
     frame=requestAnimationFrame(tick)
   }
   function input(act,arg){
-    if(stage!=='race'||missed||q.closedAt!=null)return
-    if(act==='erase')typed=typed.slice(0,-1)
-    else if(act==='key')typed+=arg
-    else return
-    const answer=String(sumAnswer(q.data.sums[done]))
-    if(typed.length<answer.length)return showTyped()
-    if(typed===answer){
+    if(stage!=='race'||missed||finished()||q.closedAt!=null)return
+    const answer=raceAnswer(q,done)
+    if(colour){
+      if(act!==(choice?'option':'direction'))return
+    }else{
+      if(act==='erase')typed=typed.slice(0,-1)
+      else if(act==='key')typed+=arg
+      else return
+      if(typed.length<String(answer).length)return showEntry()
+    }
+    if(colour?+arg===answer:typed===String(answer)){
       done++
       typed=''
       dirty=true
-      if(!finished()){sound('lock');showSums()}
-      return submit(+answer)
+      if(!finished()){sound('lock');showQuestion()}
+      return submit(answer)
     }
-    // The wrong answer stays up for the length of the stun, so guessing doesn't pay.
+    // Keep the same prompt during the stun and retry it afterwards.
     missed=true
     sound('wrong')
-    showTyped()
-    missTimer=setTimeout(()=>{missed=false;typed='';if(stage==='race')showTyped()},q.rules.stun*1000)
+    showEntry()
+    missTimer=setTimeout(()=>{missed=false;typed='';if(stage==='race')showEntry()},q.rules.stun*1000)
   }
   tick()
   return {update,input,unlock(){if(me)resync()},destroy(){stopped=true;clearTimeout(missTimer);cancelAnimationFrame(frame)}}

@@ -8,8 +8,8 @@ import { makeServer } from '../server.mjs'
 import { version,release } from '../page.mjs'
 import { modes,maxPlayers,avatarNames,puzzle,solution,judge,validInput,lowSizes,wordLevels,defaultSettings,matchRounds } from '../public/game.mjs'
 
-// Quick Math, Speed Read, Pattern Memory and Bible Verses have their own test files.
-const levelled=modes.filter(m=>!['math','read','pattern','verse'].includes(m))
+// Quick Math, Speed Read, Pattern Memory, Bible Verses and Colour Conflict have their own test files.
+const levelled=modes.filter(m=>!['math','read','pattern','verse','colour'].includes(m))
 
 test('puzzles at every difficulty have a usable, consistent solution',()=>{
   for(const mode of levelled) for(let level=0;level<(mode==='low'?lowSizes.length:5);level++) for(let n=0;n<150;n++){
@@ -126,7 +126,7 @@ test('four seats, independent host, private entries, resumption and replay',{tim
   assert.equal(round.total,1)
   assert.equal(round.question.mode,'box')
   assert.equal(round.settings.order,'random')
-  assert.deepEqual(round.settings.rules,{reveal:2,answer:15,lives:2,stun:1})
+  assert.deepEqual(round.settings.rules,{reveal:2,answer:15,lives:2,stun:1,colourInput:'swipe'})
   assert.equal(round.question.end-round.question.answer,15000)
   assert.equal(round.question.data.boxes,undefined)
   const {id}=round.question
@@ -203,7 +203,7 @@ test('a room seats 12 players with their own avatars and turns away the next one
   const lobby=await hostTab.get(m=>m.players?.length===12)
   assert.deepEqual(lobby.players.map(p=>p.avatar),Array.from({length:12},(_,i)=>i))
   assert.deepEqual(lobby.settings,defaultSettings)
-  assert.deepEqual(defaultSettings,{modes,repeat:1,order:'fixed',rules:{reveal:2,answer:10,lives:2,stun:1}})
+  assert.deepEqual(defaultSettings,{modes,repeat:1,order:'fixed',rules:{reveal:2,answer:10,lives:2,stun:1,colourInput:'swipe'}})
   hostTab.socket.send(JSON.stringify({type:'start'}))
   const round=await hostTab.get(m=>m.phase==='round')
   assert.equal(round.players.filter(p=>p.lives===2).length,12)

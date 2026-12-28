@@ -1,4 +1,4 @@
-import {beginRace,stepRace,racePlace,raceLength} from './public/race.mjs'
+import {beginRace,stepRace,racePlace,raceTarget} from './public/race.mjs'
 
 export function startRace(players){
   for(const p of players)Object.assign(p,{run:beginRace(),entry:null,taps:[]})
@@ -27,6 +27,6 @@ export function raceResult(p,players,q,share){
   const runs=players.map(p=>p.run),{done,time}=p.run
   const place=racePlace(p.run,runs)
   const winner=q.competitive&&done>0&&place===1
-  const points=!runs.some(run=>run.done)?0:q.competitive?share(place-1):Math.round(done/raceLength*1000)
+  const points=!runs.some(run=>run.done)?0:q.competitive?share(place-1):Math.round(done/raceTarget(q.mode)*1000)
   return {done,time,place,winner,correct:winner||!q.competitive&&time!=null,points}
 }

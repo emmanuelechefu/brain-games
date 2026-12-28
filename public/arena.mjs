@@ -1,3 +1,4 @@
+import {isRace} from './race.mjs'
 import {art,grid,street,drawStreet} from './art.mjs'
 import {games,stagesPerLevel,solution,nextStageText,levelCount,houseDrop,livesText,speedRound,speedText} from './game.mjs'
 import {keypad,label,hearts,many,stageLabel,tally,endlessTip,letterTiles,wordBar,wordSlots,optionList,cubes,dots,patternSteps,scripture,verseForm,verseOptions} from './views.mjs'
@@ -11,7 +12,7 @@ import {createLowArena,roster,tookText} from './low-arena.mjs'
 
 export function createArena(root,r,controls) {
   if(r.question.mode==='low')return createLowArena(root,r,controls)
-  if(r.question.mode==='math')return createRace(root,r,controls)
+  if(isRace(r.question.mode))return createRace(root,r,controls)
   const {clock,submit,expired,sound}=controls
   const host=r.me==='host',solo=r.me==='solo'
   let q=r.question,players=r.players,me=players.find(p=>p.id===r.me)
