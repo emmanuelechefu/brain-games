@@ -316,6 +316,7 @@
 .letters>div:nth-child(2n) .letter {transform:rotate(3deg)}
 .letters .letter:nth-child(2n) {transform:rotate(5deg)}
 .letter:active:enabled {box-shadow:0 1px 0 var(--ink)}
+.letter.hint {background:var(--yellow);color:var(--ink);-webkit-text-fill-color:var(--ink)}
 .letter.used {opacity:.28;box-shadow:none}
 .word-bar {
   display:flex;align-items:center;justify-content:center;gap:clamp(6px,2vw,12px);position:relative;

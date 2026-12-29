@@ -1,8 +1,13 @@
 import * as ui from './views.mjs'
 import { icon } from './icons.mjs'
-import { judge,beginRun,gradeStage,prepareStage,questionFor,endlessQuestion,stageBreak,tapTile,shownTaps,byTap,isWord,ruleOptions,defaultRules,defaultSettings,changeRules } from './game.mjs'
+import { solution,judge,beginRun,gradeStage,prepareStage,questionFor,endlessQuestion,countAnswer,stageBreak,tapTile,shownTaps,byTap,isWord,ruleOptions,defaultRules,defaultSettings,changeRules } from './game.mjs'
 import { beginRace,stepRace,extendRace,isRace } from './race.mjs'
 import { createArena } from './arena.mjs'
+import * as pages from './training-views.mjs'
+import { load,save } from './store.mjs'
+import { lineup,beginDrill,drillQuestion,stepDrill,tapsRight,drillOver,drillPause,drillResult,raceDrillResult,cleanTraining,addDay,dayKey,gamesPerDay } from './training.mjs'
+import { offByOne } from './limit.mjs'
+import { onDefaults,beats,recordText,cleanRecords } from './records.mjs'
 
 const $=s=>document.querySelector(s)
 const root=$('main'),dialog=$('dialog'),connection=$('#connection')
@@ -21,6 +26,11 @@ if(query&&seat?.code!==query) seat=null
 let practiceRules=defaultRules
 try{practiceRules=changeRules(defaultRules,JSON.parse(localStorage.getItem('practiceRules')))||defaultRules}catch{}
 const clock=()=>Date.now()+(solo?0:offset)
+// Both are read from the device each time, in case another tab has changed them.
+const savedTraining=()=>cleanTraining(load('training')),savedRecords=()=>cleanRecords(load('records'))
+const keep=(key,value)=>{if(!save(key,value))toast('This browser won’t let the game save. Your scores will be lost when you close it.')}
+// The training being played: its date, the games finished so far and whether it is an extra one.
+let session=null
 
 const tunes={cube0:[330],cube1:[415],cube2:[523],cube3:[659],tap:[520],tick:[400],go:[530,790],answer:[660,880],lock:[720,980],join:[554,740,831],right:[523,659,784,1046],wrong:[330,247],win:[523,659,784,1046,784,1046,1319]}
 function sound(name){
@@ -57,7 +67,7 @@ function header(){
   let back='Back',act='home',img='arrow-left'
   if(page==='match'){
     act='leave';img='log-out'
-    back=solo?'Exit practice':room.me==='host'?room.phase==='lobby'||room.phase==='final'?'Close room':'End game':'Leave'
+    back=solo?room.question.training?'Exit training':'Exit practice':room.me==='host'?room.phase==='lobby'||room.phase==='final'?'Close room':'End game':'Leave'
   }
   const full=document.fullscreenElement
   $('header').innerHTML=`<button class="nav-btn" data-do="${home?'help':act}">${icon(home?'circle-help':img,21)}${home?'How to play':back}</button>
@@ -73,7 +83,14 @@ function screen(){
   header()
   document.body.dataset.page=page
   document.body.dataset.phase=room?.phase||''
-  if(page==='home') root.innerHTML=ui.home(release,version,matches)
+  if(page==='home') root.innerHTML=ui.home(release,version,matches,pages.menuNote(savedTraining()))
+  else if(page==='training') {
+    root.innerHTML=session.games.length<gamesPerDay?pages.training(session,savedTraining().days):pages.trained(session,savedTraining().days,session.again)
+  } else if(page==='progress') {
+    root.innerHTML=pages.progress(savedTraining().days)
+    const strip=$('.day-strip')
+    if(strip)strip.scrollLeft=strip.scrollWidth
+  } else if(page==='records') root.innerHTML=pages.records(savedRecords())
   else if(page==='join') {
     root.innerHTML=ui.join(query&&/^\d{6}$/.test(query)?query:'',localStorage.getItem('name')||'',localStorage.getItem('avatar')||0)
   } else if(page==='match') {
@@ -84,7 +101,8 @@ function screen(){
           if(solo) practiceAnswer(value)
           else send({type:'answer',id:room.question.id,value})
         },
-        expired(){if(solo)finishPractice(null)}
+        expired(){if(solo)finishPractice(null)},
+        slipped(){room.slips=(room.slips||0)+1}
       })
     }
     if(room.phase==='result') {
@@ -98,14 +116,54 @@ function screen(){
   }
   window.scrollTo(0,0)
 }
-// Endless practice supplies a level, using zero for races.
-function practice(mode,level){
+// Practice and training play the same way. A training game also keeps its own running result.
+function play(question,drill=null){
   clearTimeout(practiceTimer)
   solo=true
   page='match'
-  room={me:'solo',phase:'round',taps:[],players:[{id:'solo',...(isRace(mode)?beginRace():beginRun(practiceRules))}],
-    question:level===undefined?questionFor(mode,0,clock(),null,practiceRules):endlessQuestion(mode,level,clock(),null,practiceRules)}
+  room={me:'solo',phase:'round',taps:[],question,drill,players:[{id:'solo',...(isRace(question.mode)?beginRace():beginRun(question.rules))}]}
   screen()
+}
+// Endless practice supplies a level, using zero for races.
+function practice(mode,level){
+  play(level===undefined?questionFor(mode,0,Date.now(),null,practiceRules):endlessQuestion(mode,level,Date.now(),null,practiceRules))
+}
+// Only Practice solo sets high scores. They are kept as the run goes, so leaving early still counts.
+function keepRecord(run){
+  const {mode,rules,endless}=room.question
+  if(endless)return
+  const saved=savedRecords(),counts=onDefaults(mode,rules)
+  const beaten=room.record?.beaten||counts&&beats(mode,run,saved[mode])
+  if(counts&&beats(mode,run,saved[mode]))keep('records',{...saved,[mode]:{...run,date:dayKey()}})
+  const best=savedRecords()[mode]
+  room.record={counts,beaten,text:best?recordText(mode,best):''}
+}
+// Today's training picks up where it was left. Once it is done, this shows the result, or
+// starts an extra one that doesn't count. After midnight there is a new one to do first.
+function openTraining(extra=false){
+  const date=dayKey(),{days,current}=savedTraining(),finished=days.find(day=>day.date===date)
+  session=finished?extra?{date,games:[],again:true}:finished:{date,games:current?.date===date?current.games:[]}
+  page='training'
+  screen()
+}
+function train(){
+  const drill=beginDrill(lineup(session.date)[session.games.length],savedTraining().days)
+  play(drillQuestion(drill),drill)
+}
+// Saved as soon as a game ends, so closing the page straight away doesn't lose it.
+function saveDrill(result){
+  const {date,again}=session,games=[...session.games,result]
+  session={date,games,again}
+  if(again)return
+  const saved=savedTraining()
+  keep('training',games.length===gamesPerDay?addDay(saved,session):{...saved,current:{date,games}})
+}
+function afterDrill(){
+  room=null
+  solo=false
+  page='training'
+  screen()
+  sound(session.games.length===gamesPerDay?'win':'right')
 }
 function practiceAnswer(value){
   const q=room.question,time=clock()
@@ -128,8 +186,11 @@ function practiceRace(value,now){
   if(player.time!=null){
     Object.assign(q,{closedAt:now,last:true,until:now+1500})
     player.result={done:player.done,time:player.time,correct:true}
+    if(q.training)saveDrill(raceDrillResult(q.mode,player.time,room.slips))
+    else keepRecord({time:player.time})
     practiceTimer=setTimeout(()=>{
       if(!solo||room?.question!==q)return
+      if(q.training)return afterDrill()
       room.phase='result'
       screen()
     },1500)
@@ -139,18 +200,23 @@ function practiceRace(value,now){
 function finishPractice(entry){
   const q=room.question,player=room.players[0]
   if(q.closedAt!=null)return
-  const progress=gradeStage(player,q,entry)
+  const progress=gradeStage(player,q,entry),correct=progress.verdict==='clear'
   Object.assign(player,progress,{answer:entry?.value,took:entry?entry.time-q.answer:undefined})
+  if(q.training)room.drill=stepDrill(room.drill,correct,byTap(q)?{right:tapsRight(q,q.mode==='low'?room.taps.map(([i])=>i):room.taps),took:player.took}:{near:!!entry&&offByOne(entry.value,solution(q)),shown:q.data.boxes?.length,hinted:!!entry&&entry.time>=q.answer+q.hintAfter})
+  if(q.endless)Object.assign(player,countAnswer(player,correct,player.took))
   q.closedAt=clock()
-  q.last=!progress.lives
-  q.until=q.closedAt+stageBreak(q,q.last)
+  q.last=q.training?drillOver(room.drill):!progress.lives
+  q.until=q.closedAt+(q.training?drillPause(q.last,correct):stageBreak(q,q.last))
+  if(!q.training)keepRecord({stages:progress.survived})
+  else if(q.last)saveDrill(drillResult(room.drill))
   if(q.last)player.result={...judge(q,entry),...progress}
   arena?.update(room)
   practiceTimer=setTimeout(()=>{
     if(!solo||room?.question!==q)return
+    if(q.last&&q.training)return afterDrill()
     if(q.last)room.phase='result'
     else{
-      const next=q.endless?endlessQuestion(q.mode,q.level,clock(),q):questionFor(q.mode,q.turn+1,clock(),q)
+      const next=q.training?drillQuestion(room.drill,clock(),q):q.endless?endlessQuestion(q.mode,q.level,clock(),q):questionFor(q.mode,q.turn+1,clock(),q)
       room.question=next
       room.taps=[]
       Object.assign(player,prepareStage(progress,next),{answer:null})
@@ -158,10 +224,20 @@ function finishPractice(entry){
     screen()
   },Math.max(0,q.until-clock()))
 }
+// Endless practice only stops when the player does. A puzzle they were still on doesn't count.
+// Training repeats levels in the same way, but its results come at the end.
+function exitPractice(){
+  const [player]=room.players,{endless,training}=room.question,answered=player.done||player.survived
+  if(!endless||training||room.phase!=='round'||!answered)return home()
+  clearTimeout(practiceTimer)
+  player.result={correct:!!(player.done||player.cleared)}
+  room.phase='result'
+  screen()
+}
 function home(message){
   clearTimeout(practiceTimer)
   sessionStorage.removeItem('seat')
-  seat=room=pending=null
+  seat=room=pending=session=null
   solo=false;page='home';netIndex=0
   clearTimeout(retry);clearTimeout(timeout)
   connection.hidden=true
@@ -293,6 +369,27 @@ async function handle(act,arg,level){
       return
     case 'practice':return practice(arg)
     case 'endless':return level===undefined?modal(ui.levels(arg)):practice(arg,+level)
+    case 'training':return openTraining()
+    case 'train':return train()
+    case 'again':return openTraining(true)
+    case 'progress':case 'records':
+      session=null
+      page=act
+      return screen()
+    case 'day':{
+      const {days}=savedTraining(),day=days.find(d=>d.date===arg)
+      if(!day)return screen()
+      for(const button of root.querySelectorAll('.day'))button.setAttribute('aria-pressed',button.dataset.do==='day:'+arg)
+      $('.day-detail').innerHTML=pages.dayDetail(day)
+      $('.skill-chart').innerHTML=pages.skillChart(days,arg)
+      return
+    }
+    case 'clear':
+      return arg==='training'?confirmAction('Clear your progress?','This deletes every Daily training saved on this device, including today’s. It can’t be undone.','forget:training','Clear progress')
+        :confirmAction('Clear your high scores?','This deletes the high scores saved on this device. It can’t be undone.','forget:records','Clear high scores')
+    case 'forget':
+      keep(arg,null)
+      return screen()
     case 'create':return connect({type:'create'})
     case 'join':page='join';return screen()
     case 'settings':return modal(ui.settings(room))
@@ -311,7 +408,7 @@ async function handle(act,arg,level){
     }
     case 'remove':dialog.close();return send({type:'kick',id:arg})
     case 'leave':
-      if(solo)return home()
+      if(solo)return exitPractice()
       if(room.me!=='host')return confirmAction('Leave the game?','Your seat and points will be lost.','exit','Leave game')
       if(['lobby','final'].includes(room.phase))return confirmAction('Close this room?','This disconnects all players.','exit','Close room')
       return confirmAction('End the game?','Scores will reset and everyone will return to the lobby.','lobby','End game')

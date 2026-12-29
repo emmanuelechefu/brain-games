@@ -1,7 +1,7 @@
 import {games} from './game.mjs'
-import {colourTip} from './colour.mjs'
+import {colourTip,growingStun} from './colour.mjs'
 import {colourPad} from './colour-pad.mjs'
-import {raceTarget,raceItems,raceAnswer,sumAnswer,sumText,racePlace,ordinal,clockText,raceTime} from './race.mjs'
+import {raceGoal,raceItems,raceAnswer,sumAnswer,sumText,racePlace,ordinal,clockText,raceTime} from './race.mjs'
 import {art,avatar} from './art.mjs'
 import {label,esc,numberPad} from './views.mjs'
 import {icon} from './icons.mjs'
@@ -9,21 +9,23 @@ import {introFoot} from './intro.mjs'
 
 const lastCall=30000
 
-export function createRace(root,r,{clock,sound,submit}){
+export function createRace(root,r,{clock,sound,submit,slipped}){
   const host=r.me==='host',solo=r.me==='solo'
   let q=r.question,players=r.players,me=players.find(p=>p.id===r.me)
   // This phone's own count runs ahead of the server's while answers are on their way.
   let done=me?.done||0,typed='',missed=false,stage='',frame,missTimer,dirty=true,stopped=false
-  const target=raceTarget(q.mode),colour=q.mode==='colour'
+  let misses=0,stun=q.rules.stun
+  const target=raceGoal(q),colour=q.mode==='colour'
   const choice=colour&&q.rules.colourInput==='choice'
   let showColour
   const racing=players.length>1||!solo&&q.competitive
   function introText(){
+    if(q.brief)return q.brief.text
     if(colour)return q.endless?'Keep matching the ink colour for as long as you like.':games.colour.rules
     if(q.endless)return 'Keep answering for as long as you like.'
     return racing?games[q.mode].rules:games[q.mode].solo
   }
-  const name=host?'Round '+(r.index+1)+' / '+r.total+' · ':solo?q.endless?'Endless · ':'Practice · ':''
+  const name=host?'Round '+(r.index+1)+' / '+r.total+' · ':solo?q.training?'Training · ':q.endless?'Endless · ':'Practice · ':''
   root.innerHTML=`<section class="race ${host?'race-host':''}">
     <div class="low-heading">${label(name+games[q.mode].name)}<span class="race-clock" hidden></span></div>
     <div class="race-stage"></div>
@@ -66,7 +68,7 @@ export function createRace(root,r,{clock,sound,submit}){
     showEntry()
   }
   function showEntry(){
-    if(colour)return showColour(q.data.cards[done],missed,q.rules.stun)
+    if(colour)return showColour(q.data.cards[done],missed,stun)
     const now=area.querySelector('.sum.now')
     if(!now||!q.data.sums[done])return
     now.querySelector('b').textContent=typed
@@ -112,7 +114,7 @@ export function createRace(root,r,{clock,sound,submit}){
     timer.hidden=['intro','loading'].includes(stage)||!!q.endless
     if(stage==='intro')area.innerHTML=`<div class="intro"><div class="swatch ${q.mode}">${art(q.mode)}</div><h1>${games[q.mode].name}</h1>
       <p>${introText()}</p>
-      <p class="low-tip">${colour?colourTip(q.rules):'Answers are checked as you type.'} A wrong answer stuns you for ${q.rules.stun}s.</p><div class="intro-foot"></div></div>`
+      <p class="low-tip">${q.brief?q.brief.tip:`${colour?colourTip(q.rules):'Answers are checked as you type.'} A wrong answer stuns you for ${q.rules.stun}s.`}</p><div class="intro-foot"></div></div>`
     else if(stage==='loading')area.innerHTML='<h1>Get ready</h1>'
     else if(stage==='race'){
       sound('go')
@@ -164,9 +166,12 @@ export function createRace(root,r,{clock,sound,submit}){
     }
     // Keep the same prompt during the stun and retry it afterwards.
     missed=true
+    misses++
+    if(q.stunGrows)stun=growingStun(misses,q.rules.stun)
+    slipped?.()
     sound('wrong')
     showEntry()
-    missTimer=setTimeout(()=>{missed=false;typed='';if(stage==='race')showEntry()},q.rules.stun*1000)
+    missTimer=setTimeout(()=>{missed=false;typed='';if(stage==='race')showEntry()},stun*1000)
   }
   tick()
   return {update,input,unlock(){if(me)resync()},destroy(){stopped=true;clearTimeout(missTimer);cancelAnimationFrame(frame)}}

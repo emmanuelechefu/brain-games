@@ -4,15 +4,17 @@ import {placeText} from './bible.mjs'
 import {optionLetters,board,label,lowTrack,esc,many,hearts,stageLabel,tally,endlessTip} from './views.mjs'
 import {icon} from './icons.mjs'
 import {introFoot} from './intro.mjs'
+import {nearMiss} from './limit.mjs'
+import {tapsRight} from './training.mjs'
 
 const seconds=ms=>Math.max(0,Math.ceil(ms/1000))
 function intro(q){
-  const {competitive,rules,endless}=q
+  const {competitive,rules,endless,brief}=q
   return `<div class="intro">
     <div class="swatch low">${art('low')}</div>
     <h1>Low to High</h1>
-    <p>Memorize the grid for ${rules.reveal} ${rules.reveal===1?'second':'seconds'}. Tap the hidden numbers from lowest to highest. One wrong tap ${endless?'ends that grid':'costs a life'}.</p>
-    <p class="low-tip">${endless?endlessTip(q):`${livesText(rules.lives)} · ${stagesPerLevel('low')} stages per size · ${rules.answer}s to answer<br>${competitive?'Last player standing wins.':'How many stages can you survive?'}`}</p>
+    <p>${brief?brief.text:`Memorize the grid for ${rules.reveal} ${rules.reveal===1?'second':'seconds'}. Tap the hidden numbers from lowest to highest. One wrong tap ${endless?'ends that grid':'costs a life'}.`}</p>
+    <p class="low-tip">${brief?brief.tip:endless?endlessTip(q):`${livesText(rules.lives)} · ${stagesPerLevel('low')} stages per size · ${rules.answer}s to answer<br>${competitive?'Last player standing wins.':'How many stages can you survive?'}`}</p>
     <div class="intro-foot"></div>
   </div>`
 }
@@ -52,7 +54,7 @@ export function createLowArena(root,r,{clock,sound,submit,expired}){
   const observer=host||!me.lives
   const size=q.data.size,missed=()=>!observer&&me.verdict==='miss'
   let taps=r.taps||[],state='',frame,lastCount,redraw=true,stopped=false,missHeard=missed()
-  const name=solo?q.endless?'Endless':'Practice':host?'Round '+(r.index+1)+' / '+r.total:observer?'You’re out · Spectating':'Low to High'
+  const name=solo?q.training?'Training':q.endless?'Endless':'Practice':host?'Round '+(r.index+1)+' / '+r.total:observer?'You’re out · Spectating':'Low to High'
   root.innerHTML=`<section class="${observer?'low-host':'low-play'} ${q.sudden?'sudden':''}">
     <div class="low-heading">${label(name+(host||solo?' · Low to High':''))}
       <div class="life-slot"></div>
@@ -88,7 +90,7 @@ export function createLowArena(root,r,{clock,sound,submit,expired}){
     let heading=watch?'Memorize '+size+' numbers':answer?observer?'Waiting for answers':games.low.prompt:state==='expired'?'Time’s up!':'Get ready'
     if(reveal){
       heading=observer?q.last?'Round complete':'Stage results':!me.lives?'Out of lives':me.verdict==='clear'?'Correct!':
-        (me.verdict==='timeout'?'Time’s up!':'Missed!')+(q.endless?'':' −1 life')
+        q.training&&nearMiss(size,tapsRight(q,taps.map(([i])=>i)))?'So close!':(me.verdict==='timeout'?'Time’s up!':'Missed!')+(q.endless?'':' −1 life')
     }
     const shown=watch||reveal
     const active=answer&&!observer&&!me.locked

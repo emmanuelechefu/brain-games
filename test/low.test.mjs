@@ -1,9 +1,10 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {beginRound,startRound,answerStage,tickRound,publicQuestion,publicRun,publicTaps,roundResult} from '../low-round.mjs'
-import {lowSizes,lowLayouts,solution,puzzle,beginRun,gradeStage,prepareStage,questionFor,endlessQuestion,stageBreak,nextStageText,levelCount,modes,wordLevels,isWord,speedRound,stagesPerLevel,refills,regularStages,defaultSettings,answerLimit,defaultRules,changeRules} from '../public/game.mjs'
+import {lowSizes,lowLayouts,solution,puzzle,beginRun,gradeStage,countAnswer,levelName,prepareStage,questionFor,endlessQuestion,stageBreak,nextStageText,levelCount,modes,wordLevels,isWord,speedRound,stagesPerLevel,refills,regularStages,defaultSettings,answerLimit,defaultRules,changeRules} from '../public/game.mjs'
 import {wordLists,drawWord} from '../public/words.mjs'
-import {board,about,levels,practiceSettings,settings,stageLabel,tally} from '../public/views.mjs'
+import {board,about,levels,practiceSettings,settings,stageLabel,tally,result} from '../public/views.mjs'
+import {isRace} from '../public/race.mjs'
 
 // Quick Math, Speed Read, Pattern Memory, Bible Verses and Colour Conflict have their own test files.
 const levelled=modes.filter(m=>!['math','times','read','pattern','verse','colour'].includes(m))
@@ -369,6 +370,36 @@ test('endless practice repeats the chosen level and misses never cost a life',()
       assert.equal(run.verdict,null)
     }
     assert.equal(breaks.size,1)
+  }
+})
+
+test('leaving endless practice shows how the run went',()=>{
+  const show=(q,me)=>{
+    const html=result({me:'solo',phase:'result',players:[{id:'solo',...me}],question:q},true)
+    return {html,text:html.replace(/<svg.*?<\/svg>/gs,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ')}
+  }
+  // Right, right, wrong, right, right, right, then out of time.
+  for(const mode of modes.filter(m=>!isRace(m))){
+    let q=null,run=beginRun()
+    for(const correct of [true,true,false,true,true,true,null]){
+      q=endlessQuestion(mode,1,q?.end,q)
+      run={...run,...gradeStage(run,q,correct===null?null:{value:correct?solution(q):['low','pattern'].includes(mode)?[solution(q).at(-1)+9]:-1,time:q.answer+2000})}
+      Object.assign(run,countAnswer(run,!!correct,correct===null?undefined:2000))
+      assert.equal(run.verdict,correct?'clear':correct===null?'timeout':'miss')
+    }
+    const {html,text}=show(q,run)
+    for(const part of ['Endless practice',' 5 of 7 correct! ',' 71% ','Best streak 3','Time per right answer 2.0s',levelName(mode,1)])assert.ok(text.includes(part),mode+': '+part+' in '+text)
+    assert.deepEqual([...html.matchAll(/data-do="([^"]+)"/g)].map(m=>m[1]),['endless:'+mode+':1','endless:'+mode,'home'])
+    assert.ok(!/high score|undefined|NaN/i.test(text))
+  }
+  // Nothing right yet still gives a sensible page.
+  const q=endlessQuestion('low',0),none={...gradeStage(beginRun(),q,null),...countAnswer({},false)},{text}=show(q,none)
+  assert.ok(text.includes(' 0 of 1 correct ')&&text.includes(' 0% ')&&text.includes('Time per right answer –'),text)
+  // Races show the pace, and have no levels to change.
+  for(const mode of modes.filter(isRace)){
+    const {html,text}=show(endlessQuestion(mode,0),{done:30,at:54000,time:null}),unit=mode==='colour'?'word':'question'
+    for(const part of [' 30 correct! ',' 1.8s per '+unit,'30 '+unit+'s in 0:54.0'])assert.ok(text.includes(part),mode+': '+part+' in '+text)
+    assert.deepEqual([...html.matchAll(/data-do="([^"]+)"/g)].map(m=>m[1]),['endless:'+mode+':0','home'])
   }
 })
 

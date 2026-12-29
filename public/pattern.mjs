@@ -17,6 +17,16 @@ export function makePattern(size){
   }
   return steps
 }
+// Daily training goes up one step at a time, and stops at 10.
+export const trainingPatterns=[4,5,6,7,8,9,10]
+// Its patterns never go back and forth between two cubes, and use all four once they have
+// enough steps, so none is much easier than another of the same size.
+export function fairPattern(size){
+  for(;;){
+    const steps=makePattern(size),swaying=steps.some((cube,i)=>i>2&&cube===steps[i-2]&&steps[i-1]===steps[i-3]&&cube!==steps[i-1])
+    if(!swaying&&(size<6||new Set(steps).size===4))return steps
+  }
+}
 // The step that is lit this long after the sequence began, or -1 in the gaps between.
 export function litStep(size,elapsed){
   const at=elapsed-lead,step=Math.floor(at/stepTime)

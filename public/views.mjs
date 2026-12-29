@@ -1,12 +1,12 @@
 import { icon } from './icons.mjs'
-import { games,modes,avatarNames,maxPlayers,solution,lowLayouts,lowSizes,levelCount,levelName,livesText,wordLevels,stagesPerLevel,refillEvery,refills,numberWord,ruleOptions,defaultRules,gameOrders } from './game.mjs'
+import { games,modes,avatarNames,maxPlayers,solution,lowLayouts,lowSizes,levelCount,levelName,livesText,wordLevels,stagesPerLevel,refillEvery,refills,numberWord,ruleOptions,defaultRules,gameOrders,ownClock,rulesFor } from './game.mjs'
 import {colourInputs,colourTip} from './colour.mjs'
 import { isRace,raceTarget,ordinal,raceTime } from './race.mjs'
 import { readSpeeds } from './reading.mjs'
 import { patternSizes,cubeNames } from './pattern.mjs'
 import { verseNotice } from './verses.mjs'
 import { verseLevels,placeText,books } from './bible.mjs'
-import { art,avatar,logo,grid,street,colors } from './art.mjs'
+import { art,avatar,logo,mascot,grid,street,colors } from './art.mjs'
 import qrcode from './qrcode.mjs'
 
 export const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -31,7 +31,7 @@ export function decoration(){
 }
 
 // The short code after the number changes with every update, even if the number doesn't.
-export function home(release='',version='',matches=true) {
+export function home(release='',version='',matches=true,trainingNote='5 quick games') {
   return `<section class="home">
     <h1 aria-label="Brain Rush">${logo()}</h1>
     <p class="tagline">${matches?`A brain training party for <strong>1–${maxPlayers} players</strong>`:'Quick games to <strong>train your brain</strong>'}</p>
@@ -39,6 +39,11 @@ export function home(release='',version='',matches=true) {
       ${action('create','Host a game','monitor-play')}
       ${action('join','Join a game','smartphone','white')}
     </div>`:''}
+    <div class="daily">
+      <button class="btn white daily-side" data-do="progress">${icon('chart-column',25)}<span>Progress</span></button>
+      <button class="btn daily-main" data-do="training">${mascot}<span>Daily training<small>${trainingNote}</small></span></button>
+      <button class="btn white daily-side" data-do="records">${icon('trophy',25)}<span>High scores</span></button>
+    </div>
     <div class="shelf">
       <h2>${matches?'Mini-games':'Pick a game'}</h2>
       <div class="cards">${modes.map(m=>`<button class="card ${m}" data-do="about:${m}">
@@ -52,6 +57,7 @@ const notice=`<p class="notice">${verseNotice}</p>`
 export function help(matches=true){
   if(!matches)return `<h2 id="dialogTitle">How to play</h2>
   <div class="steps">
+    <div>${icon('chart-column',28)}<p><b>Daily training</b>Five quick games a day measure your brain functionality. See how you’re doing in Progress.</p></div>
     <div>${icon('play',28)}<p><b>Practice solo</b>See how far you can get before you run out of lives. Most games give them back as you clear levels. ${raceNames()} are races against the clock.</p></div>
     <div>${icon('rotate-ccw',28)}<p><b>Endless practice</b>Pick a level and stay on it for as long as you like, with no lives to lose.</p></div>
     <div>${icon('settings-2',28)}<p><b>Settings</b>Change the time to answer and your lives. Your choices are remembered on this device.</p></div>
@@ -62,7 +68,7 @@ export function help(matches=true){
     <div>${icon('smartphone',28)}<p><b>Join on your phones</b>Connect to the same Wi-Fi. Scan the QR code or use the address and game code in the lobby. Up to ${maxPlayers} people can play.</p></div>
     <div>${icon('trophy',28)}<p><b>Play to win</b>Each round is worth up to 1,000 points. You start with two lives unless the host changes that. A miss or timeout costs one. Most games give them back as you clear levels. Last player standing wins. ${raceNames()} are races with no lives, so the first to finish wins.</p></div>
   </div>
-  <p class="muted">Tap any mini-game on the home screen to practice.</p>${action('close','Got it')}${notice}`
+  <p class="muted">On your own? Try <b>Daily training</b>, or tap any mini-game on the home screen to practice.</p>${action('close','Got it')}${notice}`
 }
 const nameList=names=>names.length>1?names.slice(0,-1).join(', ')+' and '+names.at(-1):names[0]
 const raceNames=()=>nameList(modes.filter(isRace).map(m=>games[m].name))
@@ -74,8 +80,6 @@ function refillSummary(){
   return 'Lives refill '+nameList(groups.map(n=>refillText(n)+' in '+names(lived.filter(m=>refills(m)&&refillEvery(m)===n))))+'.'+
     (lasting.length?' They don’t refill in '+names(lasting)+'.':'')
 }
-// These games set their own countdown at each level.
-const ownClock=['word','verse']
 const livesNote=m=>refills(m)?'and your lives refill '+refillText(refillEvery(m),m==='low'?'size':'level'):'and lives don’t refill, so make them last'
 export function about(m,rules=defaultRules,matches=true){
   const stages=numberWord(stagesPerLevel(m))
@@ -154,12 +158,12 @@ const choices=(title,name,options,current,unit='',names={})=>`<fieldset><legend>
 // Resetting only fills in the form. Nothing changes until it is saved.
 const saveButtons=`<button class="btn primary">Save settings</button>
     <button type="button" class="plain" data-do="defaults">${icon('rotate-ccw',17)} Reset to default</button>`
-const ruleChoices=(rules,lives,mode)=>[
-  (!mode||mode==='low')&&choices('Card reveal time (Low to High)','reveal',ruleOptions.reveal,rules.reveal,'s'),
-  !isRace(mode)&&!ownClock.includes(mode)&&choices('Time to answer','answer',ruleOptions.answer,rules.answer,'s'),
-  !isRace(mode)&&choices(lives,'lives',ruleOptions.lives,rules.lives),
-  (!mode||mode==='colour')&&choices(mode?'Answer method':'Answer method (Colour Conflict)','colourInput',ruleOptions.colourInput,rules.colourInput,'',colourInputs),
-  (!mode||isRace(mode))&&choices(mode?'Wrong answer stun':'Wrong answer stun ('+raceNames()+')','stun',ruleOptions.stun,rules.stun,'s')
+const ruleChoices=(rules,lives,mode,shows=key=>!mode||rulesFor(mode).includes(key))=>[
+  shows('reveal')&&choices('Card reveal time (Low to High)','reveal',ruleOptions.reveal,rules.reveal,'s'),
+  shows('answer')&&choices('Time to answer','answer',ruleOptions.answer,rules.answer,'s'),
+  shows('lives')&&choices(lives,'lives',ruleOptions.lives,rules.lives),
+  shows('colourInput')&&choices(mode?'Answer method':'Answer method (Colour Conflict)','colourInput',ruleOptions.colourInput,rules.colourInput,'',colourInputs),
+  shows('stun')&&choices(mode?'Wrong answer stun':'Wrong answer stun ('+raceNames()+')','stun',ruleOptions.stun,rules.stun,'s')
 ].filter(Boolean).join('')
 // The game is already chosen here, so only the settings that affect it are listed.
 export function practiceSettings(m,rules){
@@ -236,6 +240,7 @@ export function hearts(lives,sudden=false,full=defaultRules.lives){
 export const tally=me=>me.survived?`<span class="still-in">${me.cleared} of ${me.survived} correct</span>`:''
 export const endlessTip=q=>`${levelName(q.mode,q.level)} every time · ${(q.end-q.answer)/1000}s to answer<br>No lives. Keep going until you exit.`
 export function stageLabel(q){
+  if(q.of)return (q.mode==='read'?'Question ':'Puzzle ')+(q.turn+1)+' of '+q.of
   if(q.mode==='read'&&!q.sudden)return 'Question '+(q.turn%stagesPerLevel(q.mode)+1)+' of '+stagesPerLevel(q.mode)
   if(q.endless)return 'Puzzle '+(q.turn+1)
   return q.sudden?'Sudden death · '+q.sudden:'Stage '+q.stage+' of '+stagesPerLevel(q.mode)
@@ -338,8 +343,36 @@ function raceSummary(r,me) {
 function raceRun({time},mode) {
   return `<h2>Your time</h2><strong>${raceTime(time)}</strong><p>${(time/raceTarget(mode)/1000).toFixed(1)}s per ${mode==='colour'?'word':'question'}</p>`
 }
+function endlessResult(q,me){
+  const {mode,level}=q,race=isRace(mode),right=race?me.done:me.cleared
+  const score=Math.round(100*me.cleared/me.survived),unit=mode==='colour'?'word':'question'
+  return `<section class="results">
+    ${label('Endless practice · '+games[mode].name)}
+    <h1>${race?right:right+' of '+me.survived} correct${right?'!':''}</h1>
+    <div class="results-grid solo">
+      <div class="panel reveal endless-run ${mode}">${race?`<h2>Your pace</h2><strong>${(me.at/me.done/1000).toFixed(1)}s</strong><p>per ${unit}</p>`:`
+        <h2>Accuracy</h2><strong>${score}%</strong><span class="score-bar" style="--score:${score}"><i></i></span>
+        <dl class="stats">
+          <div><dt>Best streak</dt><dd>${me.best}</dd></div>
+          <div><dt>Time per right answer</dt><dd>${right?(me.rightTime/right/1000).toFixed(1)+'s':'–'}</dd></div>
+        </dl>`}</div>
+      <div class="solo-actions">
+        <b>${race?right+' '+unit+(right===1?'':'s')+' in '+raceTime(me.at):levelName(mode,level)}</b>
+        ${action('endless:'+mode+':'+level,'Play again','rotate-ccw')}
+        ${race?'':action('endless:'+mode,'Change level','settings-2','white')}
+        ${action('home','Back home','house','white')}</div>
+    </div>
+  </section>`
+}
+// Pass the run's high score details. Matches and older results don't have any.
+function recordNote(record){
+  if(!record)return ''
+  if(!record.counts)return '<p class="record-note">High scores only count on the default settings.</p>'
+  return record.beaten?`<p class="record-note new">${icon('trophy',20)} New high score!</p>`:`<p class="record-note">High score: ${record.text}</p>`
+}
 export function result(r,solo=false) {
   const q=r.question, host=r.me==='host',me=r.players.find(p=>p.id===r.me)
+  if(q.endless)return endlessResult(q,me)
   const last=r.index===r.total-1
   const low=q.mode==='low',race=isRace(q.mode)
   const headline=race?solo?'You finished!':'Race results':solo?`You survived ${me.result.survived} ${me.result.survived===1?'stage':'stages'}!`:
@@ -352,6 +385,7 @@ export function result(r,solo=false) {
       ${solo?`<div class="solo-actions">
       ${race?`<b>${raceTarget(q.mode)} ${q.mode==='colour'?'words':'questions'}</b>`:`<b>${low?q.data.size+' numbers':'Level '+(q.level+1)} · ${stageLabel(q)}</b>
       <p>${me.result.ms===null?'No answer locked in':`${q.mode==='verse'?'Your answer · '+placeText([me.result.value]):Array.isArray(me.result.value)?'Your taps · '+me.result.value.map(i=>q.mode==='pattern'?cubeNames[i]:q.data.tiles[i]).join(' → '):'Your answer · '+(q.mode==='read'?esc(q.data.options[me.result.value]):String(me.result.value).toUpperCase())} (${(me.result.ms/1000).toFixed(2)}s)`}</p>`}
+      ${recordNote(r.record)}
       ${action('practice:'+q.mode,'Play again','rotate-ccw')}${action('home','Back home','house','white')}</div>`:`
       <div class="ranking"><div class="panel"><h2>Leaderboard</h2>${scoreboard(r)}</div>
         ${host?action('next',last?'Final scores':'Next round',last?'trophy':'arrow-right'):'<p class="muted">Waiting for the host…</p>'}
@@ -359,12 +393,13 @@ export function result(r,solo=false) {
     </div>
   </section>`
 }
+export const confetti=()=>`<div class="confetti" aria-hidden="true">${Array.from({length:58},(_,i)=>`<i style="left:${(i*43)%100}%;background:${colors[i%6]};animation-delay:${(i%17)*.09}s;animation-duration:${2+(i%7)*.24}s"></i>`).join('')}</div>`
 export function final(r){
   const top=Math.max(...r.players.map(p=>p.score))
   const winners=r.players.filter(p=>p.score===top)
   const title=top===0?'Game over!':winners.length>1?'It’s a tie!':esc(winners[0].name)+' wins!'
   return `<section class="final">
-    ${top?`<div class="confetti" aria-hidden="true">${Array.from({length:58},(_,i)=>`<i style="left:${(i*43)%100}%;background:${colors[i%6]};animation-delay:${(i%17)*.09}s;animation-duration:${2+(i%7)*.24}s"></i>`).join('')}</div>`:''}
+    ${top?confetti():''}
     <div class="champions ${many(winners)}">${winners.map(p=>`<div>${icon('crown',40)}${avatar(p.avatar)}</div>`).join('')}</div>
     <h1>${title}</h1><div class="panel"><h2>Final scores</h2>${scoreboard(r,true)}</div>
     ${r.me==='host'?action('lobby','Play again','rotate-ccw'):'<p>Waiting for the host…</p>'}

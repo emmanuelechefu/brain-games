@@ -1,4 +1,4 @@
-import {dealer} from './shuffle.mjs'
+import {dealer,shuffle} from './shuffle.mjs'
 
 // Everyday words by length. When the same letters spell other real words, those
 // follow the main word after a slash. They count as correct answers too.
@@ -63,3 +63,16 @@ export const wordLists=Object.fromEntries(Object.entries(lists).map(([size,text]
 
 const decks=Object.fromEntries(Object.entries(wordLists).map(([size,list])=>[size,dealer(list)]))
 export const drawWord=size=>decks[size]()
+
+// Daily training starts no letter in its right place, so no word begins half solved. A word like
+// "egg" repeats one letter too often for that, so it gets as close as it can. "words" are the
+// main word and any others with the same letters, and the scramble is never one of them.
+export function fairScramble(words){
+  const letters=[...words[0]],most=Math.max(...letters.map(a=>letters.filter(b=>b===a).length)),fewest=Math.max(0,2*most-letters.length)
+  let best=null,placed=Infinity
+  for(let i=0;i<400&&placed>fewest;i++){
+    const mixed=shuffle([...letters]),same=mixed.filter((l,n)=>l===letters[n]).length
+    if(same<placed&&!words.includes(mixed.join(''))){best=mixed.join('');placed=same}
+  }
+  return best
+}

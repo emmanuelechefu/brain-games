@@ -14,7 +14,7 @@ The computer needs Node.js 20 or later. All libraries, fonts and illustrations a
 
 ## Put solo play on a website
 
-Solo play doesn't need the game server, so it can also run as a free website on GitHub Pages. The website is built from the same files. It leaves out hosting and joining, and everything else about solo play is the same. Matches still need this computer.
+Solo play doesn't need the game server, so it can also run as a free website on GitHub Pages. The website is built from the same files. It leaves out hosting and joining, and everything else about solo play, including the daily training, is the same. Matches still need this computer.
 
 1. On GitHub, open the repository's **Settings**, then **Pages**. Under **Build and deployment**, set **Source** to **GitHub Actions**.
 2. Push to the `main` branch. GitHub runs the tests, builds the website and publishes it. The **Actions** tab shows progress.
@@ -76,7 +76,48 @@ First place in a round is worth 1,000 points. With up to four players, the next 
 
 To practice without a room, select a mini-game on the home screen and choose **Practice solo**. Use **Settings** in the same window to change the time to answer, the lives and, for Low to High, how long the cards are shown. The options, defaults and **Reset to default** button match the host's. Your choices apply to every game with lives and are remembered in that browser. The races share the stun setting. Colour Conflict also has its own answer method. Practice to beat your time for 40 questions or 30 colours.
 
-To drill one level, choose **Endless practice** instead and pick 4 to 12 numbers in Low to High, level 1 to 5 in Head Count, Box Count and Word Scramble, or level 1 to 4 in Bible Verses. In Speed Read, pick a speed, and in Pattern Memory, 4 to 22 steps in twos. The races skip level selection and keep going indefinitely. You get a new puzzle at that level every time, with no lives and no stages to clear. The screen counts your correct answers. Choose **Exit practice** when you want to stop.
+To drill one level, choose **Endless practice** instead and pick 4 to 12 numbers in Low to High, level 1 to 5 in Head Count, Box Count and Word Scramble, or level 1 to 4 in Bible Verses. In Speed Read, pick a speed, and in Pattern Memory, 4 to 22 steps in twos. The races skip level selection and keep going indefinitely. You get a new puzzle at that level every time, with no lives and no stages to clear. The screen counts your correct answers. Choose **Exit practice** when you want to stop. If you answered anything, a results page shows how many you got right, with your accuracy, best streak and time per right answer, or your pace in the races. From there you can play the same level again or change level. A puzzle you leave unanswered doesn’t count.
+
+## Daily training and high scores
+
+**Daily training** is on the main menu, above the list of games. It is for one player and takes about five minutes. Each day has five short games, one for each brain skill. A page before each game explains it and waits until you press **Start**. You can stop between games and carry on later the same day.
+
+| Skill | Games |
+| --- | --- |
+| Memory | Low to High or Pattern Memory |
+| Focus | Head Count or Box Count |
+| Maths | Quick Math or Times Tables |
+| Self-control | Colour Conflict |
+| Literacy | Word Scramble or Speed Read |
+
+The games change from day to day. Bible Verses isn't included because it tests what you know. Puzzles get harder after a right answer and easier after a wrong one, and the races have 20 questions. Training always uses the default settings, whatever you chose for practice.
+
+Every game gives a score from 10% to 100%, and **brain functionality** is the average of the day's five scores. It is just for fun, not a medical test, and the scale is an estimate. The first training you finish each day is the one that counts. **Train again** is for extra practice and doesn't change it.
+
+Apart from the races, each game looks for your limit: the hardest level you can manage. It starts in the easier half the first time and just below your limit after that. Only one thing makes a game harder, and you stay on its last level once you reach it, so 100% means getting that right nearly every time.
+
+| Game | Each day | Gets harder with | Near miss |
+| --- | --- | --- | --- |
+| Low to High | 8 grids, or up to 10 the first time | 4 to 12 numbers (11 is 100%) | Only the last two mixed up |
+| Pattern Memory | 6 patterns | 4 to 10 steps | A slip on the last step or two |
+| Head Count | 6 puzzles | About 5 to 27 people coming and going | One off |
+| Box Count | 8 puzzles | 4 to 14 boxes, shown for 1 second (2 on level 1) | One off |
+| Word Scramble | 9 words, 8 seconds each | 3 to 6 letters | Solved after the first letter is shown, at 5 seconds |
+| Speed Read | 4 stories, two questions each | 100 to 600 words a minute | |
+
+- A near miss counts as about half right and doesn't move you down a level. Except in Low to High, one is forgiven. After that, each one or each clear miss lowers the most you can score by about 5%.
+- In Pattern Memory, any slip still counts for the share of the steps you got right first.
+- Speed Read scores the fastest story you got fully right, and goes halfway to a faster one if you got one of its two questions. Every wrong answer but the first takes off 3%.
+- The puzzles on a level are kept about equally hard. Bigger grids in Low to High give you more time and always skip some numbers, patterns of 6 or more steps use all four colours, and no letter in Word Scramble starts in its right place, except in words like "egg" where that can't be avoided.
+- Answering faster never scores more in these games. In the races, the score depends on your time per question. A wrong answer stuns you for 1 second, which adds to that time. In Colour Conflict, each mistake after the first stuns you for a second longer, up to 5, so holding back pays off.
+
+To adjust the scale, change the `drills` table in `public/training.mjs`. The levels are next to it, apart from Head Count's in `public/crowd.mjs`, Pattern Memory's in `public/pattern.mjs` and Speed Read's in `public/reading.mjs`. The maths behind a limit is in `public/limit.mjs`.
+
+The button on the left opens **Your progress**. It shows your latest brain functionality with your average, best and day streak, a radar chart of your skills over your last seven trainings, what to work on, and every previous day. Select a day to see its games and compare it on the chart.
+
+The button on the right opens **High scores**, with your best **Practice solo** run of each game. The races keep your fastest time and the other games keep the most stages survived. A run only counts if the settings that affect that game are on their defaults. If you leave a run early, the stages you survived still count. Endless practice, daily training and matches don't.
+
+All of this is saved in the browser you play in, on that device only. Each address keeps its own scores, so the website and the game on this computer don't share them. Clearing the browser's data deletes them, and so does closing a private window. Safari may also delete them after about a week without a visit. Both pages have a button to clear their own scores.
 
 ## Connections
 
@@ -90,7 +131,7 @@ To drill one level, choose **Endless practice** instead and pick 4 to 12 numbers
 
 ## Project
 
-`server.mjs` manages rooms, connections, timers and scoring. `drops.mjs` decides when a round stops waiting for a dropped phone. `page.mjs` works out the version, and `build-site.mjs` builds the solo website that `.github/workflows/website.yml` publishes. `low-round.mjs` manages the shared survival timer, answers, eliminations and placements, and `race-round.mjs` does the same for the races. Colour Conflict uses `public/colour.mjs` and `public/colour-pad.mjs`. Shared puzzle logic and grid layouts are in `public/game.mjs`, the Word Scramble word list is in `public/words.mjs`, and the Quick Math and Times Tables questions and the race places are in `public/race.mjs`. The 100 Speed Read stories are in `public/passages.mjs`, with the speeds and timing in `public/reading.mjs`. The Pattern Memory lengths and timing are in `public/pattern.mjs`. The Bible verses are in `public/verses.mjs`, with the levels and book names in `public/bible.mjs`. To add a story, give it three questions with six options each and put the right option first. Each play asks two of the three. The browser loads the views, animation, original SVG artwork, sound and styles directly from `public/`. Run `npm test` for the puzzle and multiplayer tests. Set the `PORT` environment variable to choose a fixed port.
+`server.mjs` manages rooms, connections, timers and scoring. `drops.mjs` decides when a round stops waiting for a dropped phone. `page.mjs` works out the version, and `build-site.mjs` builds the solo website that `.github/workflows/website.yml` publishes. `low-round.mjs` manages the shared survival timer, answers, eliminations and placements, and `race-round.mjs` does the same for the races. Colour Conflict uses `public/colour.mjs` and `public/colour-pad.mjs`. Shared puzzle logic and grid layouts are in `public/game.mjs`, the Word Scramble word list is in `public/words.mjs`, and the Quick Math and Times Tables questions and the race places are in `public/race.mjs`. The 100 Speed Read stories are in `public/passages.mjs`, with the speeds and timing in `public/reading.mjs`. The Pattern Memory lengths and timing are in `public/pattern.mjs`. The daily training's games and scoring are in `public/training.mjs`, the high scores are in `public/records.mjs`, and `public/training-views.mjs` draws the pages for both. `public/store.mjs` saves them in the browser. The Bible verses are in `public/verses.mjs`, with the levels and book names in `public/bible.mjs`. To add a story, give it three questions with six options each and put the right option first. Each play asks two of the three. The browser loads the views, animation, original SVG artwork, sound and styles directly from `public/`. Run `npm test` for the puzzle and multiplayer tests. Set the `PORT` environment variable to choose a fixed port.
 
 Bible verses: THE HOLY BIBLE, NEW INTERNATIONAL VERSION®, NIV® Copyright © 1973, 1978, 1984 by Biblica, Inc.® Used by permission. All rights reserved worldwide.
 

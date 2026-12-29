@@ -8,6 +8,11 @@ export const colourTip=rules=>rules.colourInput==='choice'
   ? 'Tap a colour name or press A–D or 1–4.'
   : 'Swipe towards the colour, tap a direction or use the arrow keys.'
 
+// In Daily training, each mistake stuns you for a second longer than the last, so it pays to
+// hold back and look. "misses" counts this one.
+export const longestStun=5
+export const growingStun=(misses,first)=>Math.min(longestStun,first+misses-1)
+
 export function makeColours(previous){
   const cards=[]
   // Deal every pairing once before reshuffling. Avoid a repeat across decks.

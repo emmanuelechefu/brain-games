@@ -1,10 +1,12 @@
 import {isRace} from './race.mjs'
 import {art,grid,street,drawStreet} from './art.mjs'
 import {games,stagesPerLevel,solution,nextStageText,levelCount,houseDrop,livesText,speedRound,speedText} from './game.mjs'
+import {offByOne,nearMiss} from './limit.mjs'
+import {tapsRight} from './training.mjs'
 import {keypad,label,hearts,many,stageLabel,tally,endlessTip,letterTiles,wordBar,wordSlots,optionList,cubes,dots,patternSteps,scripture,verseForm,verseOptions} from './views.mjs'
 import {icon} from './icons.mjs'
 import {introFoot} from './intro.mjs'
-import {readSpeeds,readLead,wordTime,storyWords,focusIndex} from './reading.mjs'
+import {readSpeeds,readLead,wordGap,storyWords,focusIndex} from './reading.mjs'
 import {litStep} from './pattern.mjs'
 import {findBook,placeText} from './bible.mjs'
 import {createRace} from './race-arena.mjs'
@@ -17,22 +19,24 @@ export function createArena(root,r,controls) {
   const host=r.me==='host',solo=r.me==='solo'
   let q=r.question,players=r.players,me=players.find(p=>p.id===r.me)
   const observer=host||!me.lives,head=q.mode==='head',word=q.mode==='word',read=q.mode==='read',pattern=q.mode==='pattern',verse=q.mode==='verse',game=games[q.mode]
+  // Training has its own reading speeds.
+  const speed=q.speed??readSpeeds[q.level]
   // The rule needs someone to race, so it stops applying to the last player standing.
   const speedy=speedRound(q)&&players.filter(p=>p.lives).length>1
   // Word Scramble keeps the picked tiles in order, and counts the wrong guesses seen so far.
   let chosen=null,story,shownWord,book=null
-  let picks=[],misses=r.taps?.length||0,sent=false
+  let picks=[],misses=r.taps?.length||0,sent=false,hinted=false
   // Cubes light on the tap itself. The server then says whether it was right.
   let tapped=r.taps?.length||0,litNow=-1,cubeTimers=[]
   const wrongTap=()=>pattern&&!observer&&me.verdict==='miss'&&q.closedAt==null
   let missHeard=wrongTap()
   let digits='',stage='',locked=!!me?.locked,frame,lastCount,lastDraw=0,done=false,dirty=true
-  const name=host?'Round '+(r.index+1)+' / '+r.total+' · ':solo?(q.endless?'Endless · ':'Practice · '):observer?'Spectating · ':''
+  const name=host?'Round '+(r.index+1)+' / '+r.total+' · ':solo?q.training?'Training · ':q.endless?'Endless · ':'Practice · ':observer?'Spectating · ':''
   root.innerHTML=`<section class="arena count-run ${verse?'verse-run':''} ${observer?'low-host':''} ${q.sudden?'sudden':''}">
     <div class="low-heading">${label(name+game.name)}<div class="life-slot"></div></div>
     <div class="low-stage">
       <div class="count-play">
-        <div class="stage-strip"><b>Level ${q.level+1}${speedy?' · Speed round':read?' · '+readSpeeds[q.level]+' WPM':pattern?' · '+q.data.size+' steps':' of '+levelCount(q.mode)}</b><strong>${stageLabel(q)}</strong><span id="seconds" hidden></span></div>
+        <div class="stage-strip">${q.hideLevel?'':`<b>Level ${q.level+1}${speedy?' · Speed round':read?' · '+speed+' WPM':pattern?' · '+q.data.size+' steps':' of '+(q.levels??levelCount(q.mode))}</b>`}<strong>${stageLabel(q)}</strong><span id="seconds" hidden></span></div>
         <div class="timer"><div></div></div>
         <div id="stage"></div>
       </div>
@@ -103,9 +107,17 @@ export function createArena(root,r,controls) {
     bar.innerHTML=wordSlots(spelled(),q.data.size)
     area.querySelectorAll('.letter').forEach((tile,i)=>tile.classList.toggle('used',picks.includes(i)))
   }
+  // Training shows the first letter to anyone who hasn't solved the word yet.
+  function showHint(){
+    hinted=true
+    const [first]=solution(q)
+    area.querySelector('h1').textContent='It starts with '+first.toUpperCase()
+    area.querySelectorAll('.letter')[q.data.letters.indexOf(first)].classList.add('hint')
+    sound('join')
+  }
   // Slide each word so its red letter sits on the center line, shrinking any that won't fit.
   function showStoryWord(elapsed){
-    const i=elapsed<readLead?-1:Math.min(story.length-1,Math.floor((elapsed-readLead)/wordTime(q.level)))
+    const i=elapsed<readLead?-1:Math.min(story.length-1,Math.floor((elapsed-readLead)/wordGap(speed)))
     if(i===shownWord)return
     shownWord=i
     const text=i<0?'Ready':story[i],at=focusIndex(text)
@@ -147,7 +159,7 @@ export function createArena(root,r,controls) {
   function review(){
     const answer=solution(q)
     const result=verse?placeText(q.data.place):pattern?'The pattern was':read?q.data.ask:word?'The word was':head?answer+' inside':answer+' boxes'
-    const outcome=observer?'':!me.lives?(me.verdict==='slow'?'Slowest! ':'')+'Out of lives':me.verdict==='fast'?'Fastest! '+(me.gained?'+1 life':'Lives already full'):me.verdict==='slow'?'Slowest! −1 life':me.verdict==='clear'?'Correct!':(me.verdict==='timeout'?'Time’s up!':'Missed!')+(q.endless?'':' −1 life')
+    const outcome=observer?'':!me.lives?(me.verdict==='slow'?'Slowest! ':'')+'Out of lives':me.verdict==='fast'?'Fastest! '+(me.gained?'+1 life':'Lives already full'):me.verdict==='slow'?'Slowest! −1 life':me.verdict==='clear'?me.took>=q.hintAfter?'Solved with the hint!':'Correct!':(me.verdict==='timeout'?'Time’s up!':q.training&&(head||q.mode==='box')&&offByOne(me.answer,answer)?'One off!':q.training&&pattern&&nearMiss(q.data.size,tapsRight(q,me.answer))?'So close!':'Missed!')+(q.training&&pattern?' · '+(me.answer?tapsRight(q,me.answer):tapped)+' of '+q.data.size+' steps right':'')+(q.endless?'':' −1 life')
     const detail=observer?'':`<p class="verdict ${me.verdict}">${outcome}${me.answer==null||read||pattern||verse&&(q.data.options||me.verdict==='clear')?'':verse?' · You said '+placeText([me.answer]):!word?' · You chose '+me.answer:(me.answer===answer?'':' · You found '+me.answer.toUpperCase())+' · '+tookText(me.took)}</p>`
     return `<h1>${result}</h1>${picture(true)}${detail}<p class="next-hint">${!observer&&!me.lives?(solo?'Practice over':q.last?'Round complete':'You’re out · Watch who’s left'):nextStageText(q,players.filter(p=>p.lives).length)}</p>`
   }
@@ -158,13 +170,13 @@ export function createArena(root,r,controls) {
     area.dataset.step=stage
     counter.hidden=!['answer','locked'].includes(stage)
     if(next==='intro'){
-      area.innerHTML=`<div class="intro"><div class="swatch ${q.mode}">${art(q.mode)}</div><h1>${game.name}</h1><p>${game.rules}</p><p class="low-tip">${q.endless?endlessTip(q):`${livesText(q.rules.lives)} · ${stagesPerLevel(q.mode)} ${read?'questions per story':'stages per level'} · ${(q.end-q.answer)/1000}s to answer${word&&q.competitive?'<br>Level 3 is a speed round: '+speedText(q.rules):''}`}</p><div class="intro-foot"></div></div>`
+      area.innerHTML=`<div class="intro"><div class="swatch ${q.mode}">${art(q.mode)}</div><h1>${game.name}</h1><p>${q.brief?.text||game.rules}</p><p class="low-tip">${q.brief?q.brief.tip:q.endless?endlessTip(q):`${livesText(q.rules.lives)} · ${stagesPerLevel(q.mode)} ${read?'questions per story':'stages per level'} · ${(q.end-q.answer)/1000}s to answer${word&&q.competitive?'<br>Level 3 is a speed round: '+speedText(q.rules):''}`}</p><div class="intro-foot"></div></div>`
     }else if(next==='watch'){
       sound('go')
       if(read){
         story=storyWords(q.data.text)
         shownWord=null
-        area.innerHTML=`<h1>Read the story</h1><div class="reader"><div class="rsvp"><span></span><b></b><span></span></div></div><p class="next-hint">${readSpeeds[q.level]} words a minute · Keep your eyes on the red letter</p>`
+        area.innerHTML=`<h1>Read the story</h1><div class="reader"><div class="rsvp"><span></span><b></b><span></span></div></div><p class="next-hint">${speed} words a minute · Keep your eyes on the red letter</p>`
       }else if(pattern){
         litNow=-1
         area.innerHTML='<h1>Watch the pattern</h1>'+cubes()
@@ -199,6 +211,7 @@ export function createArena(root,r,controls) {
     const left=q.held?total:Math.max(0,end-now)
     meter.style.transform=`scaleX(${Math.min(1,left/total)})`
     meter.style.background=stage==='reveal'?'#49d6a7':stage==='answer'&&left<3000?'#ff7258':stage==='watch'?'#ffdb41':'#8662ff'
+    if(stage==='answer'&&q.hintAfter&&!hinted&&now>=q.answer+q.hintAfter)showHint()
     if(stage==='intro')introFoot(area.querySelector('.intro-foot'),q,host,now,sound)
     else if(!counter.hidden){
       const t=Math.ceil(left/1000)

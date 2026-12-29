@@ -99,6 +99,10 @@ export const lowSizes=Object.keys(lowLayouts).map(Number)
 // Times are in seconds.
 export const ruleOptions={reveal:[1,2,3,4,5],answer:[5,10,15,20],lives:[1,2,3],stun:[.5,1,2,3],colourInput:['swipe','choice']}
 export const defaultRules={reveal:2,answer:10,lives:2,stun:1,colourInput:'swipe'}
+// These games set their own countdown at each level.
+export const ownClock=['word','verse']
+// The settings that change each game.
+export const rulesFor=mode=>isRace(mode)?mode==='colour'?['colourInput','stun']:['stun']:[...(mode==='low'?['reveal']:[]),...(ownClock.includes(mode)?[]:['answer']),'lives']
 export const gameOrders=['fixed','random']
 export const defaultSettings={modes,repeat:1,order:'fixed',rules:defaultRules}
 // In a random match, each pass through the games is shuffled on its own. Every game still
@@ -131,6 +135,8 @@ export const speedText=rules=>rules.lives>1?'fastest wins back a life, slowest l
 export const livesText=n=>n+(n===1?' life':' lives')
 export const levelCount=mode=>({low:lowSizes,read:readSpeeds,pattern:patternSizes,word:wordLevels,verse:verseLevels})[mode]?.length??(isRace(mode)?1:5)
 export const levelName=(mode,level)=>mode==='low'?lowSizes[level]+' numbers':mode==='read'?readSpeeds[level]+' words a minute':mode==='pattern'?patternSizes[level]+' steps':'Level '+(level+1)
+// For tight spaces, such as "8 steps" or "600 WPM".
+export const levelShort=(mode,level)=>mode==='read'?readSpeeds[level]+' WPM':levelName(mode,level)
 export const refills=mode=>levelCount(mode)>refillEvery(mode)
 export const regularStages=mode=>levelCount(mode)*stagesPerLevel(mode)
 export const answerLimit=(sudden,rules=defaultRules,mode,level)=>
@@ -317,6 +323,11 @@ export function gradeStage(progress,q,entry,speed=0){
     verdict:speed>0?'fast':speed<0?'slow':correct?'clear':entry?'miss':'timeout'
   }
 }
+// Endless practice has no lives, so its results show the best streak and time per right answer.
+export function countAnswer({streak=0,best=0,rightTime=0},correct,took){
+  if(!correct)return {streak:0,best,rightTime}
+  return {streak:streak+1,best:Math.max(best,streak+1),rightTime:rightTime+took}
+}
 // Lives carry over from level to level, until the game's next refill.
 export function prepareStage(run,q){
   if(!run.lives)return {...run,verdict:null}
@@ -334,6 +345,7 @@ export function stageBreak(q,last){
 // Pass how many players are still in. A speed round needs at least two.
 export function nextStageText(q,active=2){
   const stages=stagesPerLevel(q.mode),step=q.turn%stages+1,story=q.mode==='read'&&step<stages
+  if(q.training&&q.last)return 'Game complete'
   if(q.endless)return story?'Next question coming up':q.mode==='read'?'New story coming up':'Next puzzle coming up'
   if(q.last)return 'Round complete'
   const rules=q.rules||defaultRules

@@ -5,6 +5,8 @@ import {shuffle} from './shuffle.mjs'
 export const raceLength=40
 export const isRace=mode=>['math','times','colour'].includes(mode)
 export const raceTarget=mode=>mode==='colour'?colourLength:raceLength
+// Daily training runs shorter races.
+export const raceGoal=q=>q.goal??raceTarget(q.mode)
 export const raceItems=q=>q.mode==='colour'?q.data.cards:q.data.sums
 export const raceAnswer=(q,i)=>q.mode==='colour'?q.data.cards[i].ink:sumAnswer(q.data.sums[i])
 export function extendRace(q,done){
@@ -35,7 +37,7 @@ export const beginRace=()=>({done:0,at:null,time:null})
 export function stepRace(run,q,value,at){
   if(run.time!=null||value!==raceAnswer(q,run.done))return run
   const done=run.done+1
-  return {done,at,time:!q.endless&&done===raceTarget(q.mode)?at:null}
+  return {done,at,time:!q.endless&&done===raceGoal(q)?at:null}
 }
 
 // More answers puts you ahead. On equal answers, whoever got there first is ahead.
