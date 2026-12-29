@@ -42,11 +42,11 @@ export function makeServer(){
   const sockets=new WebSocketServer({server,maxPayload:2048,perMessageDeflate:false,
     verifyClient:({origin,req})=>origin==='http://'+req.headers.host || origin==='https://'+req.headers.host})
   function broadcast(room,only) {
-    const {code,players,host,phase,settings,index,rounds,q}=room
+    const {code,players,host,phase,settings,index,rounds,planned,q}=room
     const revealed=phase==='result'||phase==='final'
     const now=Date.now()
     const question=q?publicQuestion(q,now):null
-    const snapshot={type:'state',code,phase,settings,index,total:rounds.length,now,
+    const snapshot={type:'state',code,phase,settings,index,total:rounds.length,planned,now,
       hostOnline:!!host.socket,
       players:players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,online:!!p.socket,
         score:p.score,wins:p.wins,locked:!!p.entry,
@@ -102,6 +102,7 @@ export function makeServer(){
     room.q=null
     room.index=-1
     room.rounds=[]
+    room.planned=undefined
     for(const p of room.players) Object.assign(p,{score:0,wins:0,result:null,entry:null,run:null})
     broadcast(room)
   }
@@ -125,15 +126,33 @@ export function makeServer(){
     room.q={...startRound(room.players,mode,Date.now(),room.settings.rules),held:true}
     updateRound(room)
   }
-  function finish(room) {
-    if(room.phase!=='round') return
-    clear(room)
-    room.phase='result'
+  function score(room) {
     for(const p of room.players) {
       p.result=roundResult(p,room.players,room.q)
       p.score+=p.result.points
       p.wins+=Number(p.result.points>0)
     }
+  }
+  function finish(room) {
+    if(room.phase!=='round') return
+    clear(room)
+    room.phase='result'
+    score(room)
+    broadcast(room)
+  }
+  // The host can stop a match partway and still see the final scores. A round being played
+  // counts as it stands. One that is still being explained doesn't.
+  function endMatch(room) {
+    if(!['round','result'].includes(room.phase)) return
+    const playing=room.phase==='round'&&!room.q.held
+    const played=room.index+Number(playing||room.phase==='result')
+    if(!played) return lobby(room)
+    clear(room)
+    if(playing) score(room)
+    if(played<room.rounds.length) room.planned=room.rounds.length
+    room.rounds=room.rounds.slice(0,played)
+    room.index=played
+    room.phase='final'
     broadcast(room)
   }
   function receive(ws,msg) {
@@ -189,6 +208,7 @@ export function makeServer(){
       return
     }
     if(type==='lobby') return lobby(room)
+    if(type==='end') return endMatch(room)
     if(type==='next'&&room.phase==='result'&&room.q.id===msg.id) return next(room)
     if(type==='begin'&&room.phase==='round'&&room.q.held&&room.q.id===msg.id) {
       beginRound(room.q,now)

@@ -121,7 +121,16 @@ export function baseURL(r,n=0){
   return location.origin
 }
 export const link=(r,n=0)=>baseURL(r,n)+'/?join='+r.code
-export function hostLobby(r,n) {
+// The host needs the Start button on screen, so their list is one row of pictures.
+export const lineupRow=modes=>`<div class="lineup-row">${modes.map(m=>`<span class="${m}" role="img" aria-label="${games[m].name}" title="${games[m].name}">${art(m)}</span>`).join('')}</div>`
+function lineup(r){
+  const {modes,repeat,order}=r.settings
+  return `<div class="lobby-lineup">
+    ${label((order==='random'?'Random order':'Game order')+' · '+modes.length*repeat+(modes.length*repeat===1?' round':' rounds'))}
+    <div class="lineup">${modes.map(m=>`<span class="${m}">${art(m)}${games[m].name}</span>`).join('')}</div>
+  </div>`
+}
+export function hostLobby(r,n,arrivals=[]) {
   const {repeat,modes,order}=r.settings
   const code=qrcode(0,'M')
   code.addData(link(r,n))
@@ -142,8 +151,9 @@ export function hostLobby(r,n) {
       </section>
       <div class="host-panel">
         <section class="panel">
-          <div class="row"><h2>Players</h2><span class="pill">${online} / ${maxPlayers}</span></div>
-          <div class="slots ${slotCount(r)>4?'many':''}">${slots(r,true)}</div>
+          <div class="row"><h2>Players</h2><span class="pill online-total">${online} / ${maxPlayers} online</span></div>
+          <div class="slots ${slotCount(r)>4?'many':''}">${slots(r,true,arrivals)}</div>
+          ${lineupRow(modes)}
           <button class="settings" data-do="settings">
             <span>${modes.length} ${modes.length===1?'game':'games'} · ${repeat*modes.length} round${repeat*modes.length===1?'':'s'}${order==='random'?' · Random order':''}</span>
             <span>${icon('settings-2',19)} Settings</span>
@@ -187,24 +197,24 @@ export function settings(r) {
 }
 // Always leave a visible gap for the next player, in full rows of two.
 const slotCount=({players:{length}})=>length<4?4:Math.min(maxPlayers,2*Math.floor(length/2)+2)
-function slots(r,host){
+function slots(r,host,arrivals){
   return Array.from({length:slotCount(r)},(_,i)=>{
     const p=r.players[i]
     if(!p) return `<div class="slot vacant">${icon('user-round',23)}Waiting…</div>`
-    return `<div class="slot">${avatar(p.avatar)}<b>${esc(p.name)}</b>
+    return `<div class="slot ${p.online?'online':'offline'} ${arrivals.includes(p.id)?'joined':''}"><span class="slot-face">${avatar(p.avatar)}</span><b title="${esc(p.name)}">${esc(p.name)}</b>
       ${p.id===r.me?'<small>You</small>':''}
       ${p.online?'':'<small>Offline</small>'}
       ${host?`<button data-do="kick:${p.id}" aria-label="Remove ${esc(p.name)}">${icon('x',18)}</button>`:''}
     </div>`
   }).join('')
 }
-export function waiting(r){
+export function waiting(r,arrivals=[]){
   const me=r.players.find(p=>p.id===r.me)
   return `<section class="panel waiting">
     ${label('Game '+codeText(r.code))}${avatar(me.avatar)}
     <h1>You’re in!</h1><p>Waiting for the host to start…</p>
-    <div class="slots ${slotCount(r)>4?'many':''}">${slots(r,false)}</div>
-    <div class="lineup">${r.settings.modes.map(m=>`<span class="${m}">${games[m].name}</span>`).join('')}</div>
+    <div class="slots ${slotCount(r)>4?'many':''}">${slots(r,false,arrivals)}</div>
+    ${lineup(r)}
   </section>`
 }
 
@@ -288,12 +298,18 @@ export function keypad(){
   </div>`
 }
 
+// What happens to the round on screen if the host ends the match now.
+export function endText({phase,index,question}){
+  if(phase==='round'&&question.held)return index?'This round won’t count. Everyone will see the final scores so far.':'Nothing has been played yet, so everyone will go back to the lobby.'
+  return (phase==='round'?'This round counts as it stands. ':'')+'Everyone will see the final scores so far.'
+}
 function scoreboard(r,final=false) {
   const sorted=[...r.players].sort((a,b)=>b.score-a.score)
   return `<div class="scores ${many(sorted)}" style="--rows:${Math.ceil(sorted.length/2)}">${sorted.map(p=>{
     const place=sorted.findIndex(s=>s.score===p.score)+1
     const info=p.result
-    const detail=info.done!==undefined
+    // The final scores don't mention a single round, and may come before one has a result.
+    const detail=final?'':info.done!==undefined
       ? ordinal(info.place)+' · '+(info.time!=null?raceTime(info.time):info.done+' of '+raceTarget(r.question?.mode)+' done')
       : info.survived!==undefined
       ? (info.winner?'1st · ':'')+info.survived+' '+(info.survived===1?'stage':'stages')+' survived'
@@ -394,14 +410,32 @@ export function result(r,solo=false) {
   </section>`
 }
 export const confetti=()=>`<div class="confetti" aria-hidden="true">${Array.from({length:58},(_,i)=>`<i style="left:${(i*43)%100}%;background:${colors[i%6]};animation-delay:${(i%17)*.09}s;animation-duration:${2+(i%7)*.24}s"></i>`).join('')}</div>`
+// Match the scoreboard's competition ranks. A tie shares one step, skipping the next rank.
+export function podium(players){
+  const sorted=[...players].sort((a,b)=>b.score-a.score)
+  if(!sorted[0]?.score)return ''
+  const steps=[]
+  for(let i=0;i<Math.min(3,sorted.length);){
+    const rank=i+1,score=sorted[i].score,group=sorted.filter(p=>p.score===score)
+    const names=group.map(p=>esc(p.name)).join(' &amp; ')
+    const title=group.length>1?group.length+' tied':names
+    steps.push(`<div class="podium-step rank-${rank}" aria-label="${ordinal(rank)} · ${names} · ${points(score)}">
+      <div class="medallists">${rank===1?icon('crown',28):''}${group.slice(0,3).map(p=>avatar(p.avatar)).join('')}</div>
+      <b title="${names}">${title}</b>
+      <div class="plinth"><strong>${ordinal(rank)}</strong><span>${points(score)} pts</span></div>
+    </div>`)
+    i+=group.length
+  }
+  return `<div class="podium">${steps.join('')}</div>`
+}
 export function final(r){
   const top=Math.max(...r.players.map(p=>p.score))
   const winners=r.players.filter(p=>p.score===top)
   const title=top===0?'Game over!':winners.length>1?'It’s a tie!':esc(winners[0].name)+' wins!'
   return `<section class="final">
     ${top?confetti():''}
-    <div class="champions ${many(winners)}">${winners.map(p=>`<div>${icon('crown',40)}${avatar(p.avatar)}</div>`).join('')}</div>
-    <h1>${title}</h1><div class="panel"><h2>Final scores</h2>${scoreboard(r,true)}</div>
+    ${r.planned?label('Ended early · '+r.total+' of '+r.planned+' rounds'):''}
+    <h1>${title}</h1>${podium(r.players)}<div class="panel"><h2>Final scores</h2>${scoreboard(r,true)}</div>
     ${r.me==='host'?action('lobby','Play again','rotate-ccw'):'<p>Waiting for the host…</p>'}
   </section>`
 }

@@ -1,4 +1,4 @@
-import {games,stagesPerLevel,solution,nextStageText,livesText} from './game.mjs'
+import {games,regularStages,stagesPerLevel,solution,nextStageText,livesText} from './game.mjs'
 import {avatar,art} from './art.mjs'
 import {placeText} from './bible.mjs'
 import {optionLetters,board,label,lowTrack,esc,many,hearts,stageLabel,tally,endlessTip} from './views.mjs'
@@ -103,13 +103,15 @@ export function createLowArena(root,r,{clock,sound,submit,expired}){
       reveal?!observer&&!me.lives?solo?'Practice over':'You’re out'+(q.last?'':' · Watch who’s left'):nextStageText(q):
       active?`<b id="progress">${picks.length} / ${size}</b><b class="answer-seconds"></b>`:''
     area.innerHTML=`<div class="low-grid ${reveal?'review':state} ${reveal&&!observer&&me.verdict!=='clear'?'lost':''}">
-      <div class="stage-strip"><b>${size} numbers</b><strong>${stageLabel(q)}</strong></div>
+      <div class="stage-strip"><b>${size} numbers</b><strong>${q.sudden?icon('zap',16):''}${stageLabel(q)}</strong></div>
       ${q.endless?'':lowTrack(q.level)}
-      <h1>${heading}</h1>
+      <h1>${reveal&&!observer?icon(me.verdict==='clear'?'circle-check':'circle-x',24)+' ':''}${heading}</h1>
       <div class="timer"><div></div></div>
       <div class="board" ${active?'':'inert'}>${board(tiles,order,!active,reveal,wrong)}</div>
       <div class="sub">${footer}</div>
     </div>${observer?`<div class="survivors ${many(players)}"></div>`:''}`
+    if(reveal&&!q.training&&!q.endless&&!q.last&&q.turn===regularStages(q.mode)-1&&(observer||me.lives))
+      area.querySelector('.sub').classList.add('death-next')
     if(state==='expired')expired()
   }
   function refresh(){

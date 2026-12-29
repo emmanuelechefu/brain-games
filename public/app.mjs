@@ -330,11 +330,13 @@ function connect(request){
     } else if(msg.type==='state'){
       if(lag===Infinity)offset=msg.now-Date.now()
       const same=room?.phase===msg.phase&&room?.question?.id===msg.question?.id
-      if(same&&msg.phase==='lobby'&&msg.players.length>room.players.length)sound('join')
+      const arrivals=same&&msg.phase==='lobby'
+        ?msg.players.filter(p=>p.online&&!room.players.some(old=>old.id===p.id&&old.online)).map(p=>p.id):[]
+      if(arrivals.length)sound('join')
       room=msg
       page='match'
       if(same&&arena) arena.update(msg,reconnected)
-      else if(same&&msg.phase==='lobby') root.innerHTML=msg.me==='host'?ui.hostLobby(msg,netIndex):ui.waiting(msg)
+      else if(same&&msg.phase==='lobby') root.innerHTML=msg.me==='host'?ui.hostLobby(msg,netIndex,arrivals):ui.waiting(msg,arrivals)
       else screen()
       reconnected=false
       showConnection(msg.hostOnline?'':'Waiting for the host to reconnect…',true)
@@ -442,8 +444,9 @@ async function handle(act,arg,level){
       if(solo)return exitPractice()
       if(room.me!=='host')return confirmAction('Leave the game?','Your seat and points will be lost.','exit','Leave game')
       if(['lobby','final'].includes(room.phase))return confirmAction('Close this room?','This disconnects all players.','exit','Close room')
-      return confirmAction('End the game?','Scores will reset and everyone will return to the lobby.','lobby','End game')
+      return confirmAction('End the game?',ui.endText(room),'end','End game')
     case 'exit':send({type:'leave'});return home()
+    case 'end':dialog.close();return send({type:'end'})
     case 'stop':return confirmAction('End this round?',isRace(room.question.mode)?'Finish now with everyone in their current place.':'Finish now using the last completed stage. Players still in share first place.','finish','End round')
     case 'begin':return send({type:'begin',id:room.question.id})
     case 'finish':return send({type:'stop',id:room.question.id})

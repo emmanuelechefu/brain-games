@@ -1,6 +1,6 @@
 import {isRace} from './race.mjs'
 import {art,grid,street,drawStreet} from './art.mjs'
-import {games,stagesPerLevel,solution,nextStageText,levelCount,houseDrop,livesText,speedRound,speedText} from './game.mjs'
+import {games,regularStages,stagesPerLevel,solution,nextStageText,levelCount,houseDrop,livesText,speedRound,speedText} from './game.mjs'
 import {offByOne,nearMiss} from './limit.mjs'
 import {tapsRight} from './training.mjs'
 import {keypad,label,hearts,many,stageLabel,tally,endlessTip,letterTiles,wordBar,wordSlots,optionList,cubes,dots,patternSteps,scripture,verseForm,verseOptions} from './views.mjs'
@@ -32,11 +32,11 @@ export function createArena(root,r,controls) {
   let missHeard=wrongTap()
   let digits='',stage='',locked=!!me?.locked,frame,lastCount,lastDraw=0,done=false,dirty=true
   const name=host?'Round '+(r.index+1)+' / '+r.total+' · ':solo?q.training?'Training · ':q.endless?'Endless · ':'Practice · ':observer?'Spectating · ':''
-  root.innerHTML=`<section class="arena count-run ${verse?'verse-run':''} ${observer?'low-host':''} ${q.sudden?'sudden':''}">
+  root.innerHTML=`<section data-game="${q.mode}" class="arena count-run ${verse?'verse-run':''} ${observer?'low-host':''} ${q.sudden?'sudden':''}">
     <div class="low-heading">${label(name+game.name)}<div class="life-slot"></div></div>
     <div class="low-stage">
       <div class="count-play">
-        <div class="stage-strip">${q.hideLevel?'':`<b>Level ${q.level+1}${speedy?' · Speed round':read?' · '+speed+' WPM':pattern?' · '+q.data.size+' steps':' of '+(q.levels??levelCount(q.mode))}</b>`}<strong>${stageLabel(q)}</strong><span id="seconds" hidden></span></div>
+        <div class="stage-strip">${q.hideLevel?'':`<b>Level ${q.level+1}${speedy?' · Speed round':read?' · '+speed+' WPM':pattern?' · '+q.data.size+' steps':' of '+(q.levels??levelCount(q.mode))}</b>`}<strong>${q.sudden?icon('zap',16):''}${stageLabel(q)}</strong><span id="seconds" hidden></span></div>
         <div class="timer"><div></div></div>
         <div id="stage"></div>
       </div>
@@ -62,6 +62,7 @@ export function createArena(root,r,controls) {
       bar?.classList.remove('nope')
       void bar?.offsetWidth
       bar?.classList.add('nope')
+      if(bar)bar.innerHTML='<strong role="status">Try again</strong>'
     }
     if(pattern&&!observer){
       if(reconnected||(room.taps?.length||0)>tapped)tapped=room.taps?.length||0
@@ -80,7 +81,7 @@ export function createArena(root,r,controls) {
     const waiting=area.querySelector('.lock-count')
     if(waiting)waiting.textContent=active.filter(p=>p.locked).length+' of '+active.length+' locked in'
     const row=area.querySelector('.dots')
-    if(row)row.outerHTML=dots(tapped,q.data.size)
+    if(row&&row.querySelectorAll('.on').length!==tapped)row.outerHTML=dots(tapped,q.data.size)
   }
   function lightCube(i){
     const el=area.querySelectorAll('.cube')[i]
@@ -105,6 +106,7 @@ export function createArena(root,r,controls) {
     const bar=area.querySelector('button.word-bar')
     if(!bar)return
     bar.innerHTML=wordSlots(spelled(),q.data.size)
+    bar.children[picks.length-1]?.classList.add('placed')
     area.querySelectorAll('.letter').forEach((tile,i)=>tile.classList.toggle('used',picks.includes(i)))
   }
   // Training shows the first letter to anyone who hasn't solved the word yet.
@@ -160,7 +162,7 @@ export function createArena(root,r,controls) {
     const answer=solution(q)
     const result=verse?placeText(q.data.place):pattern?'The pattern was':read?q.data.ask:word?'The word was':head?answer+' inside':answer+' boxes'
     const outcome=observer?'':!me.lives?(me.verdict==='slow'?'Slowest! ':'')+'Out of lives':me.verdict==='fast'?'Fastest! '+(me.gained?'+1 life':'Lives already full'):me.verdict==='slow'?'Slowest! −1 life':me.verdict==='clear'?me.took>=q.hintAfter?'Solved with the hint!':'Correct!':(me.verdict==='timeout'?'Time’s up!':q.training&&(head||q.mode==='box')&&offByOne(me.answer,answer)?'One off!':q.training&&pattern&&nearMiss(q.data.size,tapsRight(q,me.answer))?'So close!':'Missed!')+(q.training&&pattern?' · '+(me.answer?tapsRight(q,me.answer):tapped)+' of '+q.data.size+' steps right':'')+(q.endless?'':' −1 life')
-    const detail=observer?'':`<p class="verdict ${me.verdict}">${outcome}${me.answer==null||read||pattern||verse&&(q.data.options||me.verdict==='clear')?'':verse?' · You said '+placeText([me.answer]):!word?' · You chose '+me.answer:(me.answer===answer?'':' · You found '+me.answer.toUpperCase())+' · '+tookText(me.took)}</p>`
+    const detail=observer?'':`<p class="verdict ${me.verdict}">${icon(['clear','fast'].includes(me.verdict)?'circle-check':'circle-x',20)} ${outcome}${me.answer==null||read||pattern||verse&&(q.data.options||me.verdict==='clear')?'':verse?' · You said '+placeText([me.answer]):!word?' · You chose '+me.answer:(me.answer===answer?'':' · You found '+me.answer.toUpperCase())+' · '+tookText(me.took)}</p>`
     return `<h1>${result}</h1>${picture(true)}${detail}<p class="next-hint">${!observer&&!me.lives?(solo?'Practice over':q.last?'Round complete':'You’re out · Watch who’s left'):nextStageText(q,players.filter(p=>p.lives).length)}</p>`
   }
   function enter(next){
@@ -194,6 +196,8 @@ export function createArena(root,r,controls) {
     }else if(next==='reveal'){
       if((host||!observer)&&!missHeard)sound(host||['clear','fast'].includes(me.verdict)?'right':'wrong')
       area.innerHTML=review()
+      if(!q.training&&!q.endless&&!q.last&&q.turn===regularStages(q.mode)-1&&(observer||me.lives))
+        area.querySelector('.next-hint').classList.add('death-next')
     }else if(next==='loading'){
       area.innerHTML='<h1>Get ready</h1>'
     }else{

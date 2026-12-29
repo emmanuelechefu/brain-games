@@ -6,6 +6,7 @@ import { once } from 'node:events'
 import WebSocket from '../vendor/ws/wrapper.mjs'
 import { makeServer } from '../server.mjs'
 import { version,release } from '../page.mjs'
+import { sumAnswer } from '../public/race.mjs'
 import { modes,maxPlayers,avatarNames,puzzle,solution,judge,validInput,lowSizes,wordLevels,defaultSettings,matchRounds } from '../public/game.mjs'
 
 // Quick Math, Speed Read, Pattern Memory, Bible Verses and Colour Conflict have their own test files.
@@ -164,6 +165,83 @@ test('four seats, independent host, private entries, resumption and replay',{tim
   hostTab.send('lobby')
   const reset=await players[1].get(m=>m.phase==='lobby'&&m.players.length===4&&m.index===-1&&m.settings.repeat===1&&m.now>=final.now)
   assert.equal(reset.players[0].score,0)
+})
+
+test('ending a match early still shows everyone the final scores',{timeout:15000},async t=>{
+  const server=makeServer(),clients=[]
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  t.after(()=>{
+    for(const client of clients)client.terminate()
+    server.close()
+  })
+  const address='127.0.0.1:'+server.address().port
+  async function peer(){
+    const socket=new WebSocket('ws://'+address+'/play',{origin:'http://'+address}),states=[]
+    clients.push(socket)
+    socket.on('message',data=>states.push(JSON.parse(data)))
+    await once(socket,'open')
+    return {send:(type,more={})=>socket.send(JSON.stringify({type,version,...more})),
+      async get(test){
+        for(;;){
+          const i=states.findIndex(test)
+          if(i>=0)return states.splice(0,i+1).at(-1)
+          await once(socket,'message')
+        }
+      }}
+  }
+  const host=await peer()
+  host.send('create')
+  const {code}=await host.get(m=>m.type==='seat'),phones=[]
+  for(const name of ['Ann','Bob']){
+    const phone=await peer()
+    phone.send('join',{code,name,avatar:0})
+    await phone.get(m=>m.type==='seat')
+    phones.push(phone)
+  }
+  const [ann,bob]=phones,held=index=>m=>m.phase==='round'&&m.index===index&&m.question.held
+  const start=async()=>{host.send('start');return host.get(held(0))}
+  host.send('settings',{modes:['math'],repeat:3})
+  await host.get(m=>m.settings?.repeat===3)
+
+  // Before anything has been played there are no scores to show.
+  await start()
+  host.send('end')
+  assert.equal((await host.get(m=>m.phase!=='round')).phase,'lobby')
+
+  // Only the host can end it, and a round being played counts as it stands.
+  let q=(await start()).question
+  host.send('begin',{id:q.id})
+  q=(await ann.get(m=>m.question?.held===false&&m.question.data.sums)).question
+  await new Promise(done=>setTimeout(done,q.answer-Date.now()+40))
+  bob.send('end')
+  for(let i=0;i<3;i++)ann.send('answer',{id:q.id,value:sumAnswer(q.data.sums[i])})
+  bob.send('answer',{id:q.id,value:sumAnswer(q.data.sums[0])})
+  const racing=await host.get(m=>m.players?.[0].done===3&&m.players[1].done===1)
+  assert.equal(racing.phase,'round')
+  host.send('end')
+  for(const tab of [host,ann,bob]){
+    const final=await tab.get(m=>m.phase==='final')
+    assert.deepEqual([final.phase,final.total,final.planned,final.index],['final',1,3,1])
+    assert.deepEqual(final.players.map(p=>[p.score,p.wins]),[[1000,1],[750,1]])
+  }
+  // Pressing it twice changes nothing, and playing again starts afresh.
+  host.send('end')
+  host.send('lobby')
+  const lobby=await host.get(m=>m.phase==='lobby')
+  assert.deepEqual([lobby.players[0].score,lobby.planned,lobby.total],[0,undefined,0])
+
+  // A round that is only being explained doesn't count.
+  q=(await start()).question
+  host.send('begin',{id:q.id})
+  await host.get(m=>m.question?.held===false)
+  host.send('stop',{id:q.id})
+  await host.get(m=>m.phase==='result')
+  host.send('next',{id:q.id})
+  await host.get(held(1))
+  host.send('end')
+  const early=await host.get(m=>m.phase==='final')
+  assert.deepEqual([early.total,early.planned,early.players[0].result],[1,3,null])
 })
 
 test('a room seats 12 players with their own avatars and turns away the next one',{timeout:15000},async t=>{

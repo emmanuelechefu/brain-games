@@ -26,7 +26,7 @@ export function createRace(root,r,{clock,sound,submit,slipped}){
     return racing?games[q.mode].rules:games[q.mode].solo
   }
   const name=host?'Round '+(r.index+1)+' / '+r.total+' · ':solo?q.training?'Training · ':q.endless?'Endless · ':'Practice · ':''
-  root.innerHTML=`<section class="race ${host?'race-host':''}">
+  root.innerHTML=`<section data-game="${q.mode}" class="race ${host?'race-host':''}">
     <div class="low-heading">${label(name+games[q.mode].name)}<span class="race-clock" hidden></span></div>
     <div class="race-stage"></div>
     ${host?`<button class="plain" data-do="stop">${icon('skip-forward',16)} End round</button>`:''}
@@ -72,6 +72,7 @@ export function createRace(root,r,{clock,sound,submit,slipped}){
     const now=area.querySelector('.sum.now')
     if(!now||!q.data.sums[done])return
     now.querySelector('b').textContent=typed
+    area.querySelector('.retry-note').textContent=missed?'Retry in '+stun+'s':''
     now.classList.toggle('nope',missed)
   }
   function lanes(){
@@ -81,7 +82,7 @@ export function createRace(root,r,{clock,sound,submit,slipped}){
       box.style.setProperty('--n',players.length)
       box.innerHTML=players.map(p=>`<article class="lane ${p===me?'mine':''}">
         <b class="place-badge"></b>${avatar(p.avatar)}
-        <div><p><b>${esc(p.name)}</b><span></span></p><div class="lane-bar"><i></i></div></div>
+        <div><p><b>${esc(p.name)}</b><span></span></p><div class="lane-bar"><i></i><span class="pacemaker"></span></div></div>
       </article>`).join('')
     }
     const order=[...players].sort((a,b)=>racePlace(a,players)-racePlace(b,players))
@@ -90,6 +91,7 @@ export function createRace(root,r,{clock,sound,submit,slipped}){
       lane.style.setProperty('--row',order.indexOf(p))
       lane.style.setProperty('--done',p.done/target)
       lane.classList.toggle('home-dry',p.time!=null)
+      lane.classList.toggle('disconnected',p.online===false&&p.time==null)
       badge(lane.querySelector('.place-badge'),p)
       lane.querySelector('p span').textContent=(p.online===false&&p.time==null?q.closedAt==null?'Reconnecting… · ':'Offline · ':'')+(p.time!=null?raceTime(p.time):p.done+' / '+target)
     })
@@ -100,7 +102,7 @@ export function createRace(root,r,{clock,sound,submit,slipped}){
     const heading=area.querySelector('.race-heading')
     if(heading&&me)heading.textContent=me.time!=null?racing?'You finished '+ordinal(racePlace(me,players))+'!':'Finished!':stage==='over'?'Time’s up!':'Finished!'
     if(stage!=='race')return
-    area.querySelector('.race-count').textContent=q.endless?done+' correct':done+' / '+target
+    area.querySelector('.race-count span').textContent=q.endless?done+' correct':done+' / '+target
     if(racing)badge(area.querySelector('.place-badge'),me)
     area.querySelector('.race-track')?.style.setProperty('--done',done/target)
     for(const p of players){
@@ -118,9 +120,9 @@ export function createRace(root,r,{clock,sound,submit,slipped}){
     else if(stage==='loading')area.innerHTML='<h1>Get ready</h1>'
     else if(stage==='race'){
       sound('go')
-      area.innerHTML=`<div class="race-top">${racing?'<b class="place-badge"></b>':''}<strong class="race-count"></strong></div>
+      area.innerHTML=`<div class="race-top">${racing?'<b class="place-badge"></b>':''}<strong class="race-count"><span></span></strong></div>
         ${q.endless?'':`<div class="race-track"><i></i>${racing?players.map(p=>`<span class="runner ${p===me?'mine':''}" data-id="${p.id}">${avatar(p.avatar)}</span>`).join(''):''}</div>`}
-        ${colour?'<div class="colour-pad"></div>':`<div class="race-play"><div class="sums"></div>${numberPad()}</div>`}`
+        ${colour?'<div class="colour-pad"></div>':`<div class="race-play"><div class="sums"></div><span class="retry-note" role="status"></span>${numberPad()}</div>`}`
       if(colour)showColour=colourPad(area,direction=>input('direction',direction),choice)
       showQuestion()
     }else{
@@ -146,6 +148,16 @@ export function createRace(root,r,{clock,sound,submit,slipped}){
     }
     frame=requestAnimationFrame(tick)
   }
+  function markAnswer(right){
+    const count=area.querySelector('.race-count')
+    if(right&&colour&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const tile=area.querySelector('.ink-card')
+      tile.getAnimations().forEach(a=>{if(a.id==='matched')a.cancel()})
+      tile.animate([{outline:'4px solid #21b387',outlineOffset:'1px'},{outline:'0 solid transparent',outlineOffset:'9px'}],{id:'matched',duration:240})
+    }
+    count.querySelector('.race-mark')?.remove()
+    count.insertAdjacentHTML('beforeend',`<i class="race-mark${right?'':' retry'}" aria-hidden="true">${icon(right?'check':'x',20)}</i>`)
+  }
   function input(act,arg){
     if(stage!=='race'||missed||finished()||q.closedAt!=null)return
     const answer=raceAnswer(q,done)
@@ -161,17 +173,26 @@ export function createRace(root,r,{clock,sound,submit,slipped}){
       done++
       typed=''
       dirty=true
-      if(!finished()){sound('lock');showQuestion()}
+      if(!finished()){markAnswer(true);sound('lock');showQuestion()}
       return submit(answer)
     }
     // Keep the same prompt during the stun and retry it afterwards.
     missed=true
     misses++
     if(q.stunGrows)stun=growingStun(misses,q.rules.stun)
+    area.style.setProperty('--retry',stun+'s')
+    markAnswer(false)
     slipped?.()
     sound('wrong')
     showEntry()
-    missTimer=setTimeout(()=>{missed=false;typed='';if(stage==='race')showEntry()},stun*1000)
+    missTimer=setTimeout(()=>{
+      missed=false
+      typed=''
+      if(stage==='race'){
+        area.querySelector('.race-mark')?.remove()
+        showEntry()
+      }
+    },stun*1000)
   }
   tick()
   return {update,input,unlock(){if(me)resync()},destroy(){stopped=true;clearTimeout(missTimer);cancelAnimationFrame(frame)}}
