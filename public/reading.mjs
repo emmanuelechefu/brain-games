@@ -3,7 +3,7 @@ import {passages} from './passages.mjs'
 import {shuffle,dealer} from './shuffle.mjs'
 
 // Words a minute at each level.
-export const readSpeeds=[300,400,500,600,700,800,900,1000,1100,1200]
+export const readSpeeds=[100,200,300,400,500,600,700,800,900,1000]
 // "Ready" holds the reader's eye in place before the first word, and the last word gets a beat.
 export const readLead=1200
 const readTail=300

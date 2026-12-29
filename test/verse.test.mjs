@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {startRound,answerStage,tickRound,publicQuestion} from '../low-round.mjs'
 import {questionFor,endlessQuestion,solution,judge,validInput,nextStageText,defaultRules} from '../public/game.mjs'
+import {pickedOption} from '../public/keys.mjs'
 import {verseLists,verseNotice} from '../public/verses.mjs'
 import {books,verseLevels,verseQuestion,placeText,findBook} from '../public/bible.mjs'
 import {about,help,levels,verseForm,verseOptions,scripture,practiceSettings,result} from '../public/views.mjs'
@@ -116,4 +117,21 @@ test('the copyright notice shows wherever players can look up the game',()=>{
   }
   assert.ok(!about('low').includes(verseNotice))
   assert.ok(readFileSync(new URL('../README.md',import.meta.url),'utf8').includes(verseNotice))
+})
+
+test('shortcut keys pick an answer, but never get in the way of typing a book',()=>{
+  const every=[...'abcdefghijklmnopqrstuvwxyzABCDEF0123456789 '],picks=(q,keys)=>[...keys].map(key=>pickedOption(q,key))
+  const choices=level=>endlessQuestion('verse',level)
+  assert.deepEqual(picks(choices(0),'abcd1234'),[0,1,2,null,0,1,2,null])
+  assert.deepEqual(picks(choices(1),'abcde4B'),[0,1,2,3,null,3,1])
+  // From level 3 there is a text box, so every key has to reach it.
+  for(const q of [choices(2),choices(3),questionFor('verse',12)]){
+    assert.equal(q.data.options,undefined)
+    assert.ok(every.every(key=>pickedOption(q,key)===null))
+  }
+  const read=endlessQuestion('read',0),colour=questionFor('colour')
+  assert.deepEqual(picks(read,'aF16g'),[0,5,0,5,null])
+  assert.deepEqual(picks({...colour,rules:{...colour.rules,colourInput:'choice'}},'ad4e5'),[0,3,3,null,null])
+  assert.ok(every.every(key=>pickedOption(colour,key)===null&&pickedOption(questionFor('low'),key)===null))
+  for(const key of ['Enter','Backspace','Tab','ArrowLeft','F1',''])assert.equal(pickedOption(read,key),null)
 })

@@ -40,8 +40,8 @@ test('options are shuffled without losing track of the right one',()=>{
   assert.ok(drawn.every((s,i)=>s!==drawn[i+1]))
 })
 
-test('reading starts at 300 words a minute and speeds up at every level',()=>{
-  assert.deepEqual([readSpeeds.length,readSpeeds[0],readSpeeds.at(-1)],[10,300,1200])
+test('reading starts at 100 words a minute and speeds up at every level',()=>{
+  assert.deepEqual([readSpeeds.length,readSpeeds[0],readSpeeds.at(-1)],[10,100,1000])
   assert.ok(readSpeeds.every((s,i)=>!i||s>readSpeeds[i-1]))
   let q=null
   const stories=[]
@@ -66,7 +66,7 @@ test('reading starts at 300 words a minute and speeds up at every level',()=>{
   }
   assert.equal(new Set(stories).size,12)
   assert.equal(nextStageText(questionFor('read',0)),'Next up · Question 2 of 2')
-  assert.equal(nextStageText(questionFor('read',1)),'400 words a minute next')
+  assert.equal(nextStageText(questionFor('read',1)),'200 words a minute next')
   assert.match(nextStageText(questionFor('read',19)),/^Sudden death next/)
 })
 

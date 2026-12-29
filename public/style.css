@@ -122,6 +122,7 @@ dialog .settings{width:100%;margin-top:16px;padding-top:14px}
 .levels{display:grid;grid-template-columns:repeat(5,50px);justify-content:center;gap:14px 12px;margin:18px 0 22px}
 .levels .round-btn{height:50px;width:50px;font-size:20px;background:#fff093}
 .levels [data-do^="endless:read"]{font-size:17px}
+@media(max-width:359px){.levels{gap:6px}.levels .round-btn{width:44px;height:44px;min-width:0;padding:0}.levels [data-do^="endless:read"]{font-size:15px}}
 .swatch .game-art{width:180px;max-width:100%}
 .steps{display:grid;gap:20px;text-align:left;margin:28px auto 18px}
 .steps div{display:flex;gap:14px}

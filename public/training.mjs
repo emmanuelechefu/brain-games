@@ -300,7 +300,9 @@ export function drillDetail(result){
     return [hold<lowSizes[0]?'Fewer than '+lowSizes[0]+' numbers':'About '+hold+' numbers',best<0?'':'biggest '+lowSizes[best],speed?(speed/1000).toFixed(1)+'s each':''].filter(Boolean).join(' · ')
   }
   if(isRace(mode))return (pace/1000).toFixed(1)+'s per '+(mode==='colour'?'word':'question')+(slips==null?'':' · '+(slips||'no')+(slips===1?' mistake':' mistakes'))
-  return (best<0?'':levelShort(mode,best)+' · ')+right+' of '+asked+' right'+(outdated(result)?' · old scoring':'')
+  // Speed Read started at 300 words a minute back when it used the old scoring.
+  const hardest=mode==='read'?300+100*best+' WPM':levelShort(mode,best)
+  return (best<0?'':hardest+' · ')+right+' of '+asked+' right'+(outdated(result)?' · old scoring':'')
 }
 
 // What the device keeps: every finished day, and today's games so far. Anything damaged, or

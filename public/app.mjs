@@ -3,6 +3,7 @@ import { icon } from './icons.mjs'
 import { solution,judge,beginRun,gradeStage,prepareStage,questionFor,endlessQuestion,countAnswer,stageBreak,tapTile,shownTaps,byTap,isWord,ruleOptions,defaultRules,defaultSettings,changeRules } from './game.mjs'
 import { beginRace,stepRace,extendRace,isRace } from './race.mjs'
 import { createArena } from './arena.mjs'
+import { pickedOption } from './keys.mjs'
 import * as pages from './training-views.mjs'
 import { load,save } from './store.mjs'
 import { lineup,beginDrill,drillQuestion,stepDrill,tapsRight,drillOver,drillPause,drillResult,raceDrillResult,cleanTraining,addDay,dayKey,gamesPerDay } from './training.mjs'
@@ -439,12 +440,10 @@ document.addEventListener('keydown',e=>{
     return
   }
   if(colourChoice||['read','verse'].includes(room.question.mode)){
-    const option='abcdef'.indexOf(e.key.toLowerCase()),pick=option>=0?option:'123456'.indexOf(e.key)
-    if(pick>=0&&(!colourChoice||pick<4)){e.preventDefault();arena.input('option',pick)}
+    const pick=pickedOption(room.question,e.key)
+    if(pick!==null){e.preventDefault();arena.input('option',pick)}
     return
   }
-  // A book is typed into a real text box, unless there are choices to pick from.
-  if(room.question.mode==='verse'&&!room.question.data.options)return
   if(room.question.mode==='pattern'){
     const pick='1234'.indexOf(e.key)
     if(pick>=0){e.preventDefault();arena.input('cube',pick)}

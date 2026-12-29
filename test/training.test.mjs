@@ -721,7 +721,7 @@ test('only a better run on the default settings sets a high score',()=>{
   assert.ok(beats('low',{stages:1})&&!beats('low',{stages:0})&&beats('low',{stages:8},{stages:7})&&!beats('low',{stages:7},{stages:7}))
   assert.ok(beats('math',{time:9000})&&beats('math',{time:8000},{time:9000})&&!beats('math',{time:9000},{time:9000}))
   assert.deepEqual([recordText('low',{stages:1}),recordText('low',{stages:14}),recordText('times',{time:63500})],['1 stage','14 stages','1:03.5'])
-  assert.deepEqual([reached('low',{stages:2}),reached('low',{stages:3}),reached('read',{stages:4}),reached('pattern',{stages:3}),reached('math',{time:1})],['4 numbers','5 numbers','500 WPM','6 steps',''])
+  assert.deepEqual([reached('low',{stages:2}),reached('low',{stages:3}),reached('read',{stages:4}),reached('pattern',{stages:3}),reached('math',{time:1})],['4 numbers','5 numbers','300 WPM','6 steps',''])
   for(const mode of modes.filter(m=>!isRace(m)))assert.equal(reached(mode,{stages:regularStages(mode)}),'Sudden death')
 })
 
