@@ -81,22 +81,39 @@
 .strongest {display:flex;gap:10px;align-items:center;margin-top:18px;padding-top:16px;border-top:2px dashed #dad4e7;text-align:left;font-size:16px}
 .strongest svg {fill:var(--yellow)}
 
-/* One column a day. Tap one to see its games. */
-.day-chart {--unit:1.1px;position:relative;min-width:0;margin-top:14px;padding-left:32px}
-.day-chart:before {content:"";position:absolute;inset:20px 0 auto 32px;height:calc(100*var(--unit));border-block:1px solid #dcd4ea;background:linear-gradient(#dcd4ea,#dcd4ea) 0 50%/100% 1px no-repeat}
-.day-scale {position:absolute;left:0;top:12px;width:26px;height:calc(100*var(--unit) + 16px);display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-size:12px;font-weight:700;line-height:16px;color:var(--muted);font-variant-numeric:tabular-nums}
-.day-strip {position:relative;display:flex;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#cbbff0 transparent}
-.day {flex:0 0 42px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:calc(100*var(--unit) + 61px)}
-.day:first-child {margin-left:auto}
-.day:last-child {margin-right:auto}
-.day b {font:600 15px/20px var(--title);opacity:0}
-.day i {width:20px;height:calc(var(--score)*var(--unit));border-radius:5px 5px 0 0;background:#9178f7}
-.day span {width:100%;height:41px;padding-top:5px;font-size:12px;font-weight:700;line-height:1.2;color:var(--muted)}
-.day small {display:block;font-size:14px;font-weight:800}
-.day:is(:hover,:focus-visible,[aria-pressed=true]) b {opacity:1}
-.day[aria-pressed=true] i {background:#d9480f}
-.day[aria-pressed=true] small {width:26px;margin:auto;border-radius:8px;background:var(--ink);color:#fff}
+/* Training history. Each button spans its entire column for touch and keyboard use. */
+.history-tip {font-size:15px;color:var(--muted);margin:5px auto}
+.day-chart {--unit:1.22px;position:relative;margin:8px 0 18px;padding-left:32px}
+.day-chart:before {content:"";position:absolute;inset:27px 0 auto 32px;height:calc(100*var(--unit));border-block:1px solid #dcd4ea;background:linear-gradient(#dcd4ea,#dcd4ea) 0 50%/100% 1px no-repeat}
+.day-scale {position:absolute;left:0;top:19px;width:26px;height:calc(100*var(--unit) + 16px);display:flex;flex-direction:column;justify-content:space-between;text-align:right;font-size:12px;font-weight:700;line-height:16px;color:var(--muted)}
+.day-strip {width:round(down,100%,44px);margin:auto;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#cbbff0 transparent}
+.history {margin:auto;display:flex;position:relative}
+.history svg {position:absolute;top:27px;left:0;width:100%;height:calc(100*var(--unit));pointer-events:none}
+.history .day {scroll-snap-align:start;position:relative;width:44px;height:calc(100*var(--unit) + 80px)}
+.day b,.day i {position:absolute;left:50%;top:calc(27px + (100 - var(--score))*var(--unit));translate:-50% -50%}
+.day b {background:#fff;border-radius:4px;margin-top:-18px;font:600 14px/1 var(--title);color:#5e3fc5}
+.day i {width:12px;height:12px;border-radius:50%;background:var(--purple);border:2px solid white}
+.day span {position:absolute;bottom:9px;left:3px;width:38px;font-size:14px;font-weight:800;line-height:1.15;padding:3px;border-radius:9px}
+.day span small {color:inherit;display:block;font-size:12px}
+.day[aria-pressed=true] span {background:var(--ink);color:white}
+.day:is(:focus-visible,:hover,[aria-pressed=true]) i {background:#ff8953;border-color:var(--ink);scale:1.22}
+.day:is(:focus-visible,:hover,[aria-pressed=true]) b,.radar .selected {color:#b6390b;fill:#b6390b}
 .day:focus-visible {outline-offset:-4px}
+.previous-days {border-top:2px dashed #dad4e7;padding-top:18px}
+.month-nav,.month-key {display:flex;align-items:center;justify-content:center;gap:15px}
+.month-nav h3 {min-width:6em;font:600 21px/1 var(--title)}
+.month-nav button {border:2px solid var(--ink);border-radius:50%;width:35px;height:35px;display:grid;place-items:center;box-shadow:0 2px var(--ink)}
+.month-nav button:disabled {opacity:.28}
+.month-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:14px 0 12px}
+.month-days>* {display:grid;place-items:center;font-size:15px;font-weight:800;height:36px;border-radius:11px;color:var(--muted)}
+.month-days small {height:22px;font-size:12px}
+.month-days button {color:var(--ink);background:var(--mint)}
+.month-days [aria-current] {text-decoration:underline;text-underline-offset:3px}
+.month-days button:is(:hover,:focus-visible),.month-nav button:enabled:hover {background:#ffed94}
+.month-days button[aria-pressed=true] {background:#ffab81;border:2px solid var(--ink);box-shadow:0 2px var(--ink)}
+.month-key {font-size:14px;gap:6px}
+.month-key:before,.month-key span:before {content:"";display:inline-block;width:12px;height:12px;vertical-align:-1px;border-radius:4px;background:var(--mint)}
+.month-key span:before {margin:0 6px 0 14px;background:#ffab81}
 .day-detail {margin-top:14px;padding-top:16px;border-top:2px dashed #dad4e7}
 .day-detail h3 {display:flex;justify-content:space-between;margin-bottom:14px;font:600 20px/1.2 var(--title)}
 @media(min-width:761px) {
@@ -104,7 +121,7 @@
   .advice-list {grid-template-columns:repeat(2,minmax(0,1fr))}
   .strongest {justify-content:center}
   .previous-days {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;align-items:center;margin-top:10px}
-  .previous .day-chart {--unit:2.4px;margin-top:0}
+  .previous .day-chart {--unit:1.6px}
   .previous .day-detail {margin:0;padding:0;border:0}
 }
 .empty .mascot {width:150px}
@@ -130,10 +147,46 @@
   .day:hover i {filter:brightness(.92)}
 }
 @keyframes fill-up {from{transform:scaleX(0)}}
+/* Movement belongs to the route, score and chart. The mascot stays still. */
+.drill-steps {gap:0;margin:30px 0 24px}
+.drill-steps li,.drill-steps .stop {position:relative}
+.drill-steps li:not(:last-child):before,.drill-steps .done:after {
+  content:"";position:absolute;left:50%;width:100%;top:22px;height:5px;border-radius:4px;background:#ddd5ed
+}
+.drill-steps .done:after {background:var(--purple);transform-origin:left}
+.drill-steps .stop {z-index:1;background:var(--paper);border-radius:13px}
+.drill-steps .stop>svg {position:absolute;right:-7px;top:-8px;background:var(--mint);border:2px solid var(--ink);border-radius:50%;width:22px;height:22px;stroke-width:3}
+.drill-steps .done b {color:#047358}
+.skill-result h1 span {color:#5e3fc5}
+.skill-result .score-bar {width:min(290px,85%);margin:12px auto}
+.awards {display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:15px}
+.awards span {display:flex;align-items:center;gap:7px;padding:6px 13px;font-weight:800;font-size:15px;background:var(--yellow);border:2px solid var(--ink);border-radius:30px;box-shadow:0 3px var(--ink)}
+.awards span:nth-child(2) {background:var(--mint)}
+.awards span:nth-child(3) {background:#ffa9cb}
+.skill-results h2 {margin-bottom:16px}
+.radar-layer {transform-origin:180px 146px}
+@keyframes route-arrive {from{translate:0 7px;opacity:.35}65%{translate:0 -4px}}
+@keyframes stamp {from{scale:.65;rotate:-8deg;opacity:0}65%{scale:1.06;rotate:2deg}}
+@keyframes plot {from{transform:scale(0)}}
+@keyframes trace {from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 @media(prefers-reduced-motion:no-preference) {
-  .trained .score-bar i,.drill-steps .latest+li .chip {animation:fill-up .7s .15s cubic-bezier(.2,.8,.3,1) both}
-  .drill-steps .latest .chip {animation:pop .35s cubic-bezier(.25,1.6,.6,1)}
-  .drill-steps .latest+li .chip {animation:none}
+  .trained .score-bar i,.skill-result .score-bar i,.day-detail .score-bar i {animation:fill-up .8s cubic-bezier(.2,.8,.3,1) both}
+  .drill-steps .latest:after {animation:fill-up .48s ease-out both}
+  .drill-steps .latest .stop>svg,.skill-result h1 span {animation:stamp .4s ease-out both}
+  .skill-result h1 span {display:inline-block}
+  .drill-steps .now .stop,.drill {animation:route-arrive .42s ease-out both}
+  .drill-steps .latest+.now .stop {animation-delay:.35s}
+  .awards span {animation:stamp .48s .78s ease-out backwards}
+  .awards span:nth-child(2) {animation-delay:.94s}
+  .awards span:nth-child(3) {animation-delay:1.1s}
+  .skill-results li {animation:route-arrive .38s ease-out backwards}
+  .skill-results li:nth-child(2) {animation-delay:.08s}
+  .skill-results li:nth-child(3) {animation-delay:.16s}
+  .skill-results li:nth-child(4) {animation-delay:.24s}
+  .skill-results li:nth-child(5) {animation-delay:.32s}
+  .radar-layer {animation:plot .65s cubic-bezier(.2,.8,.3,1) both}
+  .radar-layer.chosen {animation-delay:.14s}
+  .day-strip {animation:trace .65s ease-out}
 }
 
 @media(max-width:1000px) {
@@ -151,7 +204,8 @@
   .training h1 {font-size:32px}
   .training-lead {font-size:15.5px}
   .training-grid {grid-template-columns:100%;gap:16px;margin-top:18px}
-  .drill-steps {margin:16px 0;gap:4px}
+  .drill-steps {margin:22px 0 16px}
+  .drill-steps li:not(:last-child):before,.drill-steps .done:after {top:19px}
   .drill-steps .chip {width:52px;height:43px}
   .drill-steps small {font-size:11.5px;letter-spacing:-.025em;white-space:nowrap}
   .drill {grid-template-columns:104px minmax(0,1fr);gap:12px 14px;padding:16px}

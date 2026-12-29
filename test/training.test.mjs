@@ -10,7 +10,7 @@ import {trainingSpeeds,storyTime} from '../public/reading.mjs'
 import {wordLists,fairScramble} from '../public/words.mjs'
 import {crowdLevels,crowdStep,makeCrowd,crossing} from '../public/crowd.mjs'
 import {onDefaults,beats,recordText,reached,cleanRecords} from '../public/records.mjs'
-import {training,trained,progress,records,radar,skillChart,dayDetail,menuNote,dateText,dayName} from '../public/training-views.mjs'
+import {training,trained,progress,calendar,records,radar,skillChart,dayDetail,menuNote,dateText,dayName} from '../public/training-views.mjs'
 import {stageLabel,home,result} from '../public/views.mjs'
 import {load,save} from '../public/store.mjs'
 
@@ -772,4 +772,26 @@ test('scores are held in memory if the browser refuses to save them',()=>{
     kept.x='{broken'
     assert.equal(load('x'),null)
   }finally{delete globalThis.localStorage}
+})
+
+test('the training calendar handles leap years and selects completed dates only',()=>{
+  const days=['2024-01-31','2024-02-01','2024-02-29'].map(date=>dayWith(date,even(75)))
+  const html=calendar(days,'2024-02-29','2024-02','2024-02-29')
+  assert.match(html,/month:2024-01:-1/)
+  assert.match(html,/month:2024-03:1" aria-label="Next month" disabled/)
+  assert.match(html,/calendar:2024-02-29" aria-pressed="true" aria-current="date"/)
+  assert.equal((html.match(/data-do="calendar:/g)||[]).length,2)
+  assert.doesNotMatch(html,/2024-02-30|calendar:2024-02-02/)
+  assert.match(calendar(days,'2024-02-29','2024-01'),/month:2023-12:-1" aria-label="Previous month" disabled/)
+})
+
+test('daily achievements reflect the saved run, never extra practice',()=>{
+  const days=['2026-12-26','2026-12-27','2026-12-28'].map(date=>dayWith(date,even(60)))
+  const last=days.at(-1)
+  last.games[0].score=100
+  assert.match(trained(days[0],days),/First training/)
+  const html=trained(last,days)
+  for(const label of ['3 days in a row','New personal best','Perfect '])assert.ok(html.includes(label))
+  assert.doesNotMatch(trained(last,days,true),/class="awards"|confetti/)
+  assert.doesNotMatch(trained(last,[days[0],last]),/3 days in a row/)
 })

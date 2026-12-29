@@ -110,24 +110,24 @@ function letter(x,y,r,l) {
     <text y="9" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="26" stroke="none" fill="#fff">${l}</text>
   </g>`
 }
-const cube=(x,y,fill)=>`<rect x="${x}" y="${y+4}" width="46" height="44" rx="11" fill="${ink}"/><rect x="${x}" y="${y}" width="46" height="44" rx="11" fill="${fill}"/><path d="M${x+9} ${y+13}Q${x+9} ${y+8} ${x+14} ${y+8}H${x+25}" stroke="#fff" stroke-opacity=".7" stroke-width="3.5"/>`
+const cube=(x,y,fill)=>`<g class="pad-light"><rect x="${x}" y="${y+4}" width="46" height="44" rx="11" fill="${ink}"/><rect x="${x}" y="${y}" width="46" height="44" rx="11" fill="${fill}"/><path d="M${x+9} ${y+13}Q${x+9} ${y+8} ${x+14} ${y+8}H${x+25}" stroke="#fff" stroke-opacity=".7" stroke-width="3.5"/></g>`
 const holyBook=`
   <path d="M68 12H146Q156 12 156 22V96Q156 106 146 106H68Q56 106 56 94V24Q56 12 68 12Z" fill="#a8432f"/>
   <path d="M69 88H156V104H69Q61 104 61 96Q61 88 69 88Z" fill="#fff6df"/><path d="M74 96H154" stroke-width="2.2"/>
   <path d="M69 13V87" stroke-width="3"/>
-  <path d="M111 24V74M95 41H127" stroke-width="15"/><path d="M111 24V74M95 41H127" stroke="#ffdf44" stroke-width="8"/>
+  <g class="cross"><path d="M111 24V74M95 41H127" stroke-width="15"/><path d="M111 24V74M95 41H127" stroke="#ffdf44" stroke-width="8"/></g>
   <path d="M136 92V119L143 112L150 119V92Z" fill="#2aa9f5" stroke-width="3"/>`
 export function art(mode){
   let body
   if(mode==='low') body=`
-    ${tile(62,73,-19,1,'#fffefa')}${tile(158,73,18,3,'#fc91b1')}${tile(110,55,-3,2,'#ffdf44')}
+    <g>${tile(62,73,-19,1,'#fffefa')}</g><g>${tile(158,73,18,3,'#fc91b1')}</g><g>${tile(110,55,-3,2,'#ffdf44')}</g>
     <path d="M83 14L75 6M65 26L52 21M143 18L151 8" stroke-width="3.6"/>
     ${shine(18,57,.7)}${shine(199,90,.9,'#fff')}`
   else if(mode==='head') body=`
     <path d="M19 109H202" stroke-width="3"/>
     <path d="M44 108Q37 97 47 90Q45 74 57 75L164 76Q179 78 173 93Q186 97 178 108Z" fill="#76cc6d"/>
     <g transform="translate(50,10)">${house}</g>
-    ${person(42,109,1.1,'#ffce3f',-3)}${person(177,109,1.06,'#89b9ff',-2)}
+    <g class="visitor">${person(42,109,1.1,'#ffce3f',-3)}</g>${person(177,109,1.06,'#89b9ff',-2)}
     ${shine(28,37,.74,'#fff')}${shine(192,40,.86)}`
   else if(mode==='word') body=`
     ${letter(110,17,4,'R')}${letter(77,49,-8,'A')}${letter(143,49,7,'B')}
@@ -141,7 +141,8 @@ export function art(mode){
     <g font-family="Fredoka, sans-serif" font-weight="700" font-size="30" stroke="none" fill="${ink}" text-anchor="middle">
       <text x="106" y="38">6+7=13</text><text x="106" y="92">9−4=</text>
     </g>
-    <path d="M147 71V92" stroke-width="4"/>
+    <path class="cursor" d="M147 71V92" stroke-width="4"/>
+    <text class="answer" opacity="0" x="139" y="92" stroke="none" fill="#008649" font-family="Fredoka" font-size="30" font-weight="700">5</text>
     <circle cx="176" cy="27" r="14" fill="#7be08f"/><path d="M169.5 27L174.5 32.5L183 22" stroke-width="3.8"/>
     ${shine(25,44,.85)}${shine(198,83,.7,'#fff')}`
   else if(mode==='times') body=`
@@ -151,13 +152,20 @@ export function art(mode){
       <text x="68" y="67">7</text><text x="152" y="67">8</text>
     </g>
     <circle cx="110" cy="54" r="20" fill="#7a5cff"/><path d="M103 47L117 61M117 47L103 61" stroke="#fff" stroke-width="5.5"/>
+    <g class="answer" opacity="0">
+      <rect x="77" y="77" width="66" height="37" rx="13" fill="#85edca"/>
+      <text x="110" y="105" text-anchor="middle" stroke="none" fill="${ink}" font-family="Fredoka" font-size="28" font-weight="700">56</text>
+    </g>
     ${shine(20,40,.85,'#fff')}${shine(200,82,.75)}${shine(196,16,.55,'#fff')}`
   else if(mode==='read') body=`
     <path d="M110 103Q83 87 41 93V34Q83 28 110 43Q137 28 179 34V93Q137 87 110 103Z" fill="#fffefa"/>
     <path d="M110 43V103M55 81Q77 78 96 85M165 81Q143 78 124 85" stroke-width="3"/>
     <rect x="42" y="20" width="136" height="51" rx="12" fill="${ink}"/><rect x="42" y="15" width="136" height="51" rx="12" fill="#3b3560"/>
     <path d="M93 19V25M93 56V62" stroke="#ffdf44" stroke-width="4"/>
-    <text x="110" y="51" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="31" stroke="none" fill="#fff">R<tspan fill="#ff6b6b">E</tspan>AD</text>
+    <g text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="31" stroke="none" fill="#fff">
+      <text class="cursor" x="110" y="51">R<tspan fill="#ff6b6b">E</tspan>AD</text>
+      <text class="answer" opacity="0" x="110" y="51">F<tspan fill="#ff6b6b">A</tspan>ST</text>
+    </g>
     ${shine(23,55,.8,'#fff')}${shine(197,75,.75,'#fff')}`
   else if(mode==='pattern') body=`
     ${cube(60,3,'#ff4d57')}${cube(114,3,'#2aa9f5')}${cube(60,57,'#4cc458')}${cube(114,57,'#ffcb1f')}
@@ -173,9 +181,9 @@ export function art(mode){
     <circle cx="152" cy="98" r="13" fill="#36ce7a"/>
     ${shine(19,46,.9)}${shine(198,74,.8,'#fff')}`
   else if(mode==='verse') body=`
-    ${holyBook}${shine(32,46,.9,'#fff')}${shine(184,31,.75)}${shine(187,80,.55,'#fff')}`
+    <g class="book">${holyBook}</g>${shine(32,46,.9,'#fff')}${shine(184,31,.75)}${shine(187,80,.55,'#fff')}`
   else body=`
-    ${parcel(77,83)}${parcel(143,83)}${parcel(110,34)}
+    <g>${parcel(77,83)}</g><g>${parcel(143,83)}</g><g>${parcel(110,34)}</g>
     ${shine(34,51,1,'#fff')}${shine(182,42,.8)}${shine(195,89,.54,'#fff')}
     <path d="M57 31L47 23M69 24L65 12M156 26L165 16" stroke-width="3.5"/>`
   return wrap('0 -3 220 125',`<ellipse cx="110" cy="109" rx="81" ry="8" fill="${ink}" opacity=".12" stroke="none"/>${body}`,'game-art')

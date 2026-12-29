@@ -27,7 +27,7 @@ const clearButton=(what,text)=>`<button class="plain" data-do="clear:${what}">${
 // Today's games in order, with a score under each finished one.
 const drillSteps=(plan,played)=>`<ol class="drill-steps">${plan.map((mode,i)=>{
   const done=played[i],now=i===played.length
-  return `<li class="${done?'done':now?'now':''} ${i===played.length-1?'latest':''}" ${now?'aria-current="step"':''}>${chip(mode)}<b>${done?done.score+'%':now?'Next':'–'}</b><small>${skillOf(mode)}</small></li>`
+  return `<li class="${done?'done':now?'now':''} ${i===played.length-1?'latest':''}" ${now?'aria-current="step"':''}><div class="stop">${chip(mode)}${done?icon('check',16):''}</div><b>${done?done.score+'%':now?'Next':'–'}</b><small>${skillOf(mode)}</small></li>`
 }).join('')}</ol>`
 // The page before each game. It explains the next one and waits for the player.
 const heading=(date,again)=>label((again?'Extra':'Daily')+' training · '+dateText(date))
@@ -35,8 +35,12 @@ export function training({date,games:played,again=false},days=[]){
   const plan=lineup(date),next=plan[played.length],last=played.at(-1),{text,tip}=briefing(next,isFirst(next,days))
   return `<section class="training">
     ${heading(date,again)}
-    <h1>${last?skillOf(last.mode)+': '+last.score+'%':'Train your brain'}</h1>
-    <p class="training-lead">${last?games[last.mode].name+' · '+drillDetail(last):'Five quick games, one for each brain skill. It takes about five minutes.'}</p>
+    ${last?`<div class="skill-result">
+      <h1>${skillOf(last.mode)} <span>${last.score}%</span></h1>
+      <p class="training-lead">${games[last.mode].name} · ${drillDetail(last)}</p>
+      ${bar(last.score)}
+    </div>`:`<h1>Train your brain</h1>
+    <p class="training-lead">Five quick games, one for each brain skill. It takes about five minutes.</p>`}
     ${drillSteps(plan,played)}
     <div class="panel drill">
       <div class="swatch ${next}">${art(next)}</div>
@@ -67,6 +71,17 @@ const breakdown=day=>`<ul class="breakdown">${bySkill(day.games).map(g=>`<li>${c
   <div><b>${skillOf(g.mode)}</b><small>${games[g.mode].name}<br>${drillDetail(g)}</small>${bar(g.score)}</div>
   <strong>${g.score}%</strong></li>`).join('')}</ul>`
 // The end of a training, or today's result when it is already done.
+function awards(day,earlier,best){
+  const run=streak([...earlier,day],day.date)
+  const badges=[]
+  if(!earlier.length)badges.push(['star','First training'])
+  if(best)badges.push(['trophy','New personal best'])
+  if(run===3||run%7===0)badges.push(['zap',run+' days in a row'])
+  const perfect=day.games.filter(g=>g.score===100)
+  if(perfect.length)badges.push(['crown',perfect.length===1?'Perfect '+skillOf(perfect[0].mode):perfect.length+' perfect skills'])
+  return badges.length?`<div class="awards">${badges.map(([img,text])=>`<span>${icon(img,20)}${text}</span>`).join('')}</div>`:''
+}
+
 export function trained(day,days,again=false){
   const score=dayScore(day),earlier=days.filter(d=>d.date<day.date),kept=days.find(d=>d.date===day.date)
   const best=!again&&earlier.length>0&&score>Math.max(...earlier.map(dayScore))
@@ -74,9 +89,10 @@ export function trained(day,days,again=false){
     ${best?confetti():''}
     ${heading(day.date,again)}
     <h1>${again?'Extra training done!':'Training complete!'}</h1>
+    ${again?'':awards(day,earlier,best)}
     <div class="training-grid">
       <div class="panel brain">${mascot}${brainScore(score,again&&kept?`This one was for practice, so today’s score stays at ${dayScore(kept)}%.`:comparison(score,earlier))}</div>
-      <div class="panel">${breakdown(day)}</div>
+      <div class="panel skill-results"><h2>Skill results</h2>${breakdown(day)}</div>
     </div>
     <div class="actions training-actions">${action('progress','See your progress','chart-column')}${action('home','Back home','house','white')}</div>
     <button class="plain" data-do="again">${icon('rotate-ccw',17)} Train again</button>
@@ -98,12 +114,12 @@ export function radar(usual,day=null){
   const names=usual.map(({name,score},i)=>{
     const [x,y]=point(i,100),side=Math.sign(Math.round((x-cx)/60)),low=y>cy+40
     const tx=x+(low?side*6:side*12),ty=i===0?y-27:low?y+23:y-3
-    return `<text class="spoke" x="${tx}" y="${ty}" text-anchor="${low||!side?'middle':side>0?'start':'end'}">${name}<tspan class="spoke-score" x="${tx}" dy="18">${score}%</tspan></text>`
+    return `<text class="spoke" x="${tx}" y="${ty}" text-anchor="${low||!side?'middle':side>0?'start':'end'}">${name}<tspan class="spoke-score${day?' selected':''}" x="${tx}" dy="18">${day?day[i].score:score}%</tspan></text>`
   }).join('')
   return `<svg class="radar" viewBox="0 0 360 296" role="img" aria-label="${day?'Usual scores: ':'Scores: '}${list(usual)}.${day?' Chosen day: '+list(day)+'.':''}">
     <g class="radar-grid">${[25,50,75,100].map(n=>`<polygon points="${shape(usual.map(()=>n))}"/>`).join('')}${usual.map((_,i)=>`<path d="M${cx} ${cy}L${point(i,100).join(' ')}"/>`).join('')}</g>
-    <polygon class="radar-usual" points="${shape(usual.map(s=>s.score))}"/>${dots(usual.map(s=>s.score),'radar-usual-dot')}
-    ${day?`<polygon class="radar-day" points="${shape(day.map(s=>s.score))}"/>${dots(day.map(s=>s.score),'radar-day-dot')}`:''}
+    <g class="radar-layer"><polygon class="radar-usual" points="${shape(usual.map(s=>s.score))}"/>${dots(usual.map(s=>s.score),'radar-usual-dot')}</g>
+    ${day?`<g class="radar-layer chosen"><polygon class="radar-day" points="${shape(day.map(s=>s.score))}"/>${dots(day.map(s=>s.score),'radar-day-dot')}</g>`:''}
     ${names}
   </svg>`
 }
@@ -114,10 +130,45 @@ export function skillChart(days,date){
   return radar(usual,skillScores([day]))+`<p class="chart-key"><span><i class="key-usual"></i>Average of your last ${count}</span><span><i class="key-day"></i>${dayName(date)}</span></p>`
 }
 export const dayDetail=day=>`<h3>${dateText(day.date)}<span>${dayScore(day)}%</span></h3>${breakdown(day)}`
-const dayStrip=(days,date)=>`<div class="day-chart"><div class="day-scale" aria-hidden="true"><span>100</span><span>50</span><span>0</span></div><div class="day-strip">${days.map(day=>{
-  const score=dayScore(day)
-  return `<button class="day" data-do="day:${day.date}" aria-pressed="${day.date===date}" aria-label="${dateText(day.date)}, ${score}%" style="--score:${score}"><b>${score}</b><i></i><span>${weekday(day.date)}<small>${+day.date.slice(8)}</small></span></button>`
-}).join('')}</div></div>`
+// Each point represents a completed session. Missed days are blank in the calendar.
+function dayStrip(days,date){
+  const points=days.map((day,i)=>[i*44+22,100-dayScore(day)].join()).join(' ')
+  const width=days.length*44
+  return `<div class="day-chart">
+    <div class="day-scale" aria-hidden="true"><span>100</span><span>50</span><span>0</span></div>
+    <div class="day-strip"><div class="history" style="width:${width}px">
+      <svg viewBox="0 0 ${width} 100" preserveAspectRatio="none" aria-hidden="true">
+        <polygon points="22,100 ${points} ${width-22},100" fill="#efeaff"/>
+        <polyline points="${points}" fill="none" stroke="#7651f6" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+      ${days.map(day=>{
+        const score=dayScore(day)
+        return `<button class="day" data-do="day:${day.date}" aria-pressed="${day.date===date}" aria-label="${dateText(day.date)}, ${score}%" style="--score:${score}">
+          <b>${score}%</b><i></i><span>${+day.date.slice(8)}<small>${months[+day.date.slice(5,7)-1]}</small></span>
+        </button>`
+      }).join('')}
+    </div></div>
+  </div>`
+}
+
+export function calendar(days,date,month=date.slice(0,7),today=dayKey()){
+  const [year,m]=month.split('-').map(Number)
+  const key=offset=>new Date(Date.UTC(year,m-1+offset,1)).toISOString().slice(0,7)
+  const first=new Date(Date.UTC(year,m-1,1)).getUTCDay()
+  const length=new Date(Date.UTC(year,m,0)).getUTCDate()
+  const sessions=new Map(days.map(d=>[d.date,dayScore(d)]))
+  const earliest=days[0].date.slice(0,7),latest=(days.at(-1).date>today?days.at(-1).date:today).slice(0,7)
+  const nav=(offset,name,arrow)=>`<button data-do="month:${key(offset)}:${offset}" aria-label="${name} month" ${key(offset)<earliest||key(offset)>latest?'disabled':''}>${icon(arrow,18)}</button>`
+  const cells=Array.from({length},(_,i)=>{
+    const day=month+'-'+String(i+1).padStart(2,'0')
+    const current=day===today?'aria-current="date"':''
+    if(!sessions.has(day))return `<span ${current}>${i+1}</span>`
+    return `<button data-do="calendar:${day}" aria-pressed="${day===date}" ${current} aria-label="${dateText(day,today)}, ${sessions.get(day)}%">${i+1}</button>`
+  }).join('')
+  return `<div class="month-nav">${nav(-1,'Previous','arrow-left')}<h3 aria-live="polite">${months[m-1]} ${year}</h3>${nav(1,'Next','arrow-right')}</div>
+    <div class="month-days">${weekdays.map(w=>`<small>${w}</small>`).join('')}${'<span></span>'.repeat(first)}${cells}</div>
+    <p class="month-key">Trained <span>Selected</span></p>`
+}
 function workOn(days){
   const list=suggestions(days),strongest=skillScores(days).sort((a,b)=>b.score-a.score)[0]
   return `<h2>What to work on</h2>
@@ -142,9 +193,15 @@ export function progress(days,date=days.at(-1)?.date,today=dayKey()){
       <div class="panel brain">${label(dayName(latest.date,today))}${brainScore(scores.at(-1),comparison(scores.at(-1),days.slice(0,-1)))}
         <dl class="stats">${stats.map(([text,value])=>`<div><dt>${text}</dt><dd>${value}</dd></div>`).join('')}</dl></div>
       <div class="panel skills"><h2>Your brain skills</h2><div class="skill-chart">${skillChart(days,date)}</div></div>
+      <div class="panel previous"><h2>Training history</h2>
+        <p class="history-tip">Each point is one completed training. Select a score or a date to see your results.</p>
+        ${dayStrip(days,date)}
+        <div class="previous-days">
+          <div class="calendar">${calendar(days,date,date.slice(0,7),today)}</div>
+          <div class="day-detail" aria-live="polite">${dayDetail(days.find(d=>d.date===date))}</div>
+        </div>
+      </div>
       <div class="panel work-on">${workOn(days)}</div>
-      <div class="panel previous"><h2>Previous days</h2>
-        <div class="previous-days">${dayStrip(days,date)}<div class="day-detail" aria-live="polite">${dayDetail(days.find(d=>d.date===date))}</div></div></div>
     </div>
     ${deviceNote('Just for fun, not a medical test. Your progress is saved',clearButton('training','Clear progress'))}
   </section>`

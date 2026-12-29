@@ -1,3 +1,4 @@
+import {animateShelf} from './illustrations.mjs'
 import * as ui from './views.mjs'
 import { icon } from './icons.mjs'
 import { solution,judge,beginRun,gradeStage,prepareStage,questionFor,endlessQuestion,countAnswer,stageBreak,tapTile,shownTaps,byTap,isWord,ruleOptions,defaultRules,defaultSettings,changeRules } from './game.mjs'
@@ -13,6 +14,7 @@ import { onDefaults,beats,recordText,cleanRecords } from './records.mjs'
 const $=s=>document.querySelector(s)
 const root=$('main'),dialog=$('dialog'),connection=$('#connection')
 $('#decoration').innerHTML=ui.decoration()
+animateShelf(root,dialog)
 
 let seat=JSON.parse(sessionStorage.getItem('seat')||'null')
 let muted=localStorage.getItem('muted')==='yes', audio
@@ -77,6 +79,20 @@ function header(){
 }
 document.addEventListener('fullscreenchange',header)
 
+function revealScore(){
+  const score=root.querySelector('.trained .brain-score')
+  if(!score||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  const text=score.firstChild,target=Number(text.data),start=performance.now()
+  score.setAttribute('aria-label',target+'%')
+  const update=now=>{
+    if(!score.isConnected)return
+    const t=Math.min(1,Math.max(0,(now-start)/900))
+    text.data=String(Math.round(target*(1-(1-t)**3)))
+    if(t<1)requestAnimationFrame(update)
+  }
+  update(start)
+}
+
 function screen(){
   dialog.close()
   arena?.destroy()
@@ -87,6 +103,7 @@ function screen(){
   if(page==='home') root.innerHTML=ui.home(release,version,matches,pages.menuNote(savedTraining()))
   else if(page==='training') {
     root.innerHTML=session.games.length<gamesPerDay?pages.training(session,savedTraining().days):pages.trained(session,savedTraining().days,session.again)
+    revealScore()
   } else if(page==='progress') {
     root.innerHTML=pages.progress(savedTraining().days)
     const strip=$('.day-strip')
@@ -377,10 +394,23 @@ async function handle(act,arg,level){
       session=null
       page=act
       return screen()
-    case 'day':{
+    case 'month':{
+      const {days}=savedTraining()
+      const selected=$('.day[aria-pressed=true]').dataset.do.split(':')[1]
+      if(!days.some(d=>d.date===selected))return screen()
+      $('.calendar').innerHTML=pages.calendar(days,selected,arg)
+      const nav=$(`.month-nav button:enabled[data-do$=":${level}"]`)||$('.month-nav button:enabled')
+      nav?.focus({preventScroll:true})
+      return
+    }
+    case 'calendar':case 'day':{
       const {days}=savedTraining(),day=days.find(d=>d.date===arg)
-      if(!day)return screen()
+      if(!day||!root.querySelector(`.day[data-do="day:${arg}"]`))return screen()
       for(const button of root.querySelectorAll('.day'))button.setAttribute('aria-pressed',button.dataset.do==='day:'+arg)
+      const point=$('.day[aria-pressed=true]'),strip=$('.day-strip')
+      strip.scrollLeft+=point.getBoundingClientRect().left-strip.getBoundingClientRect().left+(point.offsetWidth-strip.clientWidth)/2
+      $('.calendar').innerHTML=pages.calendar(days,arg)
+      if(act==='calendar')$('.month-days [aria-pressed=true]').focus({preventScroll:true})
       $('.day-detail').innerHTML=pages.dayDetail(day)
       $('.skill-chart').innerHTML=pages.skillChart(days,arg)
       return

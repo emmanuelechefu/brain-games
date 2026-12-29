@@ -1,0 +1,42 @@
+/* Only the menu cards play their little demonstrations. */
+@media (prefers-reduced-motion:no-preference) {
+  .card .answer,.card .pad-light,.card .book,
+  .low.card .game-art>g,.box.card .game-art>g,.times.card .game-art>circle {
+    transform-box:fill-box;transform-origin:center
+  }
+  .card.preview.low .game-art>g {animation:flip-tile .58s ease-in-out}
+  .card.preview.low .game-art>g:nth-of-type(3) {animation-delay:.15s}
+  .card.preview.low .game-art>g:nth-of-type(2) {animation-delay:.3s}
+  .card.preview.box .game-art>g {animation:stack .66s ease-in-out}
+  .card.preview.box .game-art>g:nth-of-type(2) {animation-delay:.14s}
+  .card.preview.box .game-art>g:nth-of-type(3) {animation-delay:.28s}
+  .card.preview.head .visitor {animation:visit 1.35s linear}
+  .card.preview.word .game-art>g {animation:shuffle-letter 1.2s ease-in-out}
+  .word.card .game-art>g:nth-of-type(1) {--dx:40px;--dy:19px}
+  .word.card .game-art>g:nth-of-type(2) {--dx:33px;--dy:-13px}
+  .word.card .game-art>g:nth-of-type(3) {--dx:-73px;--dy:-13px}
+  .card.preview .cursor {animation:hide-prompt 1.25s both}
+  .card.preview .answer {animation:solve 1.25s both}
+  .card.preview.times .game-art>circle {animation:pop .32s}
+  .card.preview.pattern .pad-light {animation:light-pad .37s ease-in-out}
+  .card.preview.pattern .pad-light:nth-of-type(2) {animation-delay:.26s}
+  .card.preview.pattern .pad-light:nth-of-type(4) {animation-delay:.52s}
+  .card.preview.pattern .pad-light:nth-of-type(3) {animation-delay:.78s}
+  .card.preview.colour text,.card.preview.colour circle:nth-of-type(2) {animation:ink-swap 1.28s}
+  .card.preview.verse .book {animation:open-book 1.25s ease-in-out}
+  .card.preview.verse .cross {animation:gleam 1.25s}
+}
+@keyframes flip-tile {40%{scale:.06 .95;translate:0 -5px}76%{scale:1.08 1.02}}
+@keyframes stack {20%{scale:.88;opacity:.3}55%{translate:0 -6px;scale:1}78%{scale:1.04 .94}}
+@keyframes visit {
+  10%{translate:12px -5px}20%{translate:24px 0}30%{translate:36px -5px}
+  42%{translate:51px 0;opacity:1}52%,65%{translate:51px 0;opacity:0}
+  66%{translate:-12px 0;opacity:0}86%{translate:0 -4px;opacity:1}
+}
+@keyframes shuffle-letter {22%,78%{opacity:0}25%,75%{translate:var(--dx) var(--dy);opacity:0}40%,60%{translate:var(--dx) var(--dy);opacity:1}}
+@keyframes hide-prompt {0%,13%,93%,100%{opacity:1}20%,86%{opacity:0}}
+@keyframes solve {0%,20%,91%,100%{opacity:0;scale:.65}36%{opacity:1;scale:1.1}46%,80%{opacity:1;scale:1}}
+@keyframes light-pad {45%{filter:brightness(1.65);scale:1.09;translate:0 2px}}
+@keyframes ink-swap {24%,65%{fill:#009345}}
+@keyframes open-book {30%,70%{rotate:-8deg;translate:0 -3px}}
+@keyframes gleam {35%,55%{filter:drop-shadow(0 0 6px #fff497) brightness(1.45)}}
