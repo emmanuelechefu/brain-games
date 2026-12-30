@@ -107,7 +107,7 @@ Apart from the races, each game looks for your limit: the hardest level you can 
 
 - A near miss counts as about half right and doesn't move you down a level. Except in Low to High, one is forgiven. After that, each one or each clear miss lowers the most you can score by about 5%.
 - In Pattern Memory, any slip still counts for the share of the steps you got right first.
-- Speed Read scores the fastest story you got fully right, and goes halfway to a faster one if you got one of its two questions. Every wrong answer but the first takes off 3%.
+- Speed Read scores the fastest story you got fully right, and goes halfway to a faster one if you got one of its two questions. That speed is worth 70% of the score. Your right answers are worth the other 30%, about 4% each, with one wrong answer forgiven. A story with neither question right takes off 3%.
 - The puzzles on a level are kept about equally hard. Bigger grids in Low to High give you more time and always skip some numbers, patterns of 6 or more steps use all four colours, and no letter in Word Scramble starts in its right place, except in words like "egg" where that can't be avoided.
 - Answering faster never scores more in these games. In the races, the score depends on your time per question. A wrong answer stuns you for 1 second, which adds to that time. In Colour Conflict, each mistake after the first stuns you for a second longer, up to 5, so holding back pays off.
 

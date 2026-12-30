@@ -229,10 +229,13 @@ function readingLimit(tries){
   if(full===trainingSpeeds.at(-1))return found
   return Math.min(found,full?part>full?full+50:full:part?part-50:none)
 }
-// Every wrong answer but the first costs 3%.
+// Right answers earn 30% of the score and the speed they read at earns the rest. One wrong answer
+// is forgiven, so all but one right earns the full 30%. A story with nothing right costs 3%.
+const answersWorth=.3
 function readingResult({mode,right,asked,best,tries}){
-  const {none,full}=drills.read,limit=Math.round(readingLimit(tries)),wrong=asked-right
-  return {mode,score:Math.max(10,percent(Math.log(limit/none)/Math.log(full/none))-3*Math.max(0,wrong-1)),right,asked,best,limit}
+  const {none,full}=drills.read,limit=Math.round(readingLimit(tries)),speed=Math.min(1,Math.max(0,Math.log(limit/none)/Math.log(full/none)))
+  const answers=Math.min(1,right/(asked-1)),lost=tries.filter(t=>!t.right).length
+  return {mode,score:Math.max(10,percent((1-answersWorth)*speed+answersWorth*answers)-3*lost),right,asked,best,limit}
 }
 // A first game goes on until it has met a size the player can't do yet, or they have done the
 // biggest one twice, and there isn't much doubt left.

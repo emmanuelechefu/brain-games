@@ -527,16 +527,18 @@ test('Speed Read goes from 100 to 600 words a minute in training',()=>{
   assert.ok(tip.includes('4 stories, up to 600 words a minute')&&tip.includes('15 seconds'))
 })
 
-test('Speed Read scores the fastest story you understood, and wrong answers cost more',()=>{
+test('Speed Read scores the fastest story you understood, and every right answer counts',()=>{
   const top=usualSpeed(700),score=(list,days=[])=>playStories(list,days).score
-  assert.deepEqual([[2,2,2,2],[2,2,1,2],[2,1,2,1],[2,2,0,2]].map(list=>score(list,top)),[100,100,93,92])
-  assert.deepEqual([[2,2,2,2],[2,2,1,2],[2,2,1,1],[2,2,0,2],[2,0,2,0],[0,0,0,0]].map(list=>score(list)),[84,75,66,60,38,10])
+  assert.deepEqual([[2,2,2,2],[2,2,1,2],[2,1,2,1],[2,2,0,2]].map(list=>score(list,top)),[100,100,94,90])
+  assert.deepEqual([[2,2,2,2],[2,2,1,2],[2,2,1,1],[2,2,0,2],[2,0,2,0],[1,1,1,1],[0,2,1,1],[0,2,0,2],[0,0,0,0]].map(list=>score(list)),[89,82,75,67,45,43,40,26,10])
   for(const days of [[],usualSpeed(400),top])for(let k=0;k<81;k++){
     const list=Array.from({length:4},(_,i)=>Math.floor(k/3**i)%3),game=playStories(list,days),wrong=8-list.reduce((a,b)=>a+b)
     assert.ok(game.over&&game.score>=10&&game.score<=100&&game.limit>0)
     if(game.score===100)assert.ok(wrong<=1&&game.speeds.some((s,i)=>s===600&&list[i]===2),list.join())
     // Below the top speed, nobody gets past the fastest story they had something right in.
     if(!game.speeds.some((s,i)=>s===600&&list[i]===2))assert.ok(game.limit<=Math.max(80,...game.speeds.filter((_,i)=>list[i])),list.join())
+    // One more right answer never scores less, whatever it does to the speeds after it.
+    for(const [i,n] of list.entries())if(n<2)assert.ok(score(list.with(i,n+1),days)>=game.score,list.join())
   }
   assert.equal(drillDetail(playStories([2,2,0,2])),'About 300 WPM · 6 of 8 right')
   assert.equal(drillDetail(playStories([2,2,1,1])),'About 350 WPM · 6 of 8 right')
