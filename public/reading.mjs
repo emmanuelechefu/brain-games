@@ -11,7 +11,25 @@ export const wordGap=speed=>60000/speed
 // Daily training goes from a slow read to a very fast one.
 export const trainingSpeeds=[100,200,300,400,500,600]
 export const storyWords=text=>text.match(/\S+/g)
-export const storyTime=(text,speed)=>Math.round(readLead+storyWords(text).length*wordGap(speed)+readTail)
+// A word before a comma stays up for one word longer, and the end of a sentence for two, so
+// there's time to take it in. The limits stop slow stories from dragging. "Mr." isn't an ending.
+export function pauseAfter(word,speed){
+  if(/^(Mr|Mrs|Ms|Dr|St)\.$/.test(word))return 0
+  if(/[.!?…]["'”’)]*$/.test(word))return Math.min(600,2*wordGap(speed))
+  return /[,;:]["'”’)]*$/.test(word)?Math.min(300,wordGap(speed)):0
+}
+// When each word appears, counted from the start of the story, and when the story is over.
+export function storyPlan(text,speed){
+  const words=storyWords(text)
+  let end=readLead
+  const starts=words.map((word,i)=>{
+    const start=end
+    end+=wordGap(speed)+(i<words.length-1?pauseAfter(word,speed):readTail)
+    return start
+  })
+  return {words,starts,end}
+}
+export const storyTime=(text,speed)=>Math.round(storyPlan(text,speed).end)
 export const readTime=(text,level)=>storyTime(text,readSpeeds[level])
 
 export const drawStory=dealer(passages.keys())

@@ -57,7 +57,7 @@ const notice=`<p class="notice">${verseNotice}</p>`
 export function help(matches=true){
   if(!matches)return `<h2 id="dialogTitle">How to play</h2>
   <div class="steps">
-    <div>${icon('chart-column',28)}<p><b>Daily training</b>Five quick games a day measure your brain functionality. See how you’re doing in Progress.</p></div>
+    <div>${icon('chart-column',28)}<p><b>Daily training</b>Five quick games a day measure your brain strength. See how you’re doing in Progress.</p></div>
     <div>${icon('play',28)}<p><b>Practice solo</b>See how far you can get before you run out of lives. Most games give them back as you clear levels. ${raceNames()} are races against the clock.</p></div>
     <div>${icon('rotate-ccw',28)}<p><b>Endless practice</b>Pick a level and stay on it for as long as you like, with no lives to lose.</p></div>
     <div>${icon('settings-2',28)}<p><b>Settings</b>Change the time to answer and your lives. Your choices are remembered on this device.</p></div>

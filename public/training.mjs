@@ -1,5 +1,5 @@
 // Daily training: five short games a day, one for each brain skill. Every game adapts to the
-// player and gives a score from 10% to 100%. The day's brain functionality is their average.
+// player and gives a score from 10% to 100%. The day's brain strength is their average.
 import {endlessQuestion,questionFor,solution,lowSizes,levelCount,levelShort,stagesPerLevel,numberWord,defaultRules} from './game.mjs'
 import {nearMiss,findLimit} from './limit.mjs'
 import {crowdLevels,makeCrowd} from './crowd.mjs'

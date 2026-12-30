@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {startRound,answerStage,tickRound,publicQuestion,roundResult} from '../low-round.mjs'
 import {questionFor,endlessQuestion,solution,judge,validInput,nextStageText,defaultRules} from '../public/game.mjs'
 import {passages} from '../public/passages.mjs'
-import {readSpeeds,readLead,readTime,storyWords,storyQuestion,newStory,drawStory,focusIndex} from '../public/reading.mjs'
+import {readSpeeds,trainingSpeeds,readLead,readTime,storyWords,storyPlan,pauseAfter,storyQuestion,newStory,drawStory,focusIndex} from '../public/reading.mjs'
 import {about,levels,stageLabel,result} from '../public/views.mjs'
 
 test('every story is short and has three questions with six different options',()=>{
@@ -59,8 +59,8 @@ test('reading starts at 100 words a minute and speeds up at every level',()=>{
     }else{
       stories.push(story)
       assert.equal(q.answer-q.watch,readTime(text,level))
-      const words=q.answer-q.watch-readLead-300
-      assert.ok(Math.abs(storyWords(text).length*60000/words-readSpeeds[level])<1)
+      const words=storyWords(text),paused=words.slice(0,-1).reduce((sum,w)=>sum+pauseAfter(w,readSpeeds[level]),0)
+      assert.ok(paused>0&&Math.abs(words.length*60000/(q.answer-q.watch-readLead-300-paused)-readSpeeds[level])<1)
     }
     assert.equal(stageLabel(q),q.sudden?'Sudden death · '+q.sudden:'Question '+(turn%2+1)+' of 2')
   }
@@ -68,6 +68,20 @@ test('reading starts at 100 words a minute and speeds up at every level',()=>{
   assert.equal(nextStageText(questionFor('read',0)),'Next up · Question 2 of 2')
   assert.equal(nextStageText(questionFor('read',1)),'200 words a minute next')
   assert.match(nextStageText(questionFor('read',19)),/^Sudden death next/)
+})
+
+test('the story pauses at commas and full stops',()=>{
+  const both=speed=>[pauseAfter('kite,',speed),pauseAfter('hill.',speed)]
+  assert.deepEqual([100,200,300,600,1000].map(both),[[300,600],[300,600],[200,400],[100,200],[60,120]])
+  assert.deepEqual(['kite','Mr.','Mrs.','it’s','crew:','“Please','why?','down.”'].map(w=>pauseAfter(w,300)),[0,0,0,0,200,0,400,400])
+  // Each word appears once the one before it has had its time and its pause. The last word
+  // already has a beat of its own.
+  assert.deepEqual(storyPlan('Sam, look up. Mr. Lee ran.',300),{words:['Sam,','look','up.','Mr.','Lee','ran.'],starts:[1200,1600,1800,2400,2600,2800],end:3300})
+  for(const {text} of passages)for(const speed of [...readSpeeds,...trainingSpeeds]){
+    const {words,starts,end}=storyPlan(text,speed),plain=readLead+300+words.length*60000/speed
+    assert.ok(starts.length===words.length&&starts[0]===readLead&&starts.every((s,i)=>!i||s>starts[i-1])&&end>starts.at(-1))
+    assert.ok(end>plain&&end<plain*1.35,text)
+  }
 })
 
 test('phones get the story once and never the right answer before the reveal',()=>{

@@ -6,7 +6,7 @@ import {tapsRight} from './training.mjs'
 import {keypad,label,hearts,many,stageLabel,tally,endlessTip,letterTiles,wordBar,wordSlots,optionList,cubes,dots,patternSteps,scripture,verseForm,verseOptions} from './views.mjs'
 import {icon} from './icons.mjs'
 import {introFoot} from './intro.mjs'
-import {readSpeeds,readLead,wordGap,storyWords,focusIndex} from './reading.mjs'
+import {readSpeeds,storyPlan,focusIndex} from './reading.mjs'
 import {litStep} from './pattern.mjs'
 import {findBook,placeText} from './bible.mjs'
 import {createRace} from './race-arena.mjs'
@@ -119,10 +119,10 @@ export function createArena(root,r,controls) {
   }
   // Slide each word so its red letter sits on the center line, shrinking any that won't fit.
   function showStoryWord(elapsed){
-    const i=elapsed<readLead?-1:Math.min(story.length-1,Math.floor((elapsed-readLead)/wordGap(speed)))
+    const i=story.starts.filter(start=>start<=elapsed).length-1
     if(i===shownWord)return
     shownWord=i
-    const text=i<0?'Ready':story[i],at=focusIndex(text)
+    const text=i<0?'Ready':story.words[i],at=focusIndex(text)
     const el=area.querySelector('.rsvp'),[before,focus,after]=el.children
     before.textContent=text.slice(0,at)
     focus.textContent=text[at]
@@ -176,7 +176,7 @@ export function createArena(root,r,controls) {
     }else if(next==='watch'){
       sound('go')
       if(read){
-        story=storyWords(q.data.text)
+        story=storyPlan(q.data.text,speed)
         shownWord=null
         area.innerHTML=`<h1>Read the story</h1><div class="reader"><div class="rsvp"><span></span><b></b><span></span></div></div><p class="next-hint">${speed} words a minute · Keep your eyes on the red letter</p>`
       }else if(pattern){

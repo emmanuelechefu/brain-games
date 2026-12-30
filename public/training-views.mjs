@@ -61,7 +61,7 @@ function comparison(score,earlier){
   const change=score-dayScore(earlier.at(-1))
   return change?`${change>0?'Up':'Down'} ${Math.abs(change)}% since last time.`:'The same as last time.'
 }
-const brainScore=(score,note)=>`<h2>Brain functionality</h2>
+const brainScore=(score,note)=>`<h2>Brain strength</h2>
   <strong class="brain-score">${score}<small>%</small></strong>
   ${bar(score)}
   <p><b>${verdict(score)}</b> ${note}</p>`
@@ -182,7 +182,7 @@ export function progress(days,date=days.at(-1)?.date,today=dayKey()){
   if(!days.length)return `<section class="training">
     <h1>Your progress</h1>
     <div class="panel empty">${mascot}<h2>Nothing here yet</h2>
-      <p>Finish your first Daily training to see your brain functionality, a chart of your five brain skills and what to work on.</p>
+      <p>Finish your first Daily training to see your brain strength, a chart of your five brain skills and what to work on.</p>
       ${action('training','Go to Daily training','play')}</div>
   </section>`
   const latest=days.at(-1),scores=days.map(dayScore),run=streak(days,today)

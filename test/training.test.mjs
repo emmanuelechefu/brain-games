@@ -6,7 +6,7 @@ import {skills,drills,gamesPerDay,dayKey,dayNumber,lineup,briefing,beginDrill,dr
 import {findLimit,nearMiss,offByOne} from '../public/limit.mjs'
 import {trainingPatterns,fairPattern,patternTime} from '../public/pattern.mjs'
 import {growingStun} from '../public/colour.mjs'
-import {trainingSpeeds,storyTime} from '../public/reading.mjs'
+import {trainingSpeeds,storyTime,storyWords,pauseAfter} from '../public/reading.mjs'
 import {wordLists,fairScramble} from '../public/words.mjs'
 import {crowdLevels,crowdStep,makeCrowd,crossing} from '../public/crowd.mjs'
 import {onDefaults,beats,recordText,reached,cleanRecords} from '../public/records.mjs'
@@ -515,8 +515,8 @@ test('Speed Read goes from 100 to 600 words a minute in training',()=>{
     // The second question is about the same story, without showing it again.
     assert.ok(second.data.story===first.data.story&&second.data.ask!==first.data.ask)
     assert.deepEqual([second.speed,second.answer-second.watch,second.end-second.answer],[speed,0,15000])
-    const words=first.data.text.split(/\s+/).length
-    assert.ok(Math.abs(words*60000/(first.answer-first.watch-1500)-speed)<1)
+    const words=storyWords(first.data.text),paused=words.slice(0,-1).reduce((sum,w)=>sum+pauseAfter(w,speed),0)
+    assert.ok(Math.abs(words.length*60000/(first.answer-first.watch-1500-paused)-speed)<1)
     q=first
   }
   assert.ok(judge(q,{value:solution(q),time:q.answer}).correct)
@@ -677,7 +677,7 @@ test('the training page explains the next game and shows the scores so far',()=>
     assert.ok(!/undefined|NaN|null/.test(html))
   }
   const finished=trained(day,[day])
-  assert.match(finished,/Brain functionality<\/h2>\s*<strong class="brain-score">73<small>%/)
+  assert.match(finished,/Brain strength<\/h2>\s*<strong class="brain-score">73<small>%/)
   assert.ok(plain(finished).includes('This is your first training'))
   const before=dayWith('2026-12-27',even(60)),better=dayWith('2026-12-26',even(80))
   assert.ok(trained(day,[before,day]).includes('confetti')&&plain(trained(day,[before,day])).includes('That’s your best yet!'))
@@ -694,7 +694,7 @@ test('the progress page charts the skills, suggests what to work on and opens an
   assert.ok(plain(progress([])).includes('Nothing here yet')&&progress([]).includes('data-do="training"'))
   const days=['2026-12-25','2026-12-27','2026-12-28'].map((date,i)=>dayWith(date,{memory:60+i,focus:50,maths:70,control:40,literacy:90}))
   const html=progress(days,'2026-12-27','2026-12-28'),text=plain(html)
-  assert.ok(text.includes('Today Brain functionality 62 %'),text.slice(0,120))
+  assert.ok(text.includes('Today Brain strength 62 %'),text.slice(0,120))
   for(const part of ['Average 62%','Best 62%','Day streak 2','Trainings 3','Self-control · 40%','Focus · 50%','Your strongest skill is Literacy at 90%'])assert.ok(text.includes(part),part)
   assert.deepEqual([...html.matchAll(/data-do="day:([\d-]+)" aria-pressed="(\w+)"/g)].map(m=>m.slice(1)),[['2026-12-25','false'],['2026-12-27','true'],['2026-12-28','false']])
   assert.ok(html.includes('data-do="about:colour"')&&text.includes('Sun 27 Dec')&&html.includes('data-do="clear:training"'))
