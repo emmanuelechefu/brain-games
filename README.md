@@ -22,6 +22,15 @@ Solo play doesn't need the game server, so it can also run as a free website on 
 
 Every later push to `main` updates the website, as long as the tests pass. Anyone with the address can play. To look at it on this computer first, run `npm run site`, which builds it in `site/`. That folder has to be served by a web server, because browsers won't run it from a double-clicked file.
 
+### Count how many people play
+
+The website can count its visitors with [GoatCounter](https://www.goatcounter.com/), which is free for a small site and uses no cookies.
+
+1. Sign up and choose a code, such as `brainrush`. Your numbers will be at `https://brainrush.goatcounter.com`.
+2. Put the code between the quotes after `counter=` in `build-site.mjs`, then push to `main`.
+
+It counts visits, each game started (such as "Practice solo: Quick Math") and finished daily trainings, with the scores in ranges such as "Brain strength: 60-69%". Extra trainings add to the games but not the scores. **How to play** on the website tells players about it. To leave out your own visits, add your address under **Ignore IPs** in GoatCounter's settings. The local game and copies of the website on your computer are never counted, and with no code nothing is. The counting is in `public/count.mjs`.
+
 ## Watch four simulated players
 
 Start the server, then open the [four-player replay](http://localhost:3210/demo.html). If your game uses another address, add `/demo.html` to that address. The replay shows a recorded match between four automated players, with one round each of Low to High, Head Count and Box Count. It was recorded with a three-second card reveal and an older rule that ended each round when one player was left. It runs independently of any live room.

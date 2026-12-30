@@ -21,7 +21,7 @@ export function dayName(key,today=dayKey(),name=dateText){
 const skillOf=mode=>skills[drills[mode].skill].name
 const chip=mode=>`<i class="chip ${mode}">${art(mode)}</i>`
 const bar=score=>`<span class="score-bar" style="--score:${score}"><i></i></span>`
-const deviceNote=(what,button)=>`<p class="device-note">${what} on this device only.</p>${button}`
+const deviceNote=(what,button,more='')=>`<p class="device-note">${what} on this device only.${more}</p>${button}`
 const clearButton=(what,text)=>`<button class="plain" data-do="clear:${what}">${icon('trash-2',16)} ${text}</button>`
 
 // Today's games in order, with a score under each finished one.
@@ -193,7 +193,7 @@ function workOn(days){
     </article>`).join('')}</div>`:'<p class="advice-none">Every skill is strong right now. Keep training to stay sharp.</p>'}
     <p class="strongest">${icon('star',19)}<span>Your strongest skill is <b>${strongest.name}</b> at ${strongest.score}%.</span></p>`
 }
-export function progress(days,date=days.at(-1)?.date,today=dayKey()){
+export function progress(days,date=days.at(-1)?.date,today=dayKey(),counted=false){
   if(!days.length)return `<section class="training">
     <h1>Your progress</h1>
     <div class="panel empty">${mascot}<h2>Nothing here yet</h2>
@@ -218,7 +218,7 @@ export function progress(days,date=days.at(-1)?.date,today=dayKey()){
       </div>
       <div class="panel work-on">${workOn(days)}</div>
     </div>
-    ${deviceNote('Just for fun, not a medical test. Your progress is saved',clearButton('training','Clear progress'))}
+    ${deviceNote('Just for fun, not a medical test. Your progress is saved',clearButton('training','Clear progress'),counted?' This website only counts score ranges, anonymously.':'')}
   </section>`
 }
 

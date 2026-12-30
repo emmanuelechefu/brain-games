@@ -15,9 +15,10 @@ for(const file of readdirSync(folder).filter(name=>/\.\w+$/.test(name)).sort()){
 }
 export const version=hash.digest('hex').slice(0,12)
 
-// Only the game server can run matches. Without it, the page offers solo play alone.
-export function fillPage(html,{matches}){
-  for(const [name,value] of Object.entries({version,release,matches:matches?'on':''})){
+// Only the game server can run matches. Without it, the page offers solo play alone. Only the
+// website has a counter.
+export function fillPage(html,{matches,counter=''}){
+  for(const [name,value] of Object.entries({version,release,matches:matches?'on':'',counter})){
     html=html.replace(`<meta name="${name}" content="">`,()=>`<meta name="${name}" content="${value}">`)
   }
   return html

@@ -9,6 +9,7 @@ import * as pages from './training-views.mjs'
 import { load,save } from './store.mjs'
 import { lineup,beginDrill,drillQuestion,stepDrill,tapsRight,drillOver,drillPause,drillResult,raceDrillResult,cleanTraining,addDay,dayKey,gamesPerDay } from './training.mjs'
 import { offByOne } from './limit.mjs'
+import { createCounter,visit,gameStarted,trainingFinished } from './count.mjs'
 import { onDefaults,beats,recordText,cleanRecords } from './records.mjs'
 
 const $=s=>document.querySelector(s)
@@ -24,6 +25,10 @@ let ws,pending,connecting=false,offset=0,lag=Infinity,retry,toastTimer,timeout
 const version=$('meta[name=version]').content,release=$('meta[name=release]').content
 // The solo website has no game server, so it leaves out everything about matches.
 const matches=$('meta[name=matches]').content==='on'
+// Only the published website is counted, not a copy of it running on this computer.
+const counter=location.protocol==='https:'?$('meta[name=counter]').content:''
+const count=createCounter(counter)
+count(visit(location.pathname,document.referrer))
 const query=matches&&new URLSearchParams(location.search).get('join')
 if(query&&seat?.code!==query) seat=null
 let practiceRules=defaultRules
@@ -105,7 +110,7 @@ function screen(){
     root.innerHTML=session.games.length<gamesPerDay?pages.training(session,savedTraining().days):pages.trained(session,savedTraining().days,session.again)
     revealScore()
   } else if(page==='progress') {
-    root.innerHTML=pages.progress(savedTraining().days)
+    root.innerHTML=pages.progress(savedTraining().days,undefined,undefined,!!counter)
     const strip=$('.day-strip')
     if(strip)strip.scrollLeft=strip.scrollWidth
   } else if(page==='records') root.innerHTML=pages.records(savedRecords())
@@ -144,6 +149,7 @@ function play(question,drill=null){
 }
 // Endless practice supplies a level, using zero for races.
 function practice(mode,level){
+  count(gameStarted(level===undefined?'Practice solo':'Endless practice',mode))
   play(level===undefined?questionFor(mode,0,Date.now(),null,practiceRules):endlessQuestion(mode,level,Date.now(),null,practiceRules))
 }
 // Only Practice solo sets high scores. They are kept as the run goes, so leaving early still counts.
@@ -166,6 +172,7 @@ function openTraining(extra=false){
 }
 function train(){
   const drill=beginDrill(lineup(session.date)[session.games.length],savedTraining().days)
+  count(gameStarted('Daily training',drill.mode))
   play(drillQuestion(drill),drill)
 }
 // Saved as soon as a game ends, so closing the page straight away doesn't lose it.
@@ -173,8 +180,9 @@ function saveDrill(result){
   const {date,again}=session,games=[...session.games,result]
   session={date,games,again}
   if(again)return
-  const saved=savedTraining()
-  keep('training',games.length===gamesPerDay?addDay(saved,session):{...saved,current:{date,games}})
+  const saved=savedTraining(),finished=games.length===gamesPerDay
+  keep('training',finished?addDay(saved,session):{...saved,current:{date,games}})
+  if(finished)count(...trainingFinished(session))
 }
 function afterDrill(){
   room=null
@@ -375,7 +383,7 @@ async function copy(){
 async function handle(act,arg,level){
   switch(act){
     case 'home':return home()
-    case 'help':return modal(ui.help(matches))
+    case 'help':return modal(ui.help(matches,!!counter))
     case 'about':return modal(ui.about(arg,practiceRules,matches))
     case 'close':return dialog.close()
     case 'sound':
