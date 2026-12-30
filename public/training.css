@@ -44,8 +44,22 @@
 .brain .eyebrow {margin-bottom:6px}
 .brain-score {margin:6px 0 14px;font:700 clamp(68px,8vw,92px)/1 var(--title);letter-spacing:-.03em}
 .brain-score small {margin-left:3px;font:700 .5em/1 var(--title);color:inherit}
-.brain>.score-bar {width:min(100%,320px);height:18px;border-width:2.5px}
-.brain>p {margin-top:14px}
+.strength-meter {position:relative;width:min(100%,320px);padding-bottom:36px}
+.strength-meter .score-bar {height:18px;border-width:2.5px}
+.strength-meter::before {
+  content:"";position:absolute;left:var(--goal);top:-3px;translate:-50% 0;z-index:1;
+  width:3px;height:30px;background:var(--ink);border-radius:3px;box-shadow:0 0 0 1px white
+}
+.strength-marker {
+  position:absolute;left:var(--goal);top:25px;translate:-50% 0;z-index:1;
+  display:flex;align-items:center;gap:4px;border:2px solid var(--ink);border-radius:16px;
+  padding:3px 8px;background:var(--yellow);font:600 16px/1 var(--title)
+}
+.strength-marker.achieved {background:var(--mint)}
+.strength-marker svg {fill:white;stroke-width:2.5}
+.strength-marker.achieved svg {fill:var(--yellow)}
+.strength-tip {margin-top:9px;font-weight:900;text-wrap:balance}
+.strength-note {margin-top:5px;font-size:15px;color:var(--muted);text-wrap:balance}
 .stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;margin:20px 0 0;padding-top:16px;border-top:2px dashed #dad4e7}
 .stats div {display:flex;flex-direction:column-reverse;justify-content:flex-end}
 .stats dt {font-size:13px;line-height:1.25;font-weight:700;color:var(--muted)}

@@ -61,10 +61,25 @@ function comparison(score,earlier){
   const change=score-dayScore(earlier.at(-1))
   return change?`${change>0?'Up':'Down'} ${Math.abs(change)}% since last time.`:'The same as last time.'
 }
-const brainScore=(score,note)=>`<h2>Brain strength</h2>
-  <strong class="brain-score">${score}<small>%</small></strong>
-  ${bar(score)}
-  <p><b>${verdict(score)}</b> ${note}</p>`
+// These are goals within Brain Rush, independent of how the five games are scored.
+function brainScore(score,note){
+  const goal=score<50?50:score<70?70:80
+  const reached=score>=goal
+  const gap=goal-score
+  const left=gap+(gap===1?' point':' points')
+  const message=reached?'You’ve reached Brain Rush’s top tier!':
+    goal===80?`Just ${left} to Brain Rush’s top tier!`:
+    goal===70?`You’ve hit 50%! Keep going for 70%.`:
+    gap<=5?`So close! Just ${left} to 50%.`:'Keep practising! Aim for 50% next.'
+  return `<h2>Brain strength</h2>
+    <strong class="brain-score">${score}<small>%</small></strong>
+    <div class="strength-meter" style="--goal:${goal}%">
+      ${bar(score)}
+      <span class="strength-marker${reached?' achieved':''}">${icon(reached?'trophy':'star',16)}${goal}%${reached?'+':''}</span>
+    </div>
+    <p class="strength-tip">${message}</p>
+    <p class="strength-note"><b>${verdict(score)}</b> ${note}</p>`
+}
 // Always in the same order as the chart, so days are easy to compare.
 const bySkill=games=>Object.keys(skills).map(id=>games.find(g=>drills[g.mode].skill===id))
 const breakdown=day=>`<ul class="breakdown">${bySkill(day.games).map(g=>`<li>${chip(g.mode)}

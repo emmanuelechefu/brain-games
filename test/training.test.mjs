@@ -690,6 +690,21 @@ test('the training page explains the next game and shows the scores so far',()=>
   }
 })
 
+test('brain strength marks the next goal on both screens and celebrates 80% and above',()=>{
+  for(const [score,goal] of [[10,50],[49,50],[50,70],[69,70],[70,80],[79,80],[80,80],[82,80],[100,80]]){
+    const day=dayWith('2026-12-28',even(score))
+    for(const html of [trained(day,[day]),progress([day])]){
+      assert.equal(html.match(/class="strength-marker/g)?.length,1)
+      assert.ok(html.includes(`--goal:${goal}%`))
+      assert.equal(html.includes('strength-marker achieved'),score>=80)
+      assert.ok(html.includes(`class="brain-score">${score}<small>%`))
+      if(score===79)assert.match(plain(html),/1 point to Brain Rush/)
+      if(score===10)assert.match(plain(html),/Keep practising/)
+      if(score>=80)assert.match(plain(html),/80%\+/)
+    }
+  }
+})
+
 test('the progress page charts the skills, suggests what to work on and opens any day',()=>{
   assert.ok(plain(progress([])).includes('Nothing here yet')&&progress([]).includes('data-do="training"'))
   const days=['2026-12-25','2026-12-27','2026-12-28'].map((date,i)=>dayWith(date,{memory:60+i,focus:50,maths:70,control:40,literacy:90}))
